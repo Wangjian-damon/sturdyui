@@ -14,7 +14,10 @@
     "typecheck": "pnpm --filter @sturdyui/protocol build && pnpm -r typecheck",
     "test": "vitest run",
     "test:m1": "pnpm --filter @sturdyui/protocol build && pnpm --filter @sturdyui/protocol test",
-    "doctor": "node packages/mcp-server/dist/index.js doctor"
+    "doctor": "node packages/mcp-server/dist/index.js doctor",
+    "release:verify-pack": "node scripts/verify-packed-tarballs.mjs",
+    "release:dry-run": "pnpm build && pnpm -r publish --dry-run --no-git-checks",
+    "release:publish": "pnpm build && pnpm typecheck && pnpm test && pnpm -r publish --access public --no-git-checks"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

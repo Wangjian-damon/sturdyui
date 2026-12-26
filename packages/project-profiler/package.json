@@ -14,8 +14,12 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22.13.0"
   },
@@ -23,6 +27,9 @@
     "type": "git",
     "url": "https://github.com/Wangjian-damon/sturdyui.git",
     "directory": "packages/project-profiler"
+  },
+  "bugs": {
+    "url": "https://github.com/Wangjian-damon/sturdyui/issues"
   },
   "homepage": "https://github.com/Wangjian-damon/sturdyui#readme",
   "keywords": [
