@@ -1,0 +1,1300 @@
+import { execFile } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { afterEach, describe, expect, it } from 'vitest';
+import { H5WebKitProbe } from '@sturdyui/probes-host';
+import {
+  DesignIntentDocumentSchema,
+  FastLoopReportSchema,
+  ProjectProfileSchema,
+} from '@sturdyui/protocol';
+import {
+  collectTaroAuditFilesFromDir,
+  createSturdyUiMcpServer,
+  getSturdyUiCapabilitiesSummary,
+  runCli,
+  runDoctor,
+} from '../src/index';
+
+const execFileAsync = promisify(execFile);
+
+function resolveFixturesDir(): string {
+  const fromPkg = resolve(process.cwd(), '../../fixtures');
+  if (existsSync(fromPkg)) return fromPkg;
+  return resolve(process.cwd(), 'fixtures');
+}
+
+const tempDirs: string[] = [];
+function createTempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    rmSync(tempDirs.pop()!, { recursive: true, force: true });
+  }
+});
+
+function extractTextResult(result: unknown): string {
+  if (!result || typeof result !== 'object' || !('content' in result)) {
+    return '';
+  }
+  const content = (result as { content?: unknown }).content;
+  const items = Array.isArray(content)
+    ? (content as Array<{ type: string; text?: string }>)
+    : [];
+  const firstText = items.find((c) => c.type === 'text');
+  return firstText?.text ?? '';
+}
+
+function createCleanDemoDistFixture(baseDir: string): {
+  distDir: string;
+  srcDir: string;
+  probesPath: string;
+  scenesPath: string;
+} {
+  const distDir = join(baseDir, 'dist');
+  const srcDir = join(baseDir, 'src');
+  mkdirSync(distDir, { recursive: true });
+  mkdirSync(srcDir, { recursive: true });
+
+  const cleanCss = `* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #F7F8FA; color: #18181B; font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.5; }
+.page { width: 100%; max-width: 100%; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
+.hero { background: #FFFFFF; border-radius: 14px; padding: 16px; border: 1px solid #E4E4E7; }
+.hero-title { font-size: 18px; font-weight: 700; color: #18181B; overflow-wrap: anywhere; }
+.hero-desc { font-size: 14px; color: #3F3F46; margin-top: 6px; overflow-wrap: anywhere; }
+.open-sheet-btn { margin-top: 12px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px; border: 0; border-radius: 999px; background: #1D4ED8; color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 120ms ease-out; }
+.sheet { position: fixed; left: 16px; right: 16px; bottom: 16px; background: #FFFFFF; border-radius: 16px; padding: 16px; border: 1px solid #E4E4E7; visibility: hidden; opacity: 0; transform: translateY(20px); pointer-events: none; transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease-out; }
+.sheet.open { visibility: visible; opacity: 1; transform: translateY(0); pointer-events: auto; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out; }
+.close-sheet-btn { margin-top: 10px; min-height: 40px; padding: 8px 14px; border: 1px solid #D4D4D8; border-radius: 999px; background: #FFFFFF; color: #18181B; font-size: 14px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+`;
+
+  writeFileSync(join(srcDir, 'app.css'), cleanCss, 'utf8');
+  writeFileSync(
+    join(distDir, 'index.html'),
+    `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sturdy UI Check Fixture</title>
+  <style>${cleanCss}</style>
+</head>
+<body>
+  <main class="page" data-sturdy-loc="src/App.tsx:10">
+    <section class="hero" data-sturdy-loc="src/App.tsx:11">
+      <h1 class="hero-title">Sturdy Demo Card</h1>
+      <p class="hero-desc">Elastic mobile content surviving stress modes cleanly.</p>
+      <button type="button" class="open-sheet-btn">Open Details</button>
+    </section>
+  </main>
+  <aside class="sheet" aria-label="Details">
+    <h2>Details</h2>
+    <p>Smooth compositor-only transition drawer.</p>
+    <button type="button" class="close-sheet-btn">Close</button>
+  </aside>
+  <script>
+    const openBtn = document.querySelector('.open-sheet-btn');
+    const closeBtn = document.querySelector('.close-sheet-btn');
+    const sheet = document.querySelector('.sheet');
+    openBtn.addEventListener('click', () => sheet.classList.add('open'));
+    closeBtn.addEventListener('click', () => sheet.classList.remove('open'));
+  </script>
+</body>
+</html>`,
+    'utf8'
+  );
+
+  const probes = [
+    {
+      name: 'details-sheet',
+      triggerSelector: '.open-sheet-btn',
+      targetSelector: '.sheet',
+      backgroundAnchorSelector: '.hero',
+      dismissSelector: '.close-sheet-btn',
+    },
+  ];
+  const probesPath = join(baseDir, 'probes.json');
+  writeFileSync(probesPath, JSON.stringify(probes, null, 2), 'utf8');
+
+  const scenes = [
+    {
+      id: 'HOME',
+      name: 'Demo Home',
+      routePath: '/?tab=home',
+      probes,
+    },
+  ];
+  const scenesPath = join(baseDir, 'sturdyui.scenes.json');
+  writeFileSync(scenesPath, JSON.stringify(scenes, null, 2), 'utf8');
+
+  return { distDir, srcDir, probesPath, scenesPath };
+}
+
+describe('sturdyui MCP server and CLI integration', () => {
+  it('executes the complete Sturdy UI pipeline through all 10 MCP tools over InMemoryTransport', async () => {
+    const fixturesDir = resolveFixturesDir();
+    const workDir = createTempDir('sturdyui-e2e-mcp-');
+
+    const server = createSturdyUiMcpServer();
+    const client = new Client({ name: 'sturdyui-e2e-test-client', version: '0.1.0' });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+
+    await Promise.all([
+      server.connect(serverTransport),
+      client.connect(clientTransport),
+    ]);
+
+    try {
+      const { tools } = await client.listTools();
+      const toolNames = tools.map((t) => t.name).sort();
+      expect(toolNames).toEqual([
+        'sturdyui_audit_motion_craft',
+        'sturdyui_audit_taro_static',
+        'sturdyui_check',
+        'sturdyui_compile_design_to_ir',
+        'sturdyui_export_design_contracts',
+        'sturdyui_format_handoff_brief',
+        'sturdyui_generate_signoff_board',
+        'sturdyui_generate_target_code',
+        'sturdyui_harvest_project_profile',
+        'sturdyui_verify_fast_loop',
+      ]);
+
+      // Step 1: Sample raw design tree -> elastic DesignIntentDocument
+      const intentOutPath = join(workDir, 'intent.ir.json');
+      const compileRes = await client.callTool({
+        name: 'sturdyui_compile_design_to_ir',
+        arguments: {
+          rawVisualJsonPath: join(
+            fixturesDir,
+            'designs/sample-order-detail-raw-tree.json'
+          ),
+          quantizeMode: 'strict-system',
+          outputPath: intentOutPath,
+        },
+      });
+      const intentDoc = DesignIntentDocumentSchema.parse(
+        JSON.parse(extractTextResult(compileRes))
+      );
+      expect(intentDoc.rootNode.layout.paddingPt[2]).toBeGreaterThanOrEqual(84);
+      expect(existsSync(intentOutPath)).toBe(true);
+
+      // Step 1b: figma-api source validation fails cleanly without required keys
+      const figmaMissingRes = await client.callTool({
+        name: 'sturdyui_compile_design_to_ir',
+        arguments: {
+          sourceKind: 'figma-api',
+        },
+      });
+      expect((figmaMissingRes as { isError?: boolean }).isError).toBe(true);
+      expect(extractTextResult(figmaMissingRes)).toContain('figmaFileKey');
+
+      // Step 2: Harvest brownfield legacy project profile
+      const profileOutPath = join(workDir, 'profile.json');
+      const profileRes = await client.callTool({
+        name: 'sturdyui_harvest_project_profile',
+        arguments: {
+          projectName: 'legacy-mini-project',
+          repoRoot: join(fixturesDir, 'legacy-mini-project'),
+          mode: 'brownfield',
+          targetDialect: 'weapp-taro',
+          outputPath: profileOutPath,
+        },
+      });
+      const profile = ProjectProfileSchema.parse(
+        JSON.parse(extractTextResult(profileRes))
+      );
+      expect(profile.componentManifest.entries.ActionCard?.usageCountInRepo).toBe(2);
+
+      // Step 3: Synthesize target code reusing ActionCard + snapping LESS tokens
+      const codeOutDir = join(workDir, 'generated');
+      const codegenRes = await client.callTool({
+        name: 'sturdyui_generate_target_code',
+        arguments: {
+          intentDocPath: intentOutPath,
+          profilePath: profileOutPath,
+          outputDir: codeOutDir,
+        },
+      });
+      const bundle = JSON.parse(extractTextResult(codegenRes)) as {
+        dialect: string;
+        files: Array<{ relativePath: string; content: string }>;
+        snappedTokenReport: Array<{ mappedToken: string }>;
+      };
+      expect(bundle.dialect).toBe('weapp-taro');
+      expect(bundle.files[0]?.content).toContain('<ActionCard');
+      expect(
+        bundle.snappedTokenReport.some((r) => r.mappedToken === '@brand-primary')
+      ).toBe(true);
+      expect(existsSync(join(codeOutDir, bundle.files[0]!.relativePath))).toBe(true);
+
+      // Step 3b: Static Taro compatibility audit via MCP tool
+      const taroAuditOutPath = join(workDir, 'taro-audit.json');
+      const taroAuditRes = await client.callTool({
+        name: 'sturdyui_audit_taro_static',
+        arguments: {
+          dirPath: codeOutDir,
+          profilePath: profileOutPath,
+          outputPath: taroAuditOutPath,
+        },
+      });
+      const taroAudit = JSON.parse(extractTextResult(taroAuditRes)) as {
+        summary: { filesScanned: number; blockerCount: number; passed: boolean };
+      };
+      expect(taroAudit.summary.filesScanned).toBeGreaterThan(0);
+      expect(taroAudit.summary.blockerCount).toBe(0);
+      expect(taroAudit.summary.passed).toBe(true);
+      expect(existsSync(taroAuditOutPath)).toBe(true);
+
+      // Step 3c: Export locked DESIGN.md + MOTION.md contracts via MCP & verify static Motion Craft audit
+      const contractsDir = join(workDir, 'contracts');
+      const exportRes = await client.callTool({
+        name: 'sturdyui_export_design_contracts',
+        arguments: {
+          projectName: 'legacy-mini-project',
+          profilePath: profileOutPath,
+          intentDocPaths: [intentOutPath],
+          motionPreset: 'wechat',
+          outputDir: contractsDir,
+        },
+      });
+      const exported = JSON.parse(extractTextResult(exportRes)) as {
+        designMdPath: string;
+        motionMdPath: string;
+        designMarkdown: string;
+        motionMarkdown: string;
+      };
+      expect(existsSync(exported.designMdPath)).toBe(true);
+      expect(existsSync(exported.motionMdPath)).toBe(true);
+      expect(exported.designMarkdown).toContain(
+        'New Feature Growth Rules (No-Figma Playbook)'
+      );
+      expect(exported.designMarkdown).toContain('@brand-primary');
+      expect(exported.designMarkdown).toContain('ActionCard');
+      expect(exported.motionMarkdown).toContain('id: wechat');
+
+      const motionAuditRes = await client.callTool({
+        name: 'sturdyui_audit_motion_craft',
+        arguments: {
+          dirPath: codeOutDir,
+          motionMdPath: exported.motionMdPath,
+        },
+      });
+      const motionAudit = JSON.parse(extractTextResult(motionAuditRes)) as {
+        summary: { craftScore: number; blockerCount: number; passed: boolean };
+      };
+      expect(motionAudit.summary.passed).toBe(true);
+      expect(motionAudit.summary.blockerCount).toBe(0);
+      expect(motionAudit.summary.craftScore).toBe(100);
+
+      // Step 4: Fast-loop Chromium 4-Tier Production Gate audit on broken chaos fixture
+      const brokenHtml = join(fixturesDir, 'chaos-html/broken-layout-sample.html');
+      const refPngPath = join(workDir, 'ref-design.png');
+      writeFileSync(
+        refPngPath,
+        Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+          'base64'
+        )
+      );
+      const fastReportPath = join(workDir, 'fast-report.json');
+      const verifyRes = await client.callTool({
+        name: 'sturdyui_verify_fast_loop',
+        arguments: {
+          targetUrlOrFilePath: brokenHtml,
+          intentDocPath: intentOutPath,
+          referenceImagePath: refPngPath,
+          pixelDiffOutputDir: join(workDir, 'pixel-diff'),
+          scenarios: ['BASELINE', 'LONG_3X_STRESS'],
+          outputPath: fastReportPath,
+        },
+      });
+      const fastReport = FastLoopReportSchema.parse(
+        JSON.parse(extractTextResult(verifyRes))
+      );
+      expect(fastReport.passed).toBe(false);
+      expect(fastReport.violations.length).toBeGreaterThanOrEqual(3);
+      expect(fastReport.productionGate).toBeDefined();
+      expect(fastReport.productionGate?.pixelPerceptual?.diffHeatmapPath).toBeDefined();
+
+      // Verify MCP pass-through of opaqueNodeIds & strictWcagAA on sturdyui_verify_fast_loop
+      const opaqueHtmlPath = join(workDir, 'opaque-mcp-test.html');
+      writeFileSync(
+        opaqueHtmlPath,
+        `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>
+          * { box-sizing: border-box; margin: 0; padding: 0; }
+          body { background: #F6F7F9; }
+          .page { min-height: 812px; padding: 16px 16px 84px 16px; background: #F6F7F9; }
+          .card { background: #FFFFFF; border-radius: 12px; padding: 16px; }
+          .mid-contrast { color: #8A8F99; font-size: 14px; }
+        </style></head><body>
+          <div class="page" data-sturdy-id="${intentDoc.rootNode.id}">
+            <div class="card" data-sturdy-id="${intentDoc.rootNode.children[0]?.id ?? 'root-child'}">
+              <span class="mid-contrast">中等对比度文案测试</span>
+            </div>
+          </div>
+        </body></html>`,
+        'utf8'
+      );
+      const mcpPassThroughRes = await client.callTool({
+        name: 'sturdyui_verify_fast_loop',
+        arguments: {
+          targetUrlOrFilePath: opaqueHtmlPath,
+          intentDocPath: intentOutPath,
+          scenarios: ['BASELINE'],
+          opaqueNodeIds: [intentDoc.rootNode.id],
+          strictWcagAA: true,
+        },
+      });
+      const mcpPassThroughReport = FastLoopReportSchema.parse(
+        JSON.parse(extractTextResult(mcpPassThroughRes))
+      );
+      expect(
+        mcpPassThroughReport.violations.filter((v) => v.ruleId === 'INTENT_NODE_MISSING')
+      ).toHaveLength(0);
+      const strictContrast = mcpPassThroughReport.violations.find(
+        (v) => v.ruleId === 'CONTRAST_OR_SCALE_BROKEN'
+      );
+      expect(strictContrast?.severity).toBe('blocker');
+
+      // Behaviorally verify MCP pass-through of copyCheckMode, respectDesignIntentContrast, and minMediaRegionSsim
+      const firstTextNode = (() => {
+        const stack = [intentDoc.rootNode];
+        while (stack.length > 0) {
+          const cur = stack.shift()!;
+          if (cur.style.typography?.sampleText && cur.semanticRole !== 'price-metric') {
+            return cur;
+          }
+          stack.push(...cur.children);
+        }
+        return undefined;
+      })();
+      const mutedIntentPath = join(workDir, 'muted-intent.json');
+      const mutedIntentDoc = {
+        ...intentDoc,
+        designLanguage: {
+          ...intentDoc.designLanguage,
+          palette: { ...intentDoc.designLanguage.palette, textMuted: '#999999' },
+        },
+      };
+      writeFileSync(mutedIntentPath, JSON.stringify(mutedIntentDoc, null, 2), 'utf8');
+
+      const activeCopyHtmlPath = join(workDir, 'mcp-active-extra-args.html');
+      writeFileSync(
+        activeCopyHtmlPath,
+        `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>
+          * { box-sizing: border-box; margin: 0; padding: 0; }
+          body { background: #F6F7F9; }
+          .page { min-height: 812px; padding: 16px; background: #F6F7F9; }
+          .muted { color: #999999; font-size: 13px; background: #FFFFFF; padding: 8px; }
+        </style></head><body>
+          <div class="page" data-sturdy-id="${intentDoc.rootNode.id}">
+            ${firstTextNode ? `<div data-sturdy-id="${firstTextNode.id}">被篡改的静态标题文案</div>` : ''}
+            <div class="muted">原稿浅灰提示文案</div>
+          </div>
+        </body></html>`,
+        'utf8'
+      );
+      const mcpExtraArgsRes = await client.callTool({
+        name: 'sturdyui_verify_fast_loop',
+        arguments: {
+          targetUrlOrFilePath: activeCopyHtmlPath,
+          intentDocPath: mutedIntentPath,
+          scenarios: ['BASELINE'],
+          strictWcagAA: false,
+          respectDesignIntentContrast: false,
+          copyCheckMode: 'static-labels',
+          minMediaRegionSsim: 0.7,
+          maxMediaRegionColorDelta: 24,
+        },
+      });
+      const mcpExtraArgsReport = FastLoopReportSchema.parse(
+        JSON.parse(extractTextResult(mcpExtraArgsRes))
+      );
+      if (firstTextNode) {
+        expect(
+          mcpExtraArgsReport.violations.some(
+            (v) =>
+              v.intentNodeId === firstTextNode.id &&
+              v.measuredValue.includes('被篡改的静态标题文案')
+          )
+        ).toBe(true);
+      }
+      expect(
+        mcpExtraArgsReport.violations.some(
+          (v) =>
+            v.ruleId === 'CONTRAST_OR_SCALE_BROKEN' &&
+            v.severity === 'blocker' &&
+            v.measuredValue.includes('原稿浅灰提示文案')
+        )
+      ).toBe(true);
+
+      // Verify MCP motionInteractionProbes pass-through + sturdyui_check on clean demo dist dir
+      const demoDir = join(workDir, 'mcp-check-demo');
+      const { distDir, srcDir, scenesPath } = createCleanDemoDistFixture(demoDir);
+
+      const probeVerifyRes = await client.callTool({
+        name: 'sturdyui_verify_fast_loop',
+        arguments: {
+          targetUrlOrFilePath: join(distDir, 'index.html'),
+          scenarios: ['BASELINE'],
+          enableMotionCraftRuntime: true,
+          motionInteractionProbes: [
+            {
+              name: 'details-sheet',
+              triggerSelector: '.open-sheet-btn',
+              targetSelector: '.sheet',
+              backgroundAnchorSelector: '.hero',
+              dismissSelector: '.close-sheet-btn',
+            },
+          ],
+        },
+      });
+      const probeVerifyReport = FastLoopReportSchema.parse(
+        JSON.parse(extractTextResult(probeVerifyRes))
+      );
+      expect(probeVerifyReport.passed).toBe(true);
+      expect(probeVerifyReport.productionGate?.motionCraft?.craftScore).toBe(100);
+
+      const mcpCheckHtml = join(workDir, 'mcp-check-out', 'signoff.html');
+      const mcpCheckOut = join(workDir, 'mcp-check-out', 'summary.json');
+      const mcpCheckRes = await client.callTool({
+        name: 'sturdyui_check',
+        arguments: {
+          targetUrlOrDir: distDir,
+          srcDir,
+          designMdPath: exported.designMdPath,
+          motionMdPath: exported.motionMdPath,
+          scenesJsonPath: scenesPath,
+          htmlPath: mcpCheckHtml,
+          outputPath: mcpCheckOut,
+          minScore: 100,
+          strictWarnings: true,
+        },
+      });
+      const mcpCheckSummary = JSON.parse(extractTextResult(mcpCheckRes)) as {
+        overallPassed: boolean;
+        signoffHtmlPath?: string;
+        staticMotionAudit?: { craftScore: number; passed: boolean };
+        scenes: Array<{
+          id: string;
+          geometryScore: number;
+          blockers: number;
+          warnings: number;
+          probesRun: number;
+          overallPassed: boolean;
+        }>;
+      };
+      expect(mcpCheckSummary.overallPassed).toBe(true);
+      expect(mcpCheckSummary.staticMotionAudit?.craftScore).toBe(100);
+      expect(mcpCheckSummary.scenes).toHaveLength(1);
+      expect(mcpCheckSummary.scenes[0]?.geometryScore).toBe(100);
+      expect(mcpCheckSummary.scenes[0]?.blockers).toBe(0);
+      expect(mcpCheckSummary.scenes[0]?.warnings).toBe(0);
+      expect(mcpCheckSummary.scenes[0]?.probesRun).toBe(1);
+      expect(existsSync(mcpCheckHtml)).toBe(true);
+      expect(existsSync(mcpCheckOut)).toBe(true);
+
+      // Step 5b: Format concise Human Handoff Brief via MCP & verify emitDiffHeatmap=false
+      const noHeatmapMcpDir = join(workDir, 'mcp-no-heatmap');
+      const noHeatmapRes = await client.callTool({
+        name: 'sturdyui_verify_fast_loop',
+        arguments: {
+          targetUrlOrFilePath: brokenHtml,
+          referenceImagePath: refPngPath,
+          pixelDiffOutputDir: noHeatmapMcpDir,
+          emitDiffHeatmap: false,
+          scenarios: ['BASELINE'],
+        },
+      });
+      const noHeatmapReport = FastLoopReportSchema.parse(
+        JSON.parse(extractTextResult(noHeatmapRes))
+      );
+      expect(noHeatmapReport.productionGate?.pixelPerceptual?.diffHeatmapPath).toBeUndefined();
+      expect(existsSync(join(noHeatmapMcpDir, 'diff-heatmap.png'))).toBe(false);
+
+      const briefOutPath = join(workDir, 'handoff-brief.md');
+      const briefPayload = {
+        projectName: 'OrderMiniapp',
+        targetPlatform: 'weapp',
+        deliverablePath: '/tmp/order-miniapp',
+        openInstructions: '在微信开发者工具直接打开',
+        gateVerdict: 'PASS',
+        completedSummary: ['全量门禁绿灯'],
+        gateStats: {
+          scenesTotal: 1,
+          l1L2Passed: 1,
+          l3Matched: 1,
+          l3Total: 1,
+          avgGeometryScore: 100,
+          elapsedMs: 900,
+        },
+        humanDecisions: [],
+      };
+      const briefRes = await client.callTool({
+        name: 'sturdyui_format_handoff_brief',
+        arguments: {
+          brief: briefPayload,
+          outputMarkdownPath: briefOutPath,
+        },
+      });
+      const briefText = extractTextResult(briefRes);
+      expect(briefText).toContain('# OrderMiniapp · 交付简报（微信小程序）');
+      expect(existsSync(briefOutPath)).toBe(true);
+
+      const briefFileJson = join(workDir, 'mcp-brief-input.json');
+      writeFileSync(briefFileJson, JSON.stringify(briefPayload), 'utf8');
+      const briefByPathRes = await client.callTool({
+        name: 'sturdyui_format_handoff_brief',
+        arguments: { briefJsonPath: briefFileJson },
+      });
+      expect(extractTextResult(briefByPathRes)).toBe(briefText);
+
+      // Step 5: Capture host WebKit snapshots & generate 4-column single-file HTML signoff board
+      const probe = new H5WebKitProbe({ outputDir: join(workDir, 'host-shots') });
+      const baseSnap = await probe.mountAndCapture(brokenHtml, 'BASELINE');
+      const stressSnap = await probe.mountAndCapture(brokenHtml, 'LONG_3X_STRESS');
+
+      const signoffHtmlPath = join(workDir, 'sturdyui-signoff-report.html');
+      const signoffRes = await client.callTool({
+        name: 'sturdyui_generate_signoff_board',
+        arguments: {
+          title: 'Order Detail E2E Signoff',
+          rawReferenceImagePath: refPngPath,
+          snapshots: [baseSnap, stressSnap],
+          fastReportJsonPath: fastReportPath,
+          outputHtmlPath: signoffHtmlPath,
+        },
+      });
+      const signoffSummary = JSON.parse(extractTextResult(signoffRes)) as {
+        outputHtmlPath: string;
+        snapshotCount: number;
+        violationCount: number;
+        hasProductionGate: boolean;
+      };
+      expect(signoffSummary.snapshotCount).toBe(2);
+      expect(signoffSummary.violationCount).toBeGreaterThanOrEqual(3);
+      expect(signoffSummary.hasProductionGate).toBe(true);
+      expect(existsSync(signoffHtmlPath)).toBe(true);
+
+      const html = readFileSync(signoffHtmlPath, 'utf8');
+      expect(html).toContain('Order Detail E2E Signoff');
+      expect(html).toContain('AABB_SIBLING_COLLISION');
+      expect(html).toContain('FIXED_FOOTER_OCCLUSION');
+      expect(html).toContain('cols-4');
+      expect(html).toContain('Pixel Diff Heatmap');
+      expect(html).toContain('data:image/png;base64,');
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  });
+
+  it('runs sturdyui doctor and sturdyui check CLI commands end-to-end', async () => {
+    const workDir = createTempDir('sturdyui-check-doctor-');
+
+    // 1. Doctor programmatic & CLI checks (human-readable and --json)
+    const doctorData = await runDoctor();
+    expect(doctorData.ok).toBe(true);
+    expect(doctorData.checks.map((c) => c.id)).toEqual([
+      'node',
+      'node-sqlite',
+      'playwright-chromium',
+      'playwright-webkit',
+      'vtracer',
+      'xcrun',
+    ]);
+
+    const doctorHumanRes = await runCli(['doctor']);
+    expect(doctorHumanRes.exitCode).toBe(0);
+    expect(doctorHumanRes.stdout).toContain('Sturdy UI Doctor');
+    expect(doctorHumanRes.stdout).toContain('[PASS] Node.js >=22.13.0');
+    expect(doctorHumanRes.stdout).toContain('[PASS] Built-in node:sqlite');
+    expect(doctorHumanRes.stdout).toContain('[PASS] Playwright Chromium');
+
+    const doctorJsonRes = await runCli(['doctor', '--json']);
+    expect(doctorJsonRes.exitCode).toBe(0);
+    const parsedDoctor = JSON.parse(doctorJsonRes.stdout) as {
+      ok: boolean;
+      checks: Array<{ id: string; status: string }>;
+    };
+    expect(parsedDoctor.ok).toBe(true);
+    expect(parsedDoctor.checks.find((c) => c.id === 'node-sqlite')?.status).toBe(
+      'pass'
+    );
+
+    // 2. sturdyui check on a clean temp HTML dist directory with positional target + --scenes + --html + --out
+    const passDir = join(workDir, 'clean-app');
+    const { distDir, srcDir, probesPath, scenesPath } =
+      createCleanDemoDistFixture(passDir);
+    const contractsDir = join(passDir, 'contracts');
+    const exportRes = await runCli([
+      'export-contracts',
+      '--name',
+      'CleanCheckDemo',
+      '--dialect',
+      'h5-vue',
+      '--archetype',
+      'apple-tactile',
+      '--out-dir',
+      contractsDir,
+    ]);
+    expect(exportRes.exitCode).toBe(0);
+
+    const htmlOut = join(workDir, 'check-out', 'signoff-board.html');
+    const summaryOut = join(workDir, 'check-out', 'summary.json');
+    const passCheckRes = await runCli([
+      'check',
+      distDir,
+      '--src',
+      srcDir,
+      '--design',
+      join(contractsDir, 'DESIGN.md'),
+      '--motion',
+      join(contractsDir, 'MOTION.md'),
+      '--scenes',
+      scenesPath,
+      '--min-score',
+      '100',
+      '--strict-warnings',
+      '--html',
+      htmlOut,
+      '--out',
+      summaryOut,
+    ]);
+    expect(passCheckRes.exitCode).toBe(0);
+    const passSummary = JSON.parse(passCheckRes.stdout) as {
+      projectName: string;
+      overallPassed: boolean;
+      signoffHtmlPath?: string;
+      shotsDir?: string;
+      staticMotionAudit?: { craftScore: number; passed: boolean };
+      scenes: Array<{
+        id: string;
+        geometryScore: number;
+        blockers: number;
+        warnings: number;
+        probesRun: number;
+        overallPassed: boolean;
+        baselineScreenshotPath?: string;
+      }>;
+    };
+    expect(passSummary.projectName).toBe('CleanCheckDemo');
+    expect(passSummary.overallPassed).toBe(true);
+    expect(passSummary.staticMotionAudit?.craftScore).toBe(100);
+    expect(passSummary.scenes).toHaveLength(1);
+    expect(passSummary.scenes[0]?.geometryScore).toBe(100);
+    expect(passSummary.scenes[0]?.blockers).toBe(0);
+    expect(passSummary.scenes[0]?.warnings).toBe(0);
+    expect(passSummary.scenes[0]?.probesRun).toBe(1);
+    expect(existsSync(htmlOut)).toBe(true);
+    expect(existsSync(summaryOut)).toBe(true);
+    expect(
+      existsSync(join(workDir, 'check-out', 'screenshots', 'home-baseline.png'))
+    ).toBe(true);
+
+    // 3. sturdyui check without --scenes (single default scene + --target + --probes + --shots-dir)
+    const customShotsDir = join(workDir, 'custom-shots');
+    const defaultSceneRes = await runCli([
+      'check',
+      '--strict-warnings',
+      '--target',
+      distDir,
+      '--probes',
+      probesPath,
+      '--shots-dir',
+      customShotsDir,
+      '--min-score',
+      '95',
+    ]);
+    expect(defaultSceneRes.exitCode).toBe(0);
+    const defaultSummary = JSON.parse(defaultSceneRes.stdout) as {
+      overallPassed: boolean;
+      scenes: Array<{ id: string; probesRun: number }>;
+    };
+    expect(defaultSummary.overallPassed).toBe(true);
+    expect(defaultSummary.scenes[0]?.id).toBe('DEFAULT');
+    expect(defaultSummary.scenes[0]?.probesRun).toBe(1);
+    expect(existsSync(join(customShotsDir, 'default-baseline.png'))).toBe(true);
+
+    // 4. sturdyui check returns exitCode 1 when a page has blocking layout overflow
+    const brokenDir = join(workDir, 'broken-dist');
+    mkdirSync(brokenDir, { recursive: true });
+    writeFileSync(
+      join(brokenDir, 'index.html'),
+      `<!DOCTYPE html><html><head><meta charset="UTF-8" /><style>
+        body { margin: 0; }
+        .wide { width: 900px; height: 80px; background: #111; color: #fff; }
+      </style></head><body><div class="wide">Overflowing container</div></body></html>`,
+      'utf8'
+    );
+    const failCheckRes = await runCli(['check', brokenDir, '--min-score', '95']);
+    expect(failCheckRes.exitCode).toBe(1);
+    const failSummary = JSON.parse(failCheckRes.stdout) as {
+      overallPassed: boolean;
+      scenes: Array<{ blockers: number; overallPassed: boolean }>;
+    };
+    expect(failSummary.overallPassed).toBe(false);
+    expect(failSummary.scenes[0]?.overallPassed).toBe(false);
+    expect(failSummary.scenes[0]?.blockers).toBeGreaterThan(0);
+
+    // 5. Missing target returns exitCode 1 with helpful stderr
+    const missingTargetRes = await runCli(['check']);
+    expect(missingTargetRes.exitCode).toBe(1);
+    expect(missingTargetRes.stderr).toContain('check requires');
+  });
+
+  it('exposes CLI subcommands (help, ingest figma-api, compile, profile, verify-fast --probes, audit-taro, signoff) and capabilities summary', async () => {
+    const fixturesDir = resolveFixturesDir();
+    const workDir = createTempDir('sturdyui-cli-');
+
+    const summary = getSturdyUiCapabilitiesSummary();
+    expect(summary.name).toBe('sturdyui');
+    expect(summary.mcpTools).toHaveLength(10);
+    expect(summary.mcpTools).toContain('sturdyui_check');
+    expect(summary.mcpTools).toContain('sturdyui_audit_taro_static');
+    expect(summary.mcpTools).toContain('sturdyui_audit_motion_craft');
+    expect(summary.mcpTools).toContain('sturdyui_export_design_contracts');
+    expect(summary.mcpTools).toContain('sturdyui_format_handoff_brief');
+    expect(summary.cliCommands).toContain('check');
+    expect(summary.cliCommands).toContain('doctor');
+    expect(summary.cliCommands).toContain('audit-taro');
+    expect(summary.cliCommands).toContain('audit-motion');
+    expect(summary.cliCommands).toContain('export-contracts');
+    expect(summary.cliCommands).toContain('brief');
+    expect(summary.cliCommands).toContain('signoff');
+
+    const helpRes = await runCli(['--help']);
+    expect(helpRes.exitCode).toBe(0);
+    expect(helpRes.stdout).toContain('Sturdy UI (sturdyui) CLI');
+    expect(helpRes.stdout).toContain('sturdyui check');
+    expect(helpRes.stdout).toContain('sturdyui doctor');
+    expect(helpRes.stdout).toContain('sturdyui verify-fast');
+    expect(helpRes.stdout).toContain('sturdyui audit-taro');
+
+    // CLI ingest --source figma-api validation paths
+    const figmaMissingArgs = await runCli(['ingest', '--source', 'figma-api']);
+    expect(figmaMissingArgs.exitCode).toBe(1);
+    expect(figmaMissingArgs.stderr).toContain('--file-key');
+
+    const prevToken = process.env.FIGMA_TOKEN;
+    delete process.env.FIGMA_TOKEN;
+    try {
+      const figmaMissingToken = await runCli([
+        'ingest',
+        '--source',
+        'figma-api',
+        '--file-key',
+        'abc123',
+        '--node-id',
+        '1:2',
+      ]);
+      expect(figmaMissingToken.exitCode).toBe(1);
+      expect(figmaMissingToken.stderr).toContain('FIGMA_TOKEN');
+    } finally {
+      if (prevToken !== undefined) process.env.FIGMA_TOKEN = prevToken;
+    }
+
+    const intentOut = join(workDir, 'cli-intent.json');
+    const compileRes = await runCli([
+      'compile',
+      '--input',
+      join(fixturesDir, 'designs/sample-order-detail-raw-tree.json'),
+      '--out',
+      intentOut,
+    ]);
+    expect(compileRes.exitCode).toBe(0);
+    expect(existsSync(intentOut)).toBe(true);
+
+    const profileOut = join(workDir, 'cli-profile.json');
+    const profileRes = await runCli([
+      'profile',
+      '--repo',
+      join(fixturesDir, 'legacy-mini-project'),
+      '--name',
+      'legacy-cli',
+      '--dialect',
+      'weapp-taro',
+      '--out',
+      profileOut,
+    ]);
+    expect(profileRes.exitCode).toBe(0);
+    expect(existsSync(profileOut)).toBe(true);
+
+    // CLI verify-fast --probes check on clean interactive fixture
+    const probeFixture = createCleanDemoDistFixture(join(workDir, 'cli-probes-demo'));
+    const verifyProbesRes = await runCli([
+      'verify-fast',
+      '--target',
+      join(probeFixture.distDir, 'index.html'),
+      '--scenarios',
+      'BASELINE',
+      '--motion-runtime',
+      '--probes',
+      probeFixture.probesPath,
+    ]);
+    expect(verifyProbesRes.exitCode).toBe(0);
+    const verifyProbesReport = FastLoopReportSchema.parse(
+      JSON.parse(verifyProbesRes.stdout)
+    );
+    expect(verifyProbesReport.passed).toBe(true);
+    expect(verifyProbesReport.productionGate?.motionCraft?.craftScore).toBe(100);
+
+    // CLI verify-fast check (including quality-gate flags & NaN guard)
+    const fastOut = join(workDir, 'cli-fast.json');
+    const verifyCliRes = await runCli([
+      'verify-fast',
+      '--target',
+      join(fixturesDir, 'chaos-html/broken-layout-sample.html'),
+      '--intent',
+      intentOut,
+      '--scenarios',
+      'BASELINE',
+      '--copy-check-mode',
+      'static-labels',
+      '--min-media-region-ssim',
+      '0.7',
+      '--max-media-region-color-delta',
+      '24',
+      '--no-heatmap',
+      '--strict-wcag-aa',
+      'true',
+      '--respect-design-intent-contrast',
+      'false',
+      '--out',
+      fastOut,
+    ]);
+    expect(verifyCliRes.exitCode).toBe(0);
+    expect(existsSync(fastOut)).toBe(true);
+
+    const invalidFlagRes = await runCli([
+      'verify-fast',
+      '--target',
+      join(fixturesDir, 'chaos-html/broken-layout-sample.html'),
+      '--min-media-region-ssim',
+      'not-a-number',
+    ]);
+    expect(invalidFlagRes.exitCode).toBe(1);
+    expect(invalidFlagRes.stderr).toContain('Invalid --min-media-region-ssim');
+
+    const emptyFlagRes = await runCli([
+      'verify-fast',
+      '--target',
+      join(fixturesDir, 'chaos-html/broken-layout-sample.html'),
+      '--max-media-region-color-delta',
+      '   ',
+    ]);
+    expect(emptyFlagRes.exitCode).toBe(1);
+    expect(emptyFlagRes.stderr).toContain('Invalid --max-media-region-color-delta');
+
+    const outOfRangeFlagRes = await runCli([
+      'verify-fast',
+      '--target',
+      join(fixturesDir, 'chaos-html/broken-layout-sample.html'),
+      '--max-media-region-color-delta',
+      '500',
+    ]);
+    expect(outOfRangeFlagRes.exitCode).toBe(1);
+    expect(outOfRangeFlagRes.stderr).toContain('Invalid --max-media-region-color-delta');
+
+    // CLI verify-fast --ref-image + --no-heatmap behaviorally omits diffHeatmapPath
+    const cliRefPng = join(workDir, 'cli-ref.png');
+    writeFileSync(
+      cliRefPng,
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'base64'
+      )
+    );
+    const cliNoHeatmapDir = join(workDir, 'cli-no-heatmap');
+    const cliNoHeatmapOut = join(workDir, 'cli-no-heatmap.json');
+    const cliNoHeatmapRes = await runCli([
+      'verify-fast',
+      '--target',
+      join(fixturesDir, 'chaos-html/broken-layout-sample.html'),
+      '--ref-image',
+      cliRefPng,
+      '--diff-dir',
+      cliNoHeatmapDir,
+      '--no-heatmap',
+      '--scenarios',
+      'BASELINE',
+      '--out',
+      cliNoHeatmapOut,
+    ]);
+    expect(cliNoHeatmapRes.exitCode).toBe(0);
+    const cliNoHeatmapReport = FastLoopReportSchema.parse(
+      JSON.parse(readFileSync(cliNoHeatmapOut, 'utf8'))
+    );
+    expect(cliNoHeatmapReport.productionGate?.pixelPerceptual?.diffHeatmapPath).toBeUndefined();
+    expect(existsSync(join(cliNoHeatmapDir, 'diff-heatmap.png'))).toBe(false);
+
+    // CLI brief check (concise human-by-exception handoff Markdown + error paths)
+    const briefMissingInputRes = await runCli(['brief']);
+    expect(briefMissingInputRes.exitCode).toBe(1);
+    expect(briefMissingInputRes.stderr).toContain('brief requires --input');
+
+    const badBriefJsonPath = join(workDir, 'bad-brief.json');
+    writeFileSync(badBriefJsonPath, JSON.stringify({ projectName: '' }), 'utf8');
+    const briefInvalidRes = await runCli(['brief', '--input', badBriefJsonPath]);
+    expect(briefInvalidRes.exitCode).toBe(1);
+
+    const briefJsonPath = join(workDir, 'cli-brief.json');
+    const briefMdOut = join(workDir, 'cli-brief.md');
+    writeFileSync(
+      briefJsonPath,
+      JSON.stringify({
+        projectName: 'DemoWeapp',
+        targetPlatform: 'weapp',
+        deliverablePath: '/workspace/miniapp',
+        openInstructions: '微信开发者工具打开',
+        gateVerdict: 'PASS_WITH_DECISIONS',
+        completedSummary: ['20/20 场景门禁通过'],
+        gateStats: {
+          scenesTotal: 20,
+          l1L2Passed: 20,
+          l3Matched: 10,
+          l3Total: 12,
+          taroIssues: 0,
+          opaquePngRisks: 0,
+          avgGeometryScore: 100,
+          elapsedMs: 12500,
+        },
+        humanDecisions: [
+          {
+            id: 'd1',
+            area: '首页卡片',
+            question: '确认保留借据区？',
+            recommendation: '保留',
+            reason: 'product-vs-design-diff',
+          },
+        ],
+      }),
+      'utf8'
+    );
+    const briefCliRes = await runCli([
+      'brief',
+      '--input',
+      briefJsonPath,
+      '--out',
+      briefMdOut,
+    ]);
+    expect(briefCliRes.exitCode).toBe(0);
+    expect(briefCliRes.stdout).toContain('# DemoWeapp · 交付简报（微信小程序）');
+    expect(briefCliRes.stdout).toContain('首页卡片');
+    expect(existsSync(briefMdOut)).toBe(true);
+
+    // CLI audit-taro check
+    const taroAuditOut = join(workDir, 'cli-taro-audit.json');
+    const taroCliRes = await runCli([
+      'audit-taro',
+      '--dir',
+      join(fixturesDir, 'legacy-mini-project'),
+      '--profile',
+      profileOut,
+      '--out',
+      taroAuditOut,
+    ]);
+    expect(taroCliRes.exitCode).toBe(0);
+    expect(existsSync(taroAuditOut)).toBe(true);
+
+    // CLI export-contracts + audit-motion checks
+    const cliContractsDir = join(workDir, 'cli-contracts');
+    const exportCliRes = await runCli([
+      'export-contracts',
+      '--name',
+      'LegacyOrderApp',
+      '--profile',
+      profileOut,
+      '--intents',
+      intentOut,
+      '--motion-preset',
+      'wechat',
+      '--out-dir',
+      cliContractsDir,
+    ]);
+    expect(exportCliRes.exitCode).toBe(0);
+    expect(existsSync(join(cliContractsDir, 'DESIGN.md'))).toBe(true);
+    expect(existsSync(join(cliContractsDir, 'MOTION.md'))).toBe(true);
+
+    const motionAuditOut = join(workDir, 'cli-motion-audit.json');
+    const motionCliRes = await runCli([
+      'audit-motion',
+      '--dir',
+      join(fixturesDir, 'legacy-mini-project'),
+      '--motion',
+      join(cliContractsDir, 'MOTION.md'),
+      '--out',
+      motionAuditOut,
+    ]);
+    expect(motionCliRes.exitCode).toBe(0);
+    expect(existsSync(motionAuditOut)).toBe(true);
+
+    const invalidMaxMsRes = await runCli([
+      'audit-motion',
+      '--dir',
+      join(fixturesDir, 'legacy-mini-project'),
+      '--max-ms',
+      '0',
+    ]);
+    expect(invalidMaxMsRes.exitCode).toBe(1);
+    expect(invalidMaxMsRes.stderr).toContain('Invalid --max-ms');
+
+    const invalidPresetRes = await runCli([
+      'export-contracts',
+      '--name',
+      'LegacyOrderApp',
+      '--motion-preset',
+      'wechatt',
+    ]);
+    expect(invalidPresetRes.exitCode).toBe(1);
+    expect(invalidPresetRes.stderr).toContain('Invalid --motion-preset');
+
+    // Zero-Figma CLI export-contracts: archetype + brief + accent + dialect without --repo
+    const zeroFigmaDir = join(workDir, 'zero-figma-cli');
+    const zeroFigmaRes = await runCli([
+      'export-contracts',
+      '--name',
+      'PulseBillTest',
+      '--dialect',
+      'h5-vue',
+      '--archetype',
+      'apple-tactile',
+      '--brief',
+      'Personal subscription & bill tracker',
+      '--accent',
+      '#0F766E',
+      '--out-dir',
+      zeroFigmaDir,
+    ]);
+    expect(zeroFigmaRes.exitCode).toBe(0);
+    const zeroFigmaOut = JSON.parse(zeroFigmaRes.stdout) as {
+      designMdPath: string;
+      motionMdPath: string;
+      motionPreset: string;
+    };
+    expect(zeroFigmaOut.motionPreset).toBe('apple');
+    const zeroDesignMd = readFileSync(zeroFigmaOut.designMdPath, 'utf8');
+    expect(zeroDesignMd).toContain('platforms: [h5-vue]');
+    expect(zeroDesignMd).toContain('authority: contract-is-source-of-truth');
+    expect(zeroDesignMd).toContain('#0F766E');
+
+    // Zero-Figma dialect-only fallback without --repo/--archetype selects dialect-matched motion preset
+    const weappDialectOnlyRes = await runCli([
+      'export-contracts',
+      '--name',
+      'WeappQuickStart',
+      '--dialect',
+      'weapp-taro',
+      '--out-dir',
+      join(workDir, 'weapp-dialect-only'),
+    ]);
+    expect(weappDialectOnlyRes.exitCode).toBe(0);
+    expect(
+      (JSON.parse(weappDialectOnlyRes.stdout) as { motionPreset: string }).motionPreset
+    ).toBe('wechat');
+
+    // Invalid CLI flags fail cleanly with exitCode 1
+    const invalidArchetypeRes = await runCli([
+      'export-contracts',
+      '--name',
+      'BadApp',
+      '--archetype',
+      'neon-cyber',
+    ]);
+    expect(invalidArchetypeRes.exitCode).toBe(1);
+    expect(invalidArchetypeRes.stderr).toContain('Invalid --archetype');
+
+    const invalidDialectRes = await runCli([
+      'export-contracts',
+      '--name',
+      'BadApp',
+      '--dialect',
+      'h5-vuee',
+    ]);
+    expect(invalidDialectRes.exitCode).toBe(1);
+    expect(invalidDialectRes.stderr).toContain('Invalid --dialect');
+
+    const invalidAccentRes = await runCli([
+      'export-contracts',
+      '--name',
+      'BadApp',
+      '--archetype',
+      'apple-tactile',
+      '--accent',
+      'not-a-color',
+    ]);
+    expect(invalidAccentRes.exitCode).toBe(1);
+    expect(invalidAccentRes.stderr).toContain('Invalid accentHex');
+
+    // Mode 3 CLI --moodboard: extracts visual DNA from a real PNG and rejects missing paths cleanly
+    const moodImgPath = join(workDir, 'mood-sample.png');
+    writeFileSync(
+      moodImgPath,
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'base64'
+      )
+    );
+    const moodOutDir = join(workDir, 'mood-contracts');
+    const moodCliRes = await runCli([
+      'export-contracts',
+      '--name',
+      'MoodSampleApp',
+      '--dialect',
+      'h5-vue',
+      '--moodboard',
+      moodImgPath,
+      '--out-dir',
+      moodOutDir,
+    ]);
+    expect(moodCliRes.exitCode).toBe(0);
+    const moodCliOut = JSON.parse(moodCliRes.stdout) as {
+      designMdPath: string;
+      moodboardSeed?: { sourceImagePath: string; surfacePolarity: string };
+    };
+    expect(moodCliOut.moodboardSeed?.surfacePolarity).toBeDefined();
+    expect(readFileSync(moodCliOut.designMdPath, 'utf8')).toContain(
+      'Moodboard Visual DNA'
+    );
+
+    const missingMoodRes = await runCli([
+      'export-contracts',
+      '--name',
+      'MoodMissing',
+      '--moodboard',
+      join(workDir, 'does-not-exist.png'),
+    ]);
+    expect(missingMoodRes.exitCode).toBe(1);
+    expect(missingMoodRes.stderr).toContain('Moodboard image not found');
+
+    // MCP sturdyui_export_design_contracts zero-Figma pathway (brief + dialect + accent)
+    const mcpServer = createSturdyUiMcpServer();
+    const mcpClient = new Client({
+      name: 'sturdyui-zero-figma-test',
+      version: '0.1.0',
+    });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    await Promise.all([mcpServer.connect(st), mcpClient.connect(ct)]);
+    try {
+      const zfMcpRes = await mcpClient.callTool({
+        name: 'sturdyui_export_design_contracts',
+        arguments: {
+          projectName: 'PulseBillMcp',
+          targetDialect: 'h5-vue',
+          brief: 'Apple fitness video guide subscription app',
+          accentHex: '#0F766E',
+        },
+      });
+      const zfMcpOut = JSON.parse(extractTextResult(zfMcpRes)) as {
+        designContract: {
+          authorityRule: string;
+          targetPlatforms: string[];
+          genre: string;
+        };
+        motionContract: { id: string };
+      };
+      expect(zfMcpOut.designContract.authorityRule).toBe(
+        'contract-is-source-of-truth'
+      );
+      expect(zfMcpOut.designContract.targetPlatforms).toEqual(['h5-vue']);
+      expect(zfMcpOut.designContract.genre).toBe('consumer-mobile-tactile');
+      expect(zfMcpOut.motionContract.id).toBe('apple');
+
+      const weappMcpRes = await mcpClient.callTool({
+        name: 'sturdyui_export_design_contracts',
+        arguments: {
+          projectName: 'WeappMcpFallback',
+          targetDialect: 'weapp-taro',
+        },
+      });
+      const weappMcpOut = JSON.parse(extractTextResult(weappMcpRes)) as {
+        motionContract: { id: string };
+      };
+      expect(weappMcpOut.motionContract.id).toBe('wechat');
+
+      const moodMcpRes = await mcpClient.callTool({
+        name: 'sturdyui_export_design_contracts',
+        arguments: {
+          projectName: 'OrbitMcpMood',
+          targetDialect: 'h5-vue',
+          moodboardImagePath: moodImgPath,
+        },
+      });
+      const moodMcpOut = JSON.parse(extractTextResult(moodMcpRes)) as {
+        moodboardSeed?: { sourceImagePath: string; surfacePolarity: string };
+        designMarkdown: string;
+      };
+      expect(moodMcpOut.moodboardSeed?.sourceImagePath).toBe(moodImgPath);
+      expect(moodMcpOut.designMarkdown).toContain('Moodboard Visual DNA');
+    } finally {
+      await mcpClient.close();
+      await mcpServer.close();
+    }
+
+    // Symlinked bin execution check (simulates node_modules/.bin/sturdyui)
+    const builtDistCli = resolve(
+      existsSync(resolve(process.cwd(), 'dist/index.js'))
+        ? resolve(process.cwd(), 'dist/index.js')
+        : resolve(process.cwd(), 'packages/mcp-server/dist/index.js')
+    );
+    if (existsSync(builtDistCli)) {
+      const symlinkBin = join(workDir, 'sturdyui-symlink');
+      symlinkSync(builtDistCli, symlinkBin);
+      const { stdout } = await execFileAsync(process.execPath, [
+        symlinkBin,
+        '--help',
+      ]);
+      expect(stdout).toContain('Sturdy UI (sturdyui) CLI');
+    }
+
+    // Directory scan guards: maxFiles throws, maxFileBytes skips oversized files,
+    // .wxss/.vue extensions are included, and broken/circular symlinks are safely skipped
+    expect(() =>
+      collectTaroAuditFilesFromDir(join(fixturesDir, 'legacy-mini-project'), {
+        maxFiles: 1,
+      })
+    ).toThrow(/maxFiles limit/);
+
+    const scanDir = join(workDir, 'taro-scan-edge');
+    mkdirSync(scanDir, { recursive: true });
+    writeFileSync(join(scanDir, 'small.wxss'), '.card { padding: 16rpx; }', 'utf8');
+    writeFileSync(join(scanDir, 'page.vue'), '<template><view /></template>', 'utf8');
+    writeFileSync(
+      join(scanDir, 'huge.less'),
+      '.a { color: red; }\n'.repeat(100),
+      'utf8'
+    );
+    symlinkSync(
+      join(scanDir, 'does-not-exist.tsx'),
+      join(scanDir, 'broken-link.tsx')
+    );
+    symlinkSync(scanDir, join(scanDir, 'loop-dir'));
+
+    const scanned = collectTaroAuditFilesFromDir(scanDir, { maxFileBytes: 256 });
+    const relPaths = scanned.map((f) => f.relativePath);
+    expect(relPaths).toContain('small.wxss');
+    expect(relPaths).toContain('page.vue');
+    expect(relPaths).not.toContain('huge.less');
+    expect(relPaths).not.toContain('broken-link.tsx');
+  });
+});

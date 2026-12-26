@@ -1,0 +1,48 @@
+{
+  "name": "@sturdyui/verifiers-fast",
+  "version": "0.1.0",
+  "description": "Playwright Chromium fast-loop verification engine: 4-tier gate (intent, WCAG/runtime hygiene, motion runtime, 5-state chaos geometry, SSIM pixel diff) and ratchet convergence.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wangjian-damon/sturdyui.git",
+    "directory": "packages/verifiers-fast"
+  },
+  "homepage": "https://github.com/Wangjian-damon/sturdyui#readme",
+  "keywords": [
+    "sturdyui",
+    "ui-testing",
+    "playwright",
+    "chaos-testing",
+    "visual-regression",
+    "wcag",
+    "motion"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sturdyui/protocol": "workspace:*",
+    "culori": "^4.0.1",
+    "playwright": "^1.49.1",
+    "sharp": "^0.33.5"
+  }
+}

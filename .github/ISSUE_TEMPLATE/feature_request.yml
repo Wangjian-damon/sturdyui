@@ -1,0 +1,54 @@
+name: Feature Request
+description: Propose a new design ingestor, target dialect, verification gate, or host probe for Sturdy UI.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make Sturdy UI better? Share the user workflow and acceptance criteria below.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What UI fidelity, contract authoring, or verification problem are you trying to solve?
+      placeholder: Describe the friction or gap you encountered.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the CLI flag, MCP tool, contract field, or verifier invariant you envision.
+      placeholder: Include example CLI usage or expected JSON/Markdown output if applicable.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: targets
+    attributes:
+      label: Relevant Platforms / Surfaces
+      options:
+        - label: H5 / React / Vue / Tailwind
+        - label: WeChat Mini Program (Taro / Native)
+        - label: iOS / SwiftUI
+        - label: Android / Compose
+        - label: CLI / GitHub Action / CI
+        - label: MCP Server / Agent Skill
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any workarounds or alternative approaches you've evaluated.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be willing to submit a PR implementing this feature (following AGENTS.md DAG rules).

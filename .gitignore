@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.sturdyui/
+.sturdyui-out/
+.ufh/
+examples/*/out/
+examples/*/.ufh-out/
+examples/*/.sturdyui-out/
+*.tsbuildinfo
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+sturdyui-signoff-report.html
+.DS_Store

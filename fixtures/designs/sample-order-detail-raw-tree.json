@@ -1,0 +1,266 @@
+{
+  "sourceType": "figma",
+  "rawReferenceImagePath": "fixtures/designs/sample-order-detail-ref.png",
+  "viewportPt": {
+    "width": 375,
+    "height": 812
+  },
+  "assets": {
+    "icon-back": {
+      "id": "icon-back",
+      "kind": "matched-library-svg",
+      "localPath": ".sturdyui/assets/chevron-left.svg",
+      "intrinsicWidth": 20,
+      "intrinsicHeight": 20,
+      "matchedIconName": "ChevronLeft",
+      "confidence": 0.98
+    }
+  },
+  "rootNode": {
+    "id": "page-1",
+    "name": "OrderRepaymentDetail",
+    "kind": "container",
+    "boxPt": {
+      "x": 0,
+      "y": 0,
+      "width": 375,
+      "height": 812
+    },
+    "layoutHint": {
+      "direction": "col",
+      "gapPt": 13,
+      "paddingPt": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rawStyle": {
+      "fillHex": "#F6F7F9"
+    },
+    "children": [
+      {
+        "id": "nav-1",
+        "name": "TopNavigation",
+        "kind": "container",
+        "boxPt": {
+          "x": 0,
+          "y": 0,
+          "width": 375,
+          "height": 88
+        },
+        "layoutHint": {
+          "direction": "row",
+          "paddingPt": [
+            44,
+            16,
+            10,
+            16
+          ],
+          "align": "center"
+        },
+        "rawStyle": {
+          "fillHex": "#FFFFFF"
+        },
+        "children": [
+          {
+            "id": "nav-back-btn",
+            "name": "BackIcon",
+            "kind": "icon",
+            "boxPt": {
+              "x": 16,
+              "y": 54,
+              "width": 20,
+              "height": 20
+            },
+            "assetId": "icon-back",
+            "children": []
+          },
+          {
+            "id": "nav-title",
+            "name": "NavTitle",
+            "kind": "text",
+            "boxPt": {
+              "x": 140,
+              "y": 52,
+              "width": 96,
+              "height": 24
+            },
+            "rawStyle": {
+              "textColorHex": "#1F2329"
+            },
+            "textPayload": {
+              "content": "账单还款详情",
+              "fontSizePt": 17,
+              "fontWeight": 600,
+              "textAlign": "center"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "card-plan",
+        "name": "InstallmentCard",
+        "kind": "container",
+        "boxPt": {
+          "x": 16,
+          "y": 100,
+          "width": 343,
+          "height": 116
+        },
+        "layoutHint": {
+          "direction": "col",
+          "gapPt": 11,
+          "paddingPt": [
+            15,
+            16,
+            15,
+            16
+          ]
+        },
+        "rawStyle": {
+          "fillHex": "#FEFEFE",
+          "cornerRadiusPt": [
+            12,
+            12,
+            12,
+            12
+          ]
+        },
+        "children": [
+          {
+            "id": "row-header",
+            "name": "MerchantRow",
+            "kind": "container",
+            "boxPt": {
+              "x": 32,
+              "y": 116,
+              "width": 311,
+              "height": 24
+            },
+            "layoutHint": {
+              "direction": "row",
+              "gapPt": 8,
+              "align": "center"
+            },
+            "children": [
+              {
+                "id": "merchant-title",
+                "name": "MerchantName",
+                "kind": "text",
+                "boxPt": {
+                  "x": 32,
+                  "y": 116,
+                  "width": 168,
+                  "height": 22
+                },
+                "rawStyle": {
+                  "textColorHex": "#20242A"
+                },
+                "textPayload": {
+                  "content": "优选分期消费账单 (第3/12期)",
+                  "fontSizePt": 15,
+                  "fontWeight": 600
+                },
+                "children": []
+              },
+              {
+                "id": "amount-badge",
+                "name": "DueAmount",
+                "kind": "text",
+                "boxPt": {
+                  "x": 265,
+                  "y": 116,
+                  "width": 78,
+                  "height": 22
+                },
+                "rawStyle": {
+                  "textColorHex": "#1677FF"
+                },
+                "textPayload": {
+                  "content": "¥ 1,280.00",
+                  "fontSizePt": 16,
+                  "fontWeight": 700,
+                  "textAlign": "right"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bottom-bar",
+        "name": "BottomSubmitFooter",
+        "kind": "container",
+        "boxPt": {
+          "x": 0,
+          "y": 744,
+          "width": 375,
+          "height": 68
+        },
+        "layoutHint": {
+          "direction": "row",
+          "paddingPt": [
+            12,
+            16,
+            12,
+            16
+          ],
+          "justify": "space-between",
+          "align": "center"
+        },
+        "rawStyle": {
+          "fillHex": "#FFFFFF"
+        },
+        "children": [
+          {
+            "id": "btn-pay",
+            "name": "PrimaryPayButton",
+            "kind": "container",
+            "boxPt": {
+              "x": 16,
+              "y": 756,
+              "width": 343,
+              "height": 44
+            },
+            "rawStyle": {
+              "fillHex": "#1677FF",
+              "cornerRadiusPt": [
+                8,
+                8,
+                8,
+                8
+              ]
+            },
+            "children": [
+              {
+                "id": "btn-pay-label",
+                "name": "ButtonLabel",
+                "kind": "text",
+                "boxPt": {
+                  "x": 148,
+                  "y": 767,
+                  "width": 80,
+                  "height": 22
+                },
+                "rawStyle": {
+                  "textColorHex": "#FFFFFF"
+                },
+                "textPayload": {
+                  "content": "立即还款",
+                  "fontSizePt": 16,
+                  "fontWeight": 600,
+                  "textAlign": "center"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

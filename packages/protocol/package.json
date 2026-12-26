@@ -1,0 +1,46 @@
+{
+  "name": "@sturdyui/protocol",
+  "version": "0.1.0",
+  "description": "Zero-dependency core Zod schemas and TypeScript contracts for Sturdy UI.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wangjian-damon/sturdyui.git",
+    "directory": "packages/protocol"
+  },
+  "homepage": "https://github.com/Wangjian-damon/sturdyui#readme",
+  "keywords": [
+    "sturdyui",
+    "ui",
+    "protocol",
+    "zod",
+    "design-intent",
+    "design-system",
+    "motion-contract"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.24.1",
+    "zod-to-json-schema": "^3.24.1"
+  }
+}

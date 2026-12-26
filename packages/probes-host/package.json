@@ -1,0 +1,46 @@
+{
+  "name": "@sturdyui/probes-host",
+  "version": "0.1.0",
+  "description": "Host-side render probes (H5 WebKit, WeChat Mini Program, iOS Simulator), zero-CDN HTML signoff boards, and handoff briefs for Sturdy UI.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wangjian-damon/sturdyui.git",
+    "directory": "packages/probes-host"
+  },
+  "homepage": "https://github.com/Wangjian-damon/sturdyui#readme",
+  "keywords": [
+    "sturdyui",
+    "webkit",
+    "miniprogram",
+    "ios-simulator",
+    "signoff-board",
+    "visual-qa"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sturdyui/protocol": "workspace:*",
+    "miniprogram-automator": "^0.11.0",
+    "playwright": "^1.49.1"
+  }
+}

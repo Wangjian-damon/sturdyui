@@ -1,0 +1,51 @@
+[
+  {
+    "id": "OVERVIEW",
+    "name": "总览 · 订阅清单",
+    "routePath": "/?tab=overview",
+    "figmaSample": "Zero-Figma (DESIGN.md + MOTION.md apple-tactile)",
+    "probes": [
+      {
+        "name": "add-subscription-sheet",
+        "triggerSelector": ".add-sub-trigger-btn",
+        "targetSelector": ".add-sheet",
+        "backgroundAnchorSelector": ".hero-card",
+        "dismissSelector": ".add-sheet .sheet-close-btn"
+      },
+      {
+        "name": "filter-sheet",
+        "triggerSelector": ".filter-trigger-btn",
+        "targetSelector": ".filter-sheet",
+        "backgroundAnchorSelector": ".hero-card",
+        "dismissSelector": ".filter-sheet .sheet-close-btn"
+      },
+      {
+        "name": "subscription-disclosure",
+        "triggerSelector": ".sub-row__trigger",
+        "targetSelector": ".sub-row__collapse",
+        "dismissSelector": ".sub-row__trigger"
+      }
+    ]
+  },
+  {
+    "id": "UPCOMING",
+    "name": "即将续费 · 扣款时间线",
+    "routePath": "/?tab=upcoming",
+    "figmaSample": "Zero-Figma (DESIGN.md + MOTION.md apple-tactile)",
+    "probes": []
+  },
+  {
+    "id": "INSIGHTS",
+    "name": "预算统计 · 分类拆解",
+    "routePath": "/?tab=insights",
+    "figmaSample": "Zero-Figma (DESIGN.md + MOTION.md apple-tactile)",
+    "probes": []
+  },
+  {
+    "id": "EMPTY",
+    "name": "空状态 · 首次引导",
+    "routePath": "/?tab=overview&state=empty",
+    "figmaSample": "Zero-Figma (DESIGN.md + MOTION.md apple-tactile)",
+    "probes": []
+  }
+]

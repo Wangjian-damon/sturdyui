@@ -1,0 +1,64 @@
+name: Bug Report
+description: Report a bug in Sturdy UI CLI, MCP server, contract compiler, or verification gates.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please include `sturdyui doctor` output and minimal reproduction steps so we can fix it quickly.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A clear, concise description of the unexpected behavior.
+      placeholder: Describe the issue and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected Area
+      options:
+        - "sturdyui CLI (check / doctor / export-contracts / audit-motion)"
+        - "MCP Server (sturdyui_* tools)"
+        - "@sturdyui/protocol"
+        - "@sturdyui/intent-compiler"
+        - "@sturdyui/ingestors (Figma / Lanhu / Screenshot / Moodboard)"
+        - "@sturdyui/project-profiler (AST / Tokens / Codegen / Contracts)"
+        - "@sturdyui/verifiers-fast (Chaos Geometry / Motion Runtime / Ratchet)"
+        - "@sturdyui/probes-host (H5 WebKit / WeChat / iOS Simulator / Signoff HTML)"
+        - "Examples / Documentation / Agent Skill"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps
+      description: Exact commands, flags, or minimal HTML/design fixture that triggers the bug.
+      placeholder: |
+        1. Run `node packages/mcp-server/dist/index.js check ./dist ...`
+        2. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Environment & `sturdyui doctor` Output
+      description: Paste the output of `pnpm doctor` (or `sturdyui doctor`) plus your OS and Node.js version.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Violation JSON
+      description: Paste any stack trace, gate summary JSON, or screenshots.
+      render: text
+    validations:
+      required: false

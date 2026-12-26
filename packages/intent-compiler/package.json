@@ -1,0 +1,46 @@
+{
+  "name": "@sturdyui/intent-compiler",
+  "version": "0.1.0",
+  "description": "Design-intent compiler, OKLab style quantizer, and elastic UX rule synthesizer for Sturdy UI.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wangjian-damon/sturdyui.git",
+    "directory": "packages/intent-compiler"
+  },
+  "homepage": "https://github.com/Wangjian-damon/sturdyui#readme",
+  "keywords": [
+    "sturdyui",
+    "ui",
+    "intent-compiler",
+    "design-tokens",
+    "oklab",
+    "elastic-layout"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sturdyui/protocol": "workspace:*",
+    "culori": "^4.0.1",
+    "openai": "^4.77.0"
+  }
+}

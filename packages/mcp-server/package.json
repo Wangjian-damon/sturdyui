@@ -1,0 +1,51 @@
+{
+  "name": "sturdyui",
+  "version": "0.1.0",
+  "description": "Sturdy UI CLI & MCP server — design/motion contract compiler and 4-tier chaos-geometry verification harness",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wangjian-damon/sturdyui.git",
+    "directory": "packages/mcp-server"
+  },
+  "homepage": "https://github.com/Wangjian-damon/sturdyui#readme",
+  "keywords": [
+    "ui",
+    "testing",
+    "playwright",
+    "mcp",
+    "ai-agent",
+    "design-system",
+    "motion",
+    "sturdyui"
+  ],
+  "bin": {
+    "sturdyui": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "@sturdyui/ingestors": "workspace:*",
+    "@sturdyui/intent-compiler": "workspace:*",
+    "@sturdyui/probes-host": "workspace:*",
+    "@sturdyui/project-profiler": "workspace:*",
+    "@sturdyui/protocol": "workspace:*",
+    "@sturdyui/verifiers-fast": "workspace:*",
+    "playwright": "^1.49.1",
+    "zod": "^3.24.1"
+  }
+}

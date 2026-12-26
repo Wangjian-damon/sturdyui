@@ -1,0 +1,679 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { HostRenderSnapshotSchema } from '@sturdyui/protocol';
+import {
+  formatHumanHandoffBriefMarkdown,
+  generateMultiPageSignoffHtml,
+  generateSignoffBoardHtml,
+  H5WebKitProbe,
+  IosSimulatorProbe,
+  parseIdbAccessibilityTree,
+  WeappHostProbe,
+  type CustomWeappHeadlessDriver,
+} from '../src/index';
+
+function resolveBrokenFixture(): string {
+  const fromPkg = resolve(
+    process.cwd(),
+    '../../fixtures/chaos-html/broken-layout-sample.html'
+  );
+  if (existsSync(fromPkg)) return fromPkg;
+  return resolve(process.cwd(), 'fixtures/chaos-html/broken-layout-sample.html');
+}
+
+const tempDirs: string[] = [];
+function createTempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    rmSync(tempDirs.pop()!, { recursive: true, force: true });
+  }
+});
+
+describe('@sturdyui/probes-host M6 verification', () => {
+  it('captures BASELINE and LONG_3X_STRESS snapshots via H5WebKitProbe (iPhone 15 Pro)', async () => {
+    const outDir = createTempDir('sturdyui-m6-webkit-');
+    const probe = new H5WebKitProbe({ outputDir: outDir });
+    const fixture = resolveBrokenFixture();
+
+    const baseSnap = await probe.mountAndCapture(fixture, 'BASELINE');
+    const stressSnap = await probe.mountAndCapture(fixture, 'LONG_3X_STRESS');
+
+    expect(() => HostRenderSnapshotSchema.parse(baseSnap)).not.toThrow();
+    expect(() => HostRenderSnapshotSchema.parse(stressSnap)).not.toThrow();
+    expect(baseSnap.platform).toBe('h5-webkit');
+    expect(baseSnap.viewportPt.width).toBe(393);
+    expect(existsSync(baseSnap.screenshotPath)).toBe(true);
+    expect(existsSync(stressSnap.screenshotPath)).toBe(true);
+    expect(baseSnap.nodes.length).toBeGreaterThan(0);
+    expect(baseSnap.platformDiagnostics.some((d) => d.startsWith('engine='))).toBe(true);
+  });
+
+  it('supports pluggable CustomWeappHeadlessDriver and iOS Simulator precheck + idb accessibility tree parsing', async () => {
+    const outDir = createTempDir('sturdyui-m6-weapp-ios-');
+    const mockPngPath = join(outDir, 'weapp-base.png');
+    // Minimal 1x1 PNG bytes
+    const png1x1 = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    writeFileSync(mockPngPath, png1x1);
+
+    const customDriver: CustomWeappHeadlessDriver = {
+      async capturePageSnapshot(pageRoute, scenario) {
+        return {
+          platform: 'weapp-native',
+          scenario,
+          viewportPt: { width: 375, height: 812, dpr: 2 },
+          safeAreaInsetsPt: [44, 0, 34, 0],
+          screenshotPath: mockPngPath,
+          nodes: [
+            {
+              intentNodeId: 'card-plan',
+              sourceLoc: 'src/pages/OrderPage.tsx:7:6',
+              framePt: { x: 16, y: 100, width: 343, height: 116 },
+              isClipped: scenario === 'LONG_3X_STRESS',
+              lineCount: scenario === 'LONG_3X_STRESS' ? 3 : 1,
+              fontSizePt: 15,
+            },
+          ],
+          platformDiagnostics: [`custom-driver route=${pageRoute}`],
+        };
+      },
+    };
+
+    const weappProbe = new WeappHostProbe({ customDriver });
+    const weappBase = await weappProbe.mountAndCapture('/pages/order/index', 'BASELINE');
+    const weappStress = await weappProbe.mountAndCapture('/pages/order/index', 'LONG_3X_STRESS');
+    expect(weappBase.platform).toBe('weapp-native');
+    expect(weappStress.nodes[0]?.isClipped).toBe(true);
+
+    // Test iOS Simulator precheck (mocked no-booted-simulator returns structured result without crashing)
+    const iosProbe = new IosSimulatorProbe({
+      outputDir: outDir,
+      execCommand: async (cmd) => {
+        if (cmd === 'xcrun') {
+          return { stdout: JSON.stringify({ devices: {} }), stderr: '' };
+        }
+        throw new Error('idb not installed');
+      },
+    });
+
+    const precheck = await iosProbe.precheck();
+    expect(precheck.available).toBe(false);
+    expect(precheck.diagnostics.length).toBeGreaterThan(0);
+
+    const iosSnap = await iosProbe.mountAndCapture('myapp://order', 'BASELINE');
+    expect(() => HostRenderSnapshotSchema.parse(iosSnap)).not.toThrow();
+    expect(iosSnap.platformDiagnostics).toContain('precheck_failed');
+
+    // Verify fallback SVG properly XML-escapes &, <, > in diagnostic messages
+    const xmlEscapeProbe = new IosSimulatorProbe({
+      outputDir: outDir,
+      execCommand: async () => {
+        throw new Error('xcrun <failed> && stderr > 0');
+      },
+    });
+    const xmlSnap = await xmlEscapeProbe.mountAndCapture('myapp://order', 'LONG_3X_STRESS');
+    const svgXml = readFileSync(xmlSnap.screenshotPath, 'utf8');
+    expect(svgXml).toContain('&lt;failed&gt;');
+    expect(svgXml).toContain('&amp;&amp;');
+
+    // Test idb ui describe-all --json parser
+    const parsedNodes = parseIdbAccessibilityTree(
+      JSON.stringify([
+        {
+          AXUniqueId: 'btn-pay',
+          frame: { x: 16, y: 756, width: 343, height: 44 },
+          children: [
+            {
+              AXUniqueId: 'overflow-badge',
+              frame: { x: 350, y: 100, width: 80, height: 24 },
+            },
+          ],
+        },
+      ]),
+      393
+    );
+    expect(parsedNodes).toHaveLength(2);
+    expect(parsedNodes[0]?.isClipped).toBe(false);
+    expect(parsedNodes[1]?.isClipped).toBe(true);
+
+    // Generate single-file zero-CDN HTML signoff board
+    const boardPath = await generateSignoffBoardHtml({
+      title: 'Order Detail Signoff',
+      rawReferenceImagePath: mockPngPath,
+      snapshots: [weappBase, weappStress],
+      outputHtmlPath: join(outDir, 'sturdyui-signoff-report.html'),
+    });
+
+    expect(existsSync(boardPath)).toBe(true);
+    const html = readFileSync(boardPath, 'utf8');
+    expect(html).toContain('Order Detail Signoff');
+    expect(html).toContain('data:image/png;base64,');
+    expect(html).toContain('anomaly-box');
+    expect(html).toContain('cols-3');
+    expect(html).not.toMatch(/https?:\/\/cdn\./i);
+
+    // Generate 4-Column Executive Production Signoff Board with Gate Scorecard & Heatmap
+    const heatmapPngPath = join(outDir, 'diff-heatmap.png');
+    writeFileSync(heatmapPngPath, png1x1);
+    const prodBoardPath = await generateSignoffBoardHtml({
+      title: 'Order Detail 4-Tier Production Signoff',
+      rawReferenceImagePath: mockPngPath,
+      snapshots: [weappBase, weappStress],
+      violations: [
+        {
+          ruleId: 'RUNTIME_CLS_EXCEEDED',
+          severity: 'blocker',
+          scenario: 'BASELINE',
+          measuredValue: 'CLS=0.140',
+          expectedConstraint: 'CLS<=0.050',
+          suggestedFixHint: 'Reserve dimensions for late-loading banner.',
+        },
+        {
+          ruleId: 'MOTION_CRAFT_VIOLATION',
+          severity: 'blocker',
+          scenario: 'BASELINE',
+          measuredValue: '[no-scale-zero] scale(0)',
+          expectedConstraint: 'scale >= 0.94',
+          suggestedFixHint: 'Replace scale(0) with scale(0.95).',
+        },
+      ],
+      productionGate: {
+        intentAlignmentPassed: true,
+        geometryPassed: true,
+        runtimeHygiene: {
+          consoleErrorCount: 0,
+          pageErrorCount: 0,
+          brokenImageCount: 0,
+          failedRequestCount: 0,
+          clsScore: 0.002,
+          passed: true,
+          details: [],
+        },
+        motionCraft: {
+          filesScanned: 2,
+          craftScore: 80,
+          issueCount: 1,
+          blockerCount: 1,
+          warningCount: 0,
+          passed: false,
+          rulesTriggered: ['no-scale-zero'],
+        },
+        pixelPerceptual: {
+          mode: 'design-reference-masked',
+          referenceImagePath: mockPngPath,
+          actualScreenshotPath: mockPngPath,
+          diffHeatmapPath: heatmapPngPath,
+          ssimScore: 0.9612,
+          maskedSsimScore: 0.9915,
+          pixelDiffRatio: 0.0124,
+          colorSimilarity: 0.998,
+          passed: true,
+        },
+        taroStatic: {
+          filesScanned: 2,
+          issueCount: 0,
+          blockerCount: 0,
+          passed: true,
+        },
+        overallPassed: true,
+      },
+      outputHtmlPath: join(outDir, 'sturdyui-4col-signoff-report.html'),
+    });
+
+    const prodHtml = readFileSync(prodBoardPath, 'utf8');
+    expect(prodHtml).toContain('cols-4');
+    expect(prodHtml).toContain('Gate L1');
+    expect(prodHtml).toContain('Gate L1.5 · Motion &amp; Craft');
+    expect(prodHtml).toContain('80/100');
+    expect(prodHtml).toContain('L1.5 Motion');
+    expect(prodHtml).toContain('Gate L2');
+    expect(prodHtml).toContain('<div><span>Total L2 Issues</span><strong>0</strong></div>');
+    expect(prodHtml).toContain('Gate L3');
+    expect(prodHtml).toContain('Taro Static Compat');
+    expect(prodHtml).toContain('Pixel Diff Heatmap');
+    expect(prodHtml).toContain('99.15%');
+    expect(prodHtml).toContain('GATE PASS');
+    expect(prodHtml).toContain('RUNTIME_CLS_EXCEEDED');
+    expect(prodHtml).toContain('L1 Hygiene');
+    expect(prodHtml).not.toMatch(/https?:\/\/cdn\./i);
+
+    // Generate Multi-Page Executive Signoff Dashboard HTML
+    const multiBoardPath = await generateMultiPageSignoffHtml({
+      title: 'Full-Project UI Audit',
+      projectName: 'demo-miniapp',
+      environmentFindings: ['h5.compile.include missing shared package'],
+      scenes: [
+        {
+          id: 'A01',
+          name: 'Home Guest',
+          routePath: '/pages/home/index',
+          sessionPreset: 'guest',
+          figmaSample: 'A01',
+          referencePreviewPath: mockPngPath,
+          baselinePreviewPath: mockPngPath,
+          diffHeatmapPreviewPath: heatmapPngPath,
+          report: {
+            passed: false,
+            finalGeometryScore: 75,
+            scenariosTested: ['BASELINE', 'LONG_3X_STRESS'],
+            violations: [
+              {
+                ruleId: 'FIXED_FOOTER_OCCLUSION',
+                severity: 'blocker',
+                scenario: 'BASELINE',
+                measuredValue: 'overlap 14px',
+                expectedConstraint: '0px overlap',
+                suggestedFixHint: 'Add bottom padding',
+              },
+            ],
+            ratchetHistory: [],
+            productionGate: {
+              intentAlignmentPassed: true,
+              geometryPassed: false,
+              pixelPerceptual: {
+                mode: 'design-reference-masked',
+                referenceImagePath: mockPngPath,
+                actualScreenshotPath: mockPngPath,
+                diffHeatmapPath: heatmapPngPath,
+                ssimScore: 0.72,
+                maskedSsimScore: 0.81,
+                worstRegionSsimScore: 0.54,
+                pixelDiffRatio: 0.21,
+                colorSimilarity: 0.96,
+                passed: false,
+              },
+              overallPassed: false,
+            },
+          },
+        },
+        {
+          id: 'card',
+          name: 'Bank Card Placeholder',
+          routePath: '/pages/card/index',
+          sessionPreset: 'ready',
+          baselinePreviewPath: mockPngPath,
+          report: {
+            passed: true,
+            finalGeometryScore: 100,
+            scenariosTested: ['BASELINE'],
+            violations: [],
+            ratchetHistory: [],
+            productionGate: {
+              intentAlignmentPassed: true,
+              geometryPassed: true,
+              overallPassed: true,
+            },
+          },
+        },
+      ],
+      assetAudit: {
+        assetsRoot: '/tmp/assets',
+        totalAssets: 2,
+        rasterPngOrWebpCount: 1,
+        opaquePngOrWebpCount: 1,
+        highRiskStickerCount: 1,
+        svgCount: 1,
+        items: [
+          {
+            relativePath: 'brand/logo.png',
+            format: 'png',
+            width: 840,
+            height: 110,
+            transparentPct: 0,
+            cornerHex: '#F8F8F8',
+            cornerUniformityMaxDist: 0,
+            hasCompanionSvg: false,
+            risk: 'high-risk-opaque-sticker',
+            recommendation: 'Run alpha matting',
+          },
+          {
+            relativePath: '<script>xss()</script>.png',
+            format: 'png',
+            width: 24,
+            height: 24,
+            transparentPct: 0,
+            cornerHex: '#fff;background:url(javascript:alert(1))',
+            cornerUniformityMaxDist: 0,
+            hasCompanionSvg: false,
+            risk: 'high-risk-opaque-sticker',
+            recommendation: 'Check hex sanitization',
+          },
+        ],
+      },
+      taroStaticAudit: {
+        summary: { filesScanned: 10, issueCount: 2, blockerCount: 0, passed: true },
+        violations: [],
+      },
+      outputHtmlPath: join(outDir, 'sturdyui-multi-page-signoff.html'),
+    });
+
+    expect(existsSync(multiBoardPath)).toBe(true);
+    const multiHtml = readFileSync(multiBoardPath, 'utf8');
+    expect(multiHtml).toContain('Full-Project UI Audit');
+    expect(multiHtml).toContain('Home Guest');
+    expect(multiHtml).toContain('Bank Card Placeholder');
+    expect(multiHtml).toContain('FIXED_FOOTER_OCCLUSION');
+    expect(multiHtml).toContain('OPAQUE STICKER');
+    expect(multiHtml).toContain('NO FIGMA REF');
+    expect(multiHtml).toContain('h5.compile.include missing shared package');
+    // CSS swatch injection MUST NOT render an inline style attribute for invalid cornerHex
+    expect(multiHtml).not.toContain('style="background:#fff;background:url');
+    // HTML special characters MUST be escaped
+    expect(multiHtml).toContain('&lt;script&gt;xss()&lt;/script&gt;.png');
+    expect(multiHtml).not.toContain('<script>xss()</script>');
+    expect(multiHtml).not.toMatch(/https?:\/\/cdn\./i);
+
+    // Empty scenes array MUST NOT report false PASS ("NO SCENES AUDITED")
+    const emptyBoardPath = await generateMultiPageSignoffHtml({
+      title: 'Empty Project Audit',
+      projectName: 'empty-app',
+      scenes: [],
+      outputHtmlPath: join(outDir, 'sturdyui-empty-multi-page.html'),
+    });
+    const emptyHtml = readFileSync(emptyBoardPath, 'utf8');
+    expect(emptyHtml).toContain('NO SCENES AUDITED');
+    expect(emptyHtml).toContain('PROJECT GATE BLOCKED');
+
+    // Interactive filter & Expand All Drawers round-trip sync verified in Playwright
+    const { chromium, webkit } = await import('playwright');
+    const uiBrowser = await chromium
+      .launch({ headless: true, channel: 'chrome' })
+      .catch(() => chromium.launch({ headless: true }))
+      .catch(() => webkit.launch({ headless: true }));
+    try {
+      const uiPage = await uiBrowser.newPage({ viewport: { width: 1280, height: 800 } });
+      await uiPage.goto(`file://${multiBoardPath}`, { waitUntil: 'load' });
+
+      // Filter to Passed (1 row), expand all, then switch back to All (2 rows)
+      await uiPage.click('button[data-filter="passed"]');
+      await uiPage.click('#expand-all-btn');
+      expect(await uiPage.locator('#expand-all-btn').innerText()).toBe('Collapse All Drawers');
+      await uiPage.click('button[data-filter="all"]');
+      // Only 1 of 2 visible rows is expanded -> button must re-sync back to Expand All Drawers!
+      expect(await uiPage.locator('#expand-all-btn').innerText()).toBe('Expand All Drawers');
+      // Hide previously expanded row by switching to Blocked, then back to All -> button text must reset to Inspect ▾
+      await uiPage.click('button[data-filter="blocked"]');
+      await uiPage.click('button[data-filter="all"]');
+      const cardBtnText = await uiPage
+        .locator('tr.scene-row', { hasText: 'Bank Card Placeholder' })
+        .locator('.inspect-btn')
+        .innerText();
+      expect(cardBtnText).toBe('Inspect ▾');
+    } finally {
+      await uiBrowser.close();
+    }
+
+    // Format concise Human-by-Exception Handoff Brief Markdown (no HTML bloat by default)
+    const briefMd = formatHumanHandoffBriefMarkdown({
+      projectName: 'demo-miniapp 小程序',
+      targetPlatform: 'weapp',
+      deliverablePath: '/workspace/apps/miniapp',
+      openInstructions: '在微信开发者工具直接打开该目录查看成品。',
+      gateVerdict: 'PASS_WITH_DECISIONS',
+      completedSummary: [
+        '20/20 场景 L1+L2 强门禁全部通过（均分 G=100）。',
+        '28 张实底 PNG 已完成去底，Taro 静态审计 0 告警。',
+      ],
+      gateStats: {
+        scenesTotal: 20,
+        l1L2Passed: 20,
+        l3Matched: 9,
+        l3Total: 12,
+        taroIssues: 0,
+        opaquePngRisks: 0,
+        avgGeometryScore: 100,
+        elapsedMs: 14200,
+      },
+      humanDecisions: [
+        {
+          id: 'c01-debt-list',
+          area: 'C01 首页借据列表',
+          question: '保留在双入口下方还是按 Figma 隐藏？',
+          recommendation: '保留现网功能区',
+          reason: 'product-vs-design-diff',
+        },
+      ],
+    });
+    expect(briefMd).toContain('# demo-miniapp 小程序 · 交付简报（微信小程序）');
+    expect(briefMd).toContain('L1+L2: 20/20 (均分 G=100)');
+    expect(briefMd).toContain('C01 首页借据列表');
+    expect(briefMd).not.toContain('排障附件');
+
+    const passNoDecisionsMd = formatHumanHandoffBriefMarkdown({
+      projectName: 'clean-h5',
+      targetPlatform: 'h5',
+      deliverablePath: '/workspace/dist',
+      openInstructions: '直接预览 dist。',
+      gateVerdict: 'PASS',
+      completedSummary: ['全量门禁绿灯。'],
+      gateStats: {
+        scenesTotal: 4,
+        l1L2Passed: 4,
+        l3Matched: 4,
+        l3Total: 4,
+        avgGeometryScore: 100,
+        elapsedMs: 3200,
+      },
+      humanDecisions: [],
+      debugArtifacts: { htmlBoardPath: '/tmp/debug.html' },
+    });
+    expect(passNoDecisionsMd).toContain('无，工程与视觉门禁已全量通过');
+    expect(passNoDecisionsMd).toContain('HTML 排障看板: `/tmp/debug.html`');
+
+    // BLOCKED verdict with empty humanDecisions MUST NOT claim "safe to submit"
+    const blockedEmptyMd = formatHumanHandoffBriefMarkdown({
+      projectName: 'blocked-app',
+      targetPlatform: 'weapp',
+      deliverablePath: '/workspace/miniapp',
+      openInstructions: '修复后打开',
+      gateVerdict: 'BLOCKED',
+      completedSummary: ['L1+L2 门禁通过 18/20 个场景。'],
+      gateStats: {
+        scenesTotal: 20,
+        l1L2Passed: 18,
+        l3Matched: 8,
+        l3Total: 12,
+        avgGeometryScore: 80,
+        elapsedMs: 11000,
+      },
+      humanDecisions: [],
+    });
+    expect(blockedEmptyMd).toContain('BLOCKED');
+    expect(blockedEmptyMd).toContain('禁止直接验收或提交');
+    expect(blockedEmptyMd).not.toContain('可直接验收或提交');
+
+    const blockedWithEscMd = formatHumanHandoffBriefMarkdown({
+      projectName: 'blocked-app',
+      targetPlatform: 'weapp',
+      deliverablePath: '/workspace/miniapp',
+      openInstructions: '修复后打开',
+      gateVerdict: 'BLOCKED',
+      completedSummary: ['L1+L2 门禁通过 19/20 个场景。'],
+      gateStats: {
+        scenesTotal: 20,
+        l1L2Passed: 19,
+        l3Matched: 8,
+        l3Total: 12,
+        avgGeometryScore: 90,
+        elapsedMs: 10000,
+      },
+      humanDecisions: [
+        {
+          id: 'blocked-A01',
+          area: '场景 A01 门禁阻断',
+          question: '触发 UNHANDLED_TEXT_CLIP',
+          recommendation: '补齐 overflow-wrap: anywhere',
+          reason: 'gate-blocked-escalation',
+        },
+      ],
+    });
+    expect(blockedWithEscMd).toContain('场景 A01 门禁阻断');
+    expect(blockedWithEscMd).not.toContain('可直接验收或提交');
+  });
+
+  it('renders clear Taro-only-blocked headline and BEFORE -> AFTER baselineComparison delta badges on multi-page signoff board', async () => {
+    const outDir = createTempDir('sturdyui-m6-taro-baseline-');
+
+    const passingScene = (id: string, name: string, routePath: string) => ({
+      id,
+      name,
+      routePath,
+      report: {
+        passed: true,
+        finalGeometryScore: 100,
+        scenariosTested: ['BASELINE', 'LONG_3X_STRESS'] as Array<
+          'BASELINE' | 'LONG_3X_STRESS'
+        >,
+        violations: [],
+        ratchetHistory: [],
+        productionGate: {
+          intentAlignmentPassed: true,
+          geometryPassed: true,
+          overallPassed: true,
+        },
+      },
+    });
+
+    // Case 1: All scenes pass (blockedScenes === 0), but Taro static audit has 3 blockers
+    const taroBlockedPath = await generateMultiPageSignoffHtml({
+      title: 'Taro-Only Blocked Audit',
+      projectName: 'taro-app',
+      scenes: [
+        passingScene('S01', 'Home', '/pages/home/index'),
+        passingScene('S02', 'Mine', '/pages/mine/index'),
+      ],
+      taroStaticAudit: {
+        summary: {
+          filesScanned: 12,
+          issueCount: 4,
+          blockerCount: 3,
+          passed: false,
+        },
+        violations: [
+          {
+            ruleId: 'TARO_STATIC_INCOMPATIBLE',
+            severity: 'blocker',
+            scenario: 'BASELINE',
+            sourceLoc: 'src/pages/home/index.vue:12',
+            measuredValue: 'Raw HTML <div> detected',
+            expectedConstraint: 'Use Taro <view>',
+            suggestedFixHint: 'Replace <div> with <view>.',
+          },
+        ],
+      },
+      outputHtmlPath: join(outDir, 'taro-only-blocked.html'),
+    });
+
+    const taroBlockedHtml = readFileSync(taroBlockedPath, 'utf8');
+    expect(taroBlockedHtml).toContain('PROJECT GATE BLOCKED');
+    expect(taroBlockedHtml).toContain(
+      'ALL 2 SCENES PASSED — BLOCKED BY TARO STATIC AUDIT (3 BLOCKERS)'
+    );
+    expect(taroBlockedHtml).not.toContain('0 / 2 SCENES BLOCKED');
+    expect(taroBlockedHtml).toContain('3 TARO BLOCKERS · 0 WARNINGS');
+    expect(taroBlockedHtml).not.toContain('id="baseline-comparison"');
+
+    // Case 2: Optional baselineComparison renders BEFORE -> AFTER delta badges cleanly
+    const baselinePath = await generateMultiPageSignoffHtml({
+      title: 'Remediated Full-Project Audit',
+      projectName: 'demo-miniapp',
+      baselineComparison: {
+        beforeAvgGeometryScore: 24.8,
+        beforeScenesPassed: 1,
+        beforeHighRiskStickers: 28,
+        beforeTaroIssues: 71,
+        beforeTotalBlockers: 170,
+      },
+      scenes: [
+        passingScene('A01', 'Home Guest', '/pages/home/index'),
+        passingScene('C01', 'Home Overdue', '/pages/home/index'),
+      ],
+      assetAudit: {
+        assetsRoot: '/tmp/assets',
+        totalAssets: 34,
+        rasterPngOrWebpCount: 28,
+        opaquePngOrWebpCount: 0,
+        highRiskStickerCount: 0,
+        svgCount: 6,
+        items: [],
+      },
+      taroStaticAudit: {
+        summary: {
+          filesScanned: 54,
+          issueCount: 0,
+          blockerCount: 0,
+          passed: true,
+        },
+        violations: [],
+      },
+      outputHtmlPath: join(outDir, 'baseline-delta.html'),
+    });
+
+    const baselineHtml = readFileSync(baselinePath, 'utf8');
+    expect(baselineHtml).toContain('PROJECT GATE PASS');
+    expect(baselineHtml).toContain('ALL 2 SCENES PASSED PRODUCTION GATES');
+    expect(baselineHtml).toContain('id="baseline-comparison"');
+    expect(baselineHtml).toContain('Before → After Remediation Delta');
+    expect(baselineHtml).toContain('1 → 2 (+1)');
+    expect(baselineHtml).toContain('24.8 → 100 (+75.2)');
+    expect(baselineHtml).toContain('170 → 0 (-170)');
+    expect(baselineHtml).toContain('28 → 0 (-28)');
+    expect(baselineHtml).toContain('71 → 0 (-71)');
+    expect(baselineHtml).toContain('delta-improved');
+    expect(baselineHtml).not.toContain('NaN');
+
+    // Case 3: Regression badge styling + missing optional audits still render cleanly without NaN
+    const regressedPath = await generateMultiPageSignoffHtml({
+      title: 'Regressed Audit',
+      projectName: 'regressed-app',
+      baselineComparison: {
+        beforeAvgGeometryScore: 98.5,
+        beforeScenesPassed: 2,
+        beforeHighRiskStickers: 0,
+        beforeTaroIssues: 0,
+        beforeTotalBlockers: 0,
+      },
+      scenes: [
+        {
+          id: 'R01',
+          name: 'Broken Scene',
+          routePath: '/pages/broken/index',
+          report: {
+            passed: false,
+            finalGeometryScore: 75,
+            scenariosTested: ['BASELINE'],
+            violations: [
+              {
+                ruleId: 'FIXED_FOOTER_OCCLUSION',
+                severity: 'blocker',
+                scenario: 'BASELINE',
+                measuredValue: 'overlap',
+                expectedConstraint: '0px',
+                suggestedFixHint: 'Add padding',
+              },
+            ],
+            ratchetHistory: [],
+          },
+        },
+      ],
+      outputHtmlPath: join(outDir, 'regressed-delta.html'),
+    });
+
+    const regressedHtml = readFileSync(regressedPath, 'utf8');
+    expect(regressedHtml).toContain('delta-regressed');
+    expect(regressedHtml).toContain('98.5 → 75 (-23.5)');
+    expect(regressedHtml).toContain('2 → 0 (-2)');
+    expect(regressedHtml).toContain('0 → 1 (+1)');
+    expect(regressedHtml).toContain('BEFORE 0 → N/A');
+    expect(regressedHtml).not.toContain('NaN');
+  });
+});

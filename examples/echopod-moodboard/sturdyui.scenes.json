@@ -1,0 +1,53 @@
+[
+  {
+    "id": "DISCOVER",
+    "name": "Discover · Editor's Pick, Featured Series & Up Next Queue",
+    "routePath": "/?tab=discover",
+    "figmaSample": "Mode 3: Moodboard Reference-to-Contract (EchoPod)",
+    "probes": [
+      {
+        "name": "series-episodes-sheet",
+        "triggerSelector": ".series-card-trigger",
+        "targetSelector": ".series-sheet",
+        "backgroundAnchorSelector": ".editors-pick-card",
+        "dismissSelector": ".series-sheet .circle-icon-btn"
+      }
+    ]
+  },
+  {
+    "id": "PLAYER",
+    "name": "Player · Live Equalizer Stage & Interactive Chapters",
+    "routePath": "/?tab=player",
+    "figmaSample": "Mode 3: Moodboard Reference-to-Contract (EchoPod)",
+    "probes": [
+      {
+        "name": "chapter-indicator-glide",
+        "triggerSelector": ".chapter-row[data-chapter-id=\"ch-motion\"]",
+        "targetSelector": ".chapter-active-indicator",
+        "backgroundAnchorSelector": ".player-stage"
+      },
+      {
+        "name": "sleep-timer-sheet",
+        "triggerSelector": ".sleep-timer-trigger",
+        "targetSelector": ".sleep-sheet",
+        "backgroundAnchorSelector": ".player-stage",
+        "dismissSelector": ".sleep-sheet .circle-icon-btn"
+      }
+    ]
+  },
+  {
+    "id": "CLIPS",
+    "name": "Clips · Color-Blocked Timestamped Quote Notes",
+    "routePath": "/?tab=clips",
+    "figmaSample": "Mode 3: Moodboard Reference-to-Contract (EchoPod)",
+    "probes": [
+      {
+        "name": "new-clip-sheet",
+        "triggerSelector": ".new-clip-trigger",
+        "targetSelector": ".clip-sheet",
+        "backgroundAnchorSelector": ".clips-filter-row",
+        "dismissSelector": ".clip-sheet .circle-icon-btn"
+      }
+    ]
+  }
+]

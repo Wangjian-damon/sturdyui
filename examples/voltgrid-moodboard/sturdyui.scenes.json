@@ -1,0 +1,46 @@
+[
+  {
+    "id": "STATIONS",
+    "name": "Stations · EV Fast-Charging Hubs & Off-Peak Tariff",
+    "routePath": "/?tab=stations",
+    "figmaSample": "Mode 3: Moodboard Visual DNA (VoltGrid)",
+    "probes": [
+      {
+        "name": "station-reserve-sheet",
+        "triggerSelector": ".station-card",
+        "targetSelector": ".reserve-sheet",
+        "backgroundAnchorSelector": ".grid-banner-card",
+        "dismissSelector": ".reserve-sheet .circle-btn"
+      }
+    ]
+  },
+  {
+    "id": "CHARGE",
+    "name": "Charge · Live SoC Gauge & Power Delivery Curve",
+    "routePath": "/?tab=charge",
+    "figmaSample": "Mode 3: Moodboard Visual DNA (VoltGrid)",
+    "probes": [
+      {
+        "name": "power-curve-window",
+        "triggerSelector": ".curve-range-btn[data-range=\"30m\"]",
+        "targetSelector": ".curve-bar-fill",
+        "backgroundAnchorSelector": ".soc-hero-card"
+      }
+    ]
+  },
+  {
+    "id": "HISTORY",
+    "name": "History · Monthly Energy Ledger & Receipt Breakdown",
+    "routePath": "/?tab=history",
+    "figmaSample": "Mode 3: Moodboard Visual DNA (VoltGrid)",
+    "probes": [
+      {
+        "name": "session-receipt-sheet",
+        "triggerSelector": ".receipt-card",
+        "targetSelector": ".receipt-sheet",
+        "backgroundAnchorSelector": ".ledger-hero-card",
+        "dismissSelector": ".receipt-sheet .circle-btn"
+      }
+    ]
+  }
+]

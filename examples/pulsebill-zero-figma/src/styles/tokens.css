@@ -1,0 +1,85 @@
+/* PulseBill Design & Motion Tokens — 1:1 mirror of ./DESIGN.md + ./MOTION.md (apple-tactile / apple) */
+:root {
+  /* Color & Surface Tokens (from DESIGN.md §2) */
+  --color-brand-primary: #0e7490;
+  --color-brand-primary-hover: #0c637a;
+  --color-brand-soft: #ecfeff;
+  --color-brand-ink: #155e75;
+  --color-on-brand: #ffffff;
+
+  --color-bg-page: #f2f2f7;
+  --color-bg-outer: #e9ecf1;
+  --color-surface-card: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-surface-pressed: #f1f5f9;
+
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+
+  --color-border-subtle: #e2e8f0;
+  --color-border-hairline: rgba(15, 23, 42, 0.08);
+  --color-scrim: rgba(15, 23, 42, 0.36);
+  --color-focus-ring: rgba(14, 116, 144, 0.32);
+
+  --color-semantic-success: #15803d;
+  --color-semantic-success-soft: #dcfce7;
+  --color-semantic-warning: #b45309;
+  --color-semantic-warning-soft: #fef3c7;
+  --color-semantic-danger: #dc2626;
+  --color-semantic-danger-soft: #fee2e2;
+
+  /* Typography Families (from DESIGN.md §1) */
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
+  --font-mono: 'SF Mono', SFMono-Regular, Menlo, Monaco, monospace;
+
+  /* Typography Scale (from DESIGN.md §3) */
+  --type-hero-metric: 34px;
+  --type-page-title: 22px;
+  --type-section: 16px;
+  --type-body: 15px;
+  --type-caption: 13px;
+
+  /* 4pt Spacing Scale (from DESIGN.md §3) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Corner Radius Scale (from DESIGN.md §3) */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 22px;
+  --radius-pill: 999px;
+
+  /* Elevation (restrained light surfaces) */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-seg-active: 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.04);
+  --shadow-sheet: 0 -8px 32px rgba(15, 23, 42, 0.14);
+  --shadow-shell: 0 12px 40px rgba(15, 23, 42, 0.08);
+
+  /* Layout Shell */
+  --shell-max-width: 430px;
+  --nav-height: 64px;
+
+  /* Motion Tempo & Curves (from MOTION.md — apple preset) */
+  --motion-press: 80ms;
+  --motion-micro: 150ms;
+  --motion-enter: 240ms;
+  --motion-panel: 340ms;
+  --motion-exit: 160ms;
+
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --scale-press: 0.97;
+  --scale-popover-enter: 0.93;
+  --scale-modal-enter: 0.94;
+}

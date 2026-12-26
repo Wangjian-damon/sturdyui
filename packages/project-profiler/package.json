@@ -1,0 +1,52 @@
+{
+  "name": "@sturdyui/project-profiler",
+  "version": "0.1.0",
+  "description": "Brownfield AST harvester, DESIGN.md/MOTION.md contract synthesizer, multi-dialect codegen, and static motion/Taro auditors for Sturdy UI.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Wangjian-damon/sturdyui.git",
+    "directory": "packages/project-profiler"
+  },
+  "homepage": "https://github.com/Wangjian-damon/sturdyui#readme",
+  "keywords": [
+    "sturdyui",
+    "ast",
+    "design-system",
+    "motion",
+    "codegen",
+    "taro",
+    "babel"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@babel/core": "^7.26.0",
+    "@babel/types": "^7.26.0",
+    "@sturdyui/protocol": "workspace:*",
+    "culori": "^4.0.1",
+    "ts-morph": "^24.0.0"
+  },
+  "devDependencies": {
+    "@types/babel__core": "^7.20.5"
+  }
+}

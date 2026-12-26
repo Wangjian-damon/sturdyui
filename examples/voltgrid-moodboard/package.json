@@ -1,0 +1,24 @@
+{
+  "name": "voltgrid-moodboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mode-3 Reference-to-Contract showcase: VoltGrid EV Fast-Charging Station & Live Session Manager built from extracted Moodboard Visual DNA + original procedural assets + Sturdy UI gates",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "preview": "vite preview --host 127.0.0.1 --port 4176",
+    "audit:motion": "node ../../packages/mcp-server/dist/index.js audit-motion --dir ./src --motion ./MOTION.md",
+    "gate:sturdyui": "node ../../packages/mcp-server/dist/index.js check ./dist --src ./src --design ./DESIGN.md --motion ./MOTION.md --scenes ./sturdyui.scenes.json --min-score 100 --strict-warnings --html ./.sturdyui-out/signoff-board.html --out ./.sturdyui-out/sturdyui-gate-summary.json"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "vue-tsc": "^2.2.0"
+  }
+}

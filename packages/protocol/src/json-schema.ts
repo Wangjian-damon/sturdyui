@@ -1,0 +1,31 @@
+import { zodToJsonSchema } from 'zod-to-json-schema';
+import {
+  DesignSystemContractSchema,
+  MotionContractSchema,
+  MotionCraftAuditSummarySchema,
+} from './design-motion';
+import { DesignIntentDocumentSchema } from './intent-ir';
+import { ProjectProfileSchema } from './project-profile';
+import { RawVisualDocumentSchema } from './raw-visual';
+import {
+  FastLoopReportSchema,
+  HostRenderSnapshotSchema,
+  HumanHandoffBriefSchema,
+} from './verification';
+
+export function exportProtocolJsonSchemas() {
+  return {
+    RawVisualDocument: zodToJsonSchema(RawVisualDocumentSchema, 'RawVisualDocument'),
+    DesignIntentDocument: zodToJsonSchema(DesignIntentDocumentSchema, 'DesignIntentDocument'),
+    DesignSystemContract: zodToJsonSchema(DesignSystemContractSchema, 'DesignSystemContract'),
+    MotionContract: zodToJsonSchema(MotionContractSchema, 'MotionContract'),
+    MotionCraftAuditSummary: zodToJsonSchema(
+      MotionCraftAuditSummarySchema,
+      'MotionCraftAuditSummary'
+    ),
+    ProjectProfile: zodToJsonSchema(ProjectProfileSchema, 'ProjectProfile'),
+    FastLoopReport: zodToJsonSchema(FastLoopReportSchema, 'FastLoopReport'),
+    HostRenderSnapshot: zodToJsonSchema(HostRenderSnapshotSchema, 'HostRenderSnapshot'),
+    HumanHandoffBrief: zodToJsonSchema(HumanHandoffBriefSchema, 'HumanHandoffBrief'),
+  };
+}

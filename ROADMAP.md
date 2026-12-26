@@ -1,0 +1,64 @@
+# Sturdy UI Roadmap
+
+Sturdy UI is a project-agnostic UI design/motion contract compiler and dual-loop (headless fast-loop + real host probe) verification harness that ensures AI-generated UI survives real content.
+
+---
+
+## Completed Milestones
+
+- [x] **M1 — `@sturdyui/protocol`: Core Contracts & JSON Schema Exports**
+  - Strict Zod schemas for `RawVisualDocument`, `DesignIntentDocument`, `ProjectProfile`, `DesignContract`, `MotionContract`, `FastLoopReport`, `ProductionGateSummary`, `HostRenderSnapshot`, and `HumanHandoffBrief`.
+  - Symmetric `z.input` / `z.output` types and JSON Schema export helpers.
+- [x] **M2 — `@sturdyui/intent-compiler`: Color/Grid Quantization & Elastic UX Inference**
+  - CIELAB `CIEDE2000` palette quantization, typography hierarchy clustering, and `4pt/8pt` grid snapping (`strict-system` & `artistic-freeform` modes).
+  - Heuristic `ElasticUXContract` inference (anti-squish flex layouts, sticky-footer clearance, `44×44pt` touch targets, single/multi-line truncation) with optional `STURDYUI_LLM_*` semantic pass and offline deterministic fallback.
+- [x] **M3 — `@sturdyui/ingestors`: Multi-Source Ingestion & Deterministic Asset Extraction**
+  - Figma JSON & REST API, Lanhu annotation snapshots, pure screenshot segmentation, and Moodboard Visual DNA extraction.
+  - Built-in `node:sqlite` 64-bit `dHash` icon registry (`@resvg/resvg-js` + `sharp`) with alpha cutout / optional `vtracer` vectorization (zero LLM-handwritten SVG paths).
+- [x] **M4 — `@sturdyui/project-profiler`: Brownfield AST Harvesting, Contract Export & Dialect Codegen**
+  - `ts-morph` component manifest harvester, CIELAB token snapping for CSS/LESS/SCSS/Tailwind, Babel `data-sturdy-loc` source-coordinate injection plugin.
+  - `DESIGN.md` + `MOTION.md` contract synthesis (supporting Figma/Lanhu, Zero-Figma briefs, and Moodboard DNA) plus `h5-react`, `h5-vue`, `weapp-taro`, and `ios-swiftui` codegen & static Taro/Motion Craft auditors.
+- [x] **M5 — `@sturdyui/verifiers-fast`: 4-Tier Fast-Loop Gate & Ratchet Convergence**
+  - 5-state chaos mutation (`BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, `NARROW_320PT`), 7 deterministic geometry invariants, L1 runtime hygiene, L1.5 motion runtime + interactive click/gesture probes, L3 SSIM/diff heatmaps, `node:sqlite` legacy baseline regression differ, and anti-oscillation Ratchet orchestrator.
+- [x] **M6 — `@sturdyui/probes-host` & `sturdyui` CLI / MCP Server**
+  - H5 WebKit, WeChat Mini Program (`miniprogram-automator` + pluggable headless driver), and iOS Simulator (`xcrun simctl` + `idb`) host render probes.
+  - Zero-CDN standalone `sturdyui-signoff-report.html` board and multi-scene signoff dashboard.
+  - Unified `sturdyui` CLI and stdio MCP server with 10 tools (`sturdyui_*` + `sturdyui_check`).
+- [x] **Sturdy UI v0.1 Open-Source Release**
+  - One-shot `sturdyui check` (ephemeral static server + static motion audit + multi-scene 5-state chaos geometry + interactive probes + HTML signoff board) and `sturdyui doctor` environment diagnostics.
+  - 4 public reference examples (`echopod-moodboard`, `voltgrid-moodboard`, `pulsebill-zero-figma`, `figma-h5-taro-paradigm`), official Agent Skill (`skills/sturdyui/SKILL.md`), CI workflow, and GitHub Pages interactive demo gallery.
+
+---
+
+## Upcoming Roadmap
+
+- [ ] **v0.2 — Sturdy UI Studio (Interactive MCP App, SEP-1865)**
+  - Inline and side-pane signoff cockpit rendered directly inside MCP App hosts (Antigravity, etc.) via SEP-1865 MCP Apps UI resources.
+  - Interactive 5-state chaos switcher (`BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, `NARROW_320PT`) with live violation bounding-box overlays.
+  - Click-to-jump source coordinate navigation (`data-sturdy-loc`) and selective fix dispatch back to coding agents.
+  - Ratchet convergence trend chart across verification iterations plus a visual `DESIGN.md` / `MOTION.md` contract lab.
+- [ ] **npm Registry Publishing (`sturdyui` & `@sturdyui/*`)**
+  - Publish scoped packages and the top-level `sturdyui` CLI so teams can run `npx sturdyui check ./dist` and `npx sturdyui doctor` directly without cloning the monorepo.
+  - Automated Changesets / semantic release workflow with provenance attestations.
+- [ ] **React + Tailwind (Next.js / Vite) Showcase Example**
+  - Add a full multi-screen React + Tailwind reference application exercising `DESIGN.md` / `MOTION.md` contract compilation, Babel `data-sturdy-loc` injection, and `sturdyui check` gates.
+- [ ] **PR Gate GitHub Action (`sturdyui/action`)**
+  - Turnkey GitHub Action that builds preview bundles, runs `sturdyui check` across configured scenes, posts compact geometry/motion score tables on pull requests, and uploads the standalone HTML signoff report as a workflow artifact.
+- [ ] **Deeper Native Host Probes**
+  - First-class headless WeChat Mini Program driver adapter and CI recipes.
+  - Live SwiftUI / iOS Simulator accessibility-tree & Dynamic Type stress probes via `xcrun simctl` + `idb`.
+  - Android Emulator / Jetpack Compose hierarchy & font-scaling probe.
+- [ ] **Ecosystem & Extensibility**
+  - Community icon `dHash` packs (Lucide, Tabler, SF Symbols silhouettes) for higher screenshot icon hit rates.
+  - Additional design token adapters (Figma Variables API, Style Dictionary v4, DTCG 2025 extensions).
+
+---
+
+## Verification Gate
+
+Run the full repository gate at any time (Node.js `>= 22.13.0`, pnpm `9.x`):
+
+```bash
+pnpm build && pnpm typecheck && pnpm test
+pnpm doctor
+```
