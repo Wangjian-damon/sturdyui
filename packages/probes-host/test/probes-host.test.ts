@@ -97,6 +97,7 @@ describe('@sturdyui/probes-host M6 verification', () => {
     // Test iOS Simulator precheck (mocked no-booted-simulator returns structured result without crashing)
     const iosProbe = new IosSimulatorProbe({
       outputDir: outDir,
+      hostPlatform: 'darwin',
       execCommand: async (cmd) => {
         if (cmd === 'xcrun') {
           return { stdout: JSON.stringify({ devices: {} }), stderr: '' };
@@ -107,6 +108,7 @@ describe('@sturdyui/probes-host M6 verification', () => {
 
     const precheck = await iosProbe.precheck();
     expect(precheck.available).toBe(false);
+    expect(precheck.xcrunAvailable).toBe(true);
     expect(precheck.diagnostics.length).toBeGreaterThan(0);
 
     const iosSnap = await iosProbe.mountAndCapture('myapp://order', 'BASELINE');
@@ -116,6 +118,7 @@ describe('@sturdyui/probes-host M6 verification', () => {
     // Verify fallback SVG properly XML-escapes &, <, > in diagnostic messages
     const xmlEscapeProbe = new IosSimulatorProbe({
       outputDir: outDir,
+      hostPlatform: 'darwin',
       execCommand: async () => {
         throw new Error('xcrun <failed> && stderr > 0');
       },
@@ -675,5 +678,35 @@ describe('@sturdyui/probes-host M6 verification', () => {
     expect(regressedHtml).toContain('0 → 1 (+1)');
     expect(regressedHtml).toContain('BEFORE 0 → N/A');
     expect(regressedHtml).not.toContain('NaN');
+  });
+
+  it('returns structured non-macOS precheck diagnostics when hostPlatform is linux', async () => {
+    const outDir = createTempDir('sturdyui-m6-ios-linux-');
+    let execCalled = false;
+    const linuxIosProbe = new IosSimulatorProbe({
+      outputDir: outDir,
+      hostPlatform: 'linux',
+      execCommand: async () => {
+        execCalled = true;
+        return { stdout: '', stderr: '' };
+      },
+    });
+
+    const precheck = await linuxIosProbe.precheck();
+    expect(precheck.available).toBe(false);
+    expect(precheck.hostOs).toBe('linux');
+    expect(precheck.xcrunAvailable).toBe(false);
+    expect(precheck.idbAvailable).toBe(false);
+    expect(precheck.diagnostics).toHaveLength(1);
+    expect(precheck.diagnostics[0]).toContain('requires macOS (darwin)');
+    expect(execCalled).toBe(false);
+
+    const snap = await linuxIosProbe.mountAndCapture('myapp://order', 'BASELINE');
+    expect(() => HostRenderSnapshotSchema.parse(snap)).not.toThrow();
+    expect(snap.platformDiagnostics).toContain('precheck_failed');
+    expect(
+      snap.platformDiagnostics.some((d) => d.includes('requires macOS (darwin)'))
+    ).toBe(true);
+    expect(execCalled).toBe(false);
   });
 });

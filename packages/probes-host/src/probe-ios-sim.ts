@@ -34,6 +34,8 @@ export interface EnvironmentPrecheckResult {
 export interface IosSimulatorProbeOptions {
   outputDir: string;
   bundleId?: string;
+  /** Optional host OS override for deterministic cross-platform unit testing */
+  hostPlatform?: NodeJS.Platform;
   /** Optional command executor override for deterministic unit testing */
   execCommand?: (
     cmd: string,
@@ -94,6 +96,7 @@ export class IosSimulatorProbe implements TargetRenderProbe {
   readonly platform = 'ios-simulator' as const;
   private readonly outputDir: string;
   private readonly bundleId?: string;
+  private readonly hostPlatform: NodeJS.Platform;
   private readonly execCommand: (
     cmd: string,
     args: string[]
@@ -102,6 +105,7 @@ export class IosSimulatorProbe implements TargetRenderProbe {
   constructor(options: IosSimulatorProbeOptions) {
     this.outputDir = resolve(options.outputDir);
     this.bundleId = options.bundleId;
+    this.hostPlatform = options.hostPlatform ?? process.platform;
     this.execCommand =
       options.execCommand ??
       (async (cmd, args) => {
@@ -112,7 +116,7 @@ export class IosSimulatorProbe implements TargetRenderProbe {
 
   async precheck(): Promise<EnvironmentPrecheckResult> {
     const diagnostics: string[] = [];
-    const hostOs = process.platform;
+    const hostOs = this.hostPlatform;
 
     if (hostOs !== 'darwin') {
       diagnostics.push(
