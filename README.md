@@ -4,10 +4,13 @@ English | [简体中文](./README.zh-CN.md)
 
 > **AI-generated UI that survives real content.**
 
+[![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
+[![CI](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml/badge.svg)](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0F172A.svg)](https://wangjian-damon.github.io/sturdyui/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
-[![Node >= 22.13.0](https://img.shields.io/badge/Node-%3E%3D22.13.0%20%28native%20sqlite%29-339933.svg)](#quick-start)
+[![Node >= 22.13.0](https://img.shields.io/badge/Node-%3E%3D22.13.0%20%28native%20sqlite%29-339933.svg)](#30-second-zero-clone-quick-start)
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)](#architecture--engineering-moat)
-[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%20CLI-2563EB.svg)](#copy-paste-setup)
+[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%20CLI-2563EB.svg)](#mcp-server-configuration-10-tools-via-stdio)
 
 **Sturdy UI** is a project-agnostic **design/motion contract compiler** and **4-tier Playwright chaos-geometry verification harness** for AI coding agents and frontend engineers.
 
@@ -19,32 +22,32 @@ Static "screenshot-to-code" breaks the moment real data hits the page: long titl
 
 | Mode | Best For | Typical Command | Source-of-Truth Authority |
 | :--- | :--- | :--- | :--- |
-| **Mode 1 · Figma / Lanhu 1:1 Restoration** | Team apps and brownfield upgrades with exact design specs | `sturdyui ingest` → `sturdyui compile` → `sturdyui verify-fast` | `design-file-overrides-contract` — verifies pixel SSIM, CIEDE2000 color drift, WCAG 2.1 contrast, 5-state chaos geometry, and Taro compatibility against the design spec |
-| **Mode 2 · Zero-Figma Brief** | Indie builders and fast MVPs with no designer or Figma file | `sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype apple-tactile --brief "..."` | `contract-is-source-of-truth` — synthesizes `DESIGN.md` + `MOTION.md` from 4 original archetypes (`apple-tactile`, `wechat-utility`, `linear-craft`, `editorial-warm`) |
-| **Mode 3 · Moodboard DNA Extraction** | Translating visual style DNA from an inspiration board into an original product | `sturdyui export-contracts --name EchoPod --dialect h5-vue --moodboard ./ref.png` | `contract-is-source-of-truth` — deterministically extracts polarity, canvas/surface/accent palette, and motion preset offline via `sharp`, then enforces all Sturdy UI gates |
+| **Mode 1 · Figma / Lanhu 1:1 Restoration** | Team apps and brownfield upgrades with exact design specs | `npx sturdyui ingest` → `npx sturdyui compile` → `npx sturdyui verify-fast` | `design-file-overrides-contract` — verifies pixel SSIM, CIEDE2000 color drift, WCAG 2.1 contrast, 5-state chaos geometry, and Taro compatibility against the design spec |
+| **Mode 2 · Zero-Figma Brief** | Indie builders and fast MVPs with no designer or Figma file | `npx sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype apple-tactile --brief "..."` | `contract-is-source-of-truth` — synthesizes `DESIGN.md` + `MOTION.md` from 4 original archetypes (`apple-tactile`, `wechat-utility`, `linear-craft`, `editorial-warm`) |
+| **Mode 3 · Moodboard DNA Extraction** | Translating visual style DNA from an inspiration board into an original product | `npx sturdyui export-contracts --name EchoPod --dialect h5-vue --moodboard ./ref.png` | `contract-is-source-of-truth` — deterministically extracts polarity, canvas/surface/accent palette, and motion preset offline via `sharp`, then enforces all Sturdy UI gates |
 
 ---
 
 ## Interactive Showcase Gallery
 
-All three flagship mobile Vue apps in [`examples/`](./examples/) include standalone `DESIGN.md` and `MOTION.md` contracts plus one-command `pnpm gate:sturdyui` verification, passing **100% of scenes at `G=100`, `0 blockers / 0 warnings`, and `MOTION 100/100`**:
+Try all three flagship mobile Vue apps live in the **[Interactive Demo Gallery](https://wangjian-damon.github.io/sturdyui/)**, or inspect their standalone source, `DESIGN.md` / `MOTION.md` contracts, and one-command `pnpm gate:sturdyui` scripts in [`examples/`](./examples/) — every app passes **100% of scenes at `G=100`, `0 blockers / 0 warnings`, and `MOTION 100/100`**:
 
 ### 1. EchoPod — Podcast Queue, Chapter Player & Timestamped Clip Notes *(Mode 3 · Moodboard DNA)*
-> [`examples/echopod-moodboard`](./examples/echopod-moodboard/README.md) · **3/3 scenes `G=100` · 4/4 live click probes passed · `MOTION 100/100`**
+> **[Live Demo](https://wangjian-damon.github.io/sturdyui/echopod/)** · [`examples/echopod-moodboard`](./examples/echopod-moodboard/README.md) · **3/3 scenes `G=100` · 4/4 live click probes passed · `MOTION 100/100`**
 
 | Discover | Chapter Player | Clip Notes |
 | :---: | :---: | :---: |
 | <img src="./docs/assets/showcase/echopod-discover.png" width="240" alt="EchoPod Discover" /> | <img src="./docs/assets/showcase/echopod-player.png" width="240" alt="EchoPod Chapter Player" /> | <img src="./docs/assets/showcase/echopod-clips.png" width="240" alt="EchoPod Clip Notes" /> |
 
 ### 2. VoltGrid — EV Fast-Charging Hub & Live Session Manager *(Mode 3 · Moodboard DNA)*
-> [`examples/voltgrid-moodboard`](./examples/voltgrid-moodboard/README.md) · **3/3 scenes `G=100` · 3/3 live click probes passed · `MOTION 100/100`**
+> **[Live Demo](https://wangjian-damon.github.io/sturdyui/voltgrid/)** · [`examples/voltgrid-moodboard`](./examples/voltgrid-moodboard/README.md) · **3/3 scenes `G=100` · 3/3 live click probes passed · `MOTION 100/100`**
 
 | Stations | Live Charge | Energy History |
 | :---: | :---: | :---: |
 | <img src="./docs/assets/showcase/voltgrid-stations.png" width="240" alt="VoltGrid Stations" /> | <img src="./docs/assets/showcase/voltgrid-charge.png" width="240" alt="VoltGrid Live Charge" /> | <img src="./docs/assets/showcase/voltgrid-history.png" width="240" alt="VoltGrid Energy History" /> |
 
 ### 3. PulseBill — Minimal Subscription & Bill Tracker *(Mode 2 · Zero-Figma Brief)*
-> [`examples/pulsebill-zero-figma`](./examples/pulsebill-zero-figma/README.md) · **4/4 scenes `G=100` · 3/3 live click probes passed · `MOTION 100/100`**
+> **[Live Demo](https://wangjian-damon.github.io/sturdyui/pulsebill/)** · [`examples/pulsebill-zero-figma`](./examples/pulsebill-zero-figma/README.md) · **4/4 scenes `G=100` · 3/3 live click probes passed · `MOTION 100/100`**
 
 | Overview | Quick-Add Bottom Sheet | Insights & Budget Breakdown |
 | :---: | :---: | :---: |
@@ -87,37 +90,25 @@ Plus a complete **Mode 1 · Figma-to-H5/Taro 4-Tier Gate Paradigm** in [`example
 
 ## Copy-Paste Setup
 
-### Quick Start
+### 30-Second Zero-Clone Quick Start
 
-Prerequisites: **Node.js `>= 22.13.0`** (for unflagged built-in `node:sqlite`) and **pnpm `9.x`**.
-
-```bash
-git clone https://github.com/Wangjian-damon/sturdyui.git
-cd sturdyui
-pnpm install
-npx playwright install chromium webkit
-pnpm build
-pnpm typecheck
-pnpm test
-pnpm doctor
-```
-
-### One-Shot CLI Commands
+Prerequisites: **Node.js `>= 22.13.0`** (for unflagged built-in `node:sqlite`). No repository clone required — run `sturdyui` directly via `npx` from any frontend project:
 
 ```bash
-# 1. Verify local runtime readiness (Node >= 22.13, node:sqlite, Playwright browsers, optional tools)
-node packages/mcp-server/dist/index.js doctor
+# 0. Install Playwright Chromium once (skip if already installed)
+npx playwright install chromium
 
-# 2. One-shot verification gate on any URL or static build directory (auto-serves local dirs)
-node packages/mcp-server/dist/index.js check ./dist \
+# 1. Verify local runtime readiness (Node >= 22.13, node:sqlite, Playwright browsers)
+npx sturdyui doctor
+
+# 2. One-shot 4-tier verification gate on any built directory or live URL
+npx sturdyui check ./dist \
   --src ./src \
-  --design ./DESIGN.md \
   --motion ./MOTION.md \
-  --html ./.sturdyui-out/signoff-board.html \
-  --out ./.sturdyui-out/sturdyui-gate-summary.json
+  --html ./.sturdyui-out/signoff-board.html
 
 # 3. Mode 2 (Zero-Figma Brief): generate DESIGN.md + MOTION.md from a one-sentence brief
-node packages/mcp-server/dist/index.js export-contracts \
+npx sturdyui export-contracts \
   --name PulseBill \
   --dialect h5-vue \
   --archetype apple-tactile \
@@ -125,7 +116,7 @@ node packages/mcp-server/dist/index.js export-contracts \
   --out-dir ./my-app
 
 # 4. Mode 3 (Moodboard DNA): extract palette, polarity & motion preset offline from an image
-node packages/mcp-server/dist/index.js export-contracts \
+npx sturdyui export-contracts \
   --name EchoPod \
   --dialect h5-vue \
   --moodboard ./path/to/reference.png \
@@ -133,35 +124,18 @@ node packages/mcp-server/dist/index.js export-contracts \
   --out-dir ./my-moodboard-app
 
 # 5. Static MOTION.md craft audit (0-100 score + exact file:line diagnostics)
-node packages/mcp-server/dist/index.js audit-motion \
-  --dir ./examples/echopod-moodboard/src \
-  --motion ./examples/echopod-moodboard/MOTION.md
-```
-
-### Run Any Example End-to-End
-
-```bash
-# Run any of the 3 Vue mobile showcase apps
-cd examples/echopod-moodboard   # or voltgrid-moodboard / pulsebill-zero-figma
-pnpm install
-pnpm build
-pnpm audit:motion
-pnpm gate:sturdyui
-pnpm preview
-
-# Or run the offline Figma-to-H5/Taro 4-tier paradigm from the repo root
-node examples/figma-h5-taro-paradigm/run-paradigm.mjs
+npx sturdyui audit-motion --dir ./src --motion ./MOTION.md
 ```
 
 ### MCP Server Configuration (10 Tools via stdio)
 
-Build the repo first (`pnpm build`), then point your AI coding client at `node /path/to/sturdyui/packages/mcp-server/dist/index.js mcp`:
+Zero clone needed — register `npx -y sturdyui mcp` directly in your AI coding client:
 
 <details>
 <summary><strong>Claude Code</strong> (CLI one-liner or project <code>.mcp.json</code>)</summary>
 
 ```bash
-claude mcp add sturdyui -- node /path/to/sturdyui/packages/mcp-server/dist/index.js mcp
+claude mcp add sturdyui -- npx -y sturdyui mcp
 ```
 
 Or add to `.mcp.json` in your workspace root:
@@ -170,8 +144,8 @@ Or add to `.mcp.json` in your workspace root:
 {
   "mcpServers": {
     "sturdyui": {
-      "command": "node",
-      "args": ["/path/to/sturdyui/packages/mcp-server/dist/index.js", "mcp"]
+      "command": "npx",
+      "args": ["-y", "sturdyui", "mcp"]
     }
   }
 }
@@ -186,8 +160,8 @@ Or add to `.mcp.json` in your workspace root:
 {
   "mcpServers": {
     "sturdyui": {
-      "command": "node",
-      "args": ["/path/to/sturdyui/packages/mcp-server/dist/index.js", "mcp"]
+      "command": "npx",
+      "args": ["-y", "sturdyui", "mcp"]
     }
   }
 }
@@ -202,8 +176,8 @@ Or add to `.mcp.json` in your workspace root:
 {
   "mcpServers": {
     "sturdyui": {
-      "command": "node",
-      "args": ["/path/to/sturdyui/packages/mcp-server/dist/index.js", "mcp"]
+      "command": "npx",
+      "args": ["-y", "sturdyui", "mcp"]
     }
   }
 }
@@ -215,15 +189,34 @@ Or add to `.mcp.json` in your workspace root:
 
 **Bundled Agent Skill:** Pair the MCP server with [`skills/sturdyui/SKILL.md`](./skills/sturdyui/SKILL.md) so Claude Code, Cursor, or Antigravity automatically follows the contract-first build and self-healing `data-sturdy-loc` convergence loop.
 
+### Contributing & Running Local Showcase Examples
+
+To contribute to the monorepo, run the full Vitest suite, or experiment with the bundled examples locally (requires **Node.js `>= 22.13.0`** and **pnpm `9.x`**):
+
+```bash
+git clone https://github.com/Wangjian-damon/sturdyui.git
+cd sturdyui
+pnpm install
+npx playwright install chromium webkit
+pnpm build && pnpm typecheck && pnpm test && pnpm doctor
+
+# Run any of the 3 Vue mobile showcase apps & verify its full gate
+cd examples/echopod-moodboard   # or voltgrid-moodboard / pulsebill-zero-figma
+pnpm install && pnpm build && pnpm audit:motion && pnpm gate:sturdyui && pnpm preview
+
+# Or run the offline Figma-to-H5/Taro 4-tier paradigm from the repo root
+node examples/figma-h5-taro-paradigm/run-paradigm.mjs
+```
+
 ---
 
 ## Feature Maturity Matrix
 
 | Maturity | Capabilities | Notes |
 | :--- | :--- | :--- |
-| **Stable** | `@sturdyui/protocol`, `@sturdyui/intent-compiler`, Moodboard DNA + W3C DTCG + Figma JSON/API ingestors, `DESIGN.md` / `MOTION.md` contract synthesis, static motion & Taro auditors, Playwright Chromium 4-Tier Gate (L1 + L1.5 + L2 5-state chaos + L3 SSIM/heatmap), `sturdyui check` & `sturdyui doctor`, H5 WebKit probe, zero-CDN HTML signoff board, MCP stdio server (10 tools: 9 `sturdyui_*` + `sturdyui_check`) | 100% deterministic offline test coverage; production-ready for local CI and AI coding loops |
+| **Stable** | Published npm packages (`sturdyui` & `@sturdyui/*` v0.1.0 for zero-clone `npx sturdyui`), `@sturdyui/protocol`, `@sturdyui/intent-compiler`, Moodboard DNA + W3C DTCG + Figma JSON/API ingestors, `DESIGN.md` / `MOTION.md` contract synthesis, static motion & Taro auditors, Playwright Chromium 4-Tier Gate (L1 + L1.5 + L2 5-state chaos + L3 SSIM/heatmap), `sturdyui check` & `sturdyui doctor`, H5 WebKit probe, zero-CDN HTML signoff board, MCP stdio server (10 tools: 9 `sturdyui_*` + `sturdyui_check`) | 100% deterministic offline test coverage; production-ready for local CI and AI coding loops |
 | **Experimental** | Pure screenshot layout segmentation + `dHash`/`vtracer` icon extraction, WeChat Mini Program probe, iOS Simulator probe, optional LLM semantic pass (`STURDYUI_LLM_API_KEY`) | WeChat probe requires WeChat DevTools or a `CustomWeappHeadlessDriver`; iOS Simulator probe is macOS-only and requires a Booted Simulator + `xcrun simctl` + `idb` (returns a structured precheck SVG fallback when unavailable) |
-| **Planned** | **Sturdy UI Studio** (Interactive MCP App, SEP-1865, planned v0.2), npm registry publish (`npx sturdyui`), React/Next.js + Tailwind showcase example, GitHub Action for automated PR gate comments | Tracked in [`ROADMAP.md`](./ROADMAP.md) |
+| **Planned** | **Sturdy UI Studio** (Interactive MCP App, SEP-1865, planned v0.2), React/Next.js + Tailwind showcase example, GitHub Action for automated PR gate comments | Tracked in [`ROADMAP.md`](./ROADMAP.md) |
 
 ---
 

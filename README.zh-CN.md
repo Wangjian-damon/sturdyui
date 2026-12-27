@@ -4,10 +4,13 @@
 
 > **AI-generated UI that survives real content.**（让 AI 生成的前端界面，经得起真实业务的考验。）
 
+[![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
+[![CI](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml/badge.svg)](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0F172A.svg)](https://wangjian-damon.github.io/sturdyui/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
-[![Node >= 22.13.0](https://img.shields.io/badge/Node-%3E%3D22.13.0%20%28native%20sqlite%29-339933.svg)](#快速开始)
+[![Node >= 22.13.0](https://img.shields.io/badge/Node-%3E%3D22.13.0%20%28native%20sqlite%29-339933.svg)](#30-秒零克隆快速开始)
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)](#架构与核心工程护城河)
-[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%20CLI-2563EB.svg)](#复制即用配置指南)
+[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%20CLI-2563EB.svg)](#mcp-server-配置10-项标准-stdio-工具)
 
 **Sturdy UI** 是一个与具体业务仓库完全解耦的 **设计/动效双契约编译器（`DESIGN.md` + `MOTION.md`）** 与 **4 层 Playwright 混沌几何质量门禁引擎**，专为 AI Coding Agent 与前端工程团队打造。
 
@@ -19,32 +22,32 @@
 
 | 工作流模式 | 适用场景 | 典型命令 | 权威真源规则 |
 | :--- | :--- | :--- | :--- |
-| **模式一 · Figma / 蓝湖 1:1 还原** | 团队项目、存量老项目改造，已有精准设计稿与标注 | `sturdyui ingest` → `sturdyui compile` → `sturdyui verify-fast` | `design-file-overrides-contract`：以设计稿为唯一真源，同步校验像素 SSIM、CIEDE2000 色差、WCAG 2.1 对比度、5 态混沌几何与 Taro 兼容性 |
-| **模式二 · 零设计稿一句话起盘** | 个人开发者 / 快速 MVP，没有设计师与 Figma | `sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype apple-tactile --brief "..."` | `contract-is-source-of-truth`：基于 4 套原创设计原型（`apple-tactile` / `wechat-utility` / `linear-craft` / `editorial-warm`）合成受控 `DESIGN.md` + `MOTION.md` |
-| **模式三 · 灵感图 DNA 抽取** | 从灵感图提炼视觉风格 DNA，迁移落地到完全原创的产品 | `sturdyui export-contracts --name EchoPod --dialect h5-vue --moodboard ./ref.png` | `contract-is-source-of-truth`：通过 `sharp` 完全离线确定性提取明暗极性、画布/卡片/主副强调色板与推荐动效预设，并用全套门禁兜底不崩 |
+| **模式一 · Figma / 蓝湖 1:1 还原** | 团队项目、存量老项目改造，已有精准设计稿与标注 | `npx sturdyui ingest` → `npx sturdyui compile` → `npx sturdyui verify-fast` | `design-file-overrides-contract`：以设计稿为唯一真源，同步校验像素 SSIM、CIEDE2000 色差、WCAG 2.1 对比度、5 态混沌几何与 Taro 兼容性 |
+| **模式二 · 零设计稿一句话起盘** | 个人开发者 / 快速 MVP，没有设计师与 Figma | `npx sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype apple-tactile --brief "..."` | `contract-is-source-of-truth`：基于 4 套原创设计原型（`apple-tactile` / `wechat-utility` / `linear-craft` / `editorial-warm`）合成受控 `DESIGN.md` + `MOTION.md` |
+| **模式三 · 灵感图 DNA 抽取** | 从灵感图提炼视觉风格 DNA，迁移落地到完全原创的产品 | `npx sturdyui export-contracts --name EchoPod --dialect h5-vue --moodboard ./ref.png` | `contract-is-source-of-truth`：通过 `sharp` 完全离线确定性提取明暗极性、画布/卡片/主副强调色板与推荐动效预设，并用全套门禁兜底不崩 |
 
 ---
 
 ## 开源可交互示例画廊
 
-仓库 [`examples/`](./examples/) 内置 3 个完整可交互的移动 Web Vue 应用，每个示例均配备独立 `DESIGN.md`、`MOTION.md` 与一键 `pnpm gate:sturdyui` 门禁脚本，全部实测通过 **`G=100`、`0 blockers / 0 warnings`、`MOTION 100/100`**：
+可直接打开 **[GitHub Pages 在线演示画廊](https://wangjian-damon.github.io/sturdyui/)** 实时交互体验以下 3 个完整移动 Web Vue 应用，或在仓库 [`examples/`](./examples/) 中查看独立源码、`DESIGN.md` / `MOTION.md` 契约与一键 `pnpm gate:sturdyui` 门禁脚本——全部实测通过 **`G=100`、`0 blockers / 0 warnings`、`MOTION 100/100`**：
 
 ### 1. EchoPod · 播客队列、章节播放器与时间戳笔记（模式三 · 灵感图 DNA 抽取）
-> [`examples/echopod-moodboard`](./examples/echopod-moodboard/README.md) · **3/3 场景 `G=100` · 4/4 实时点击探针通过 · `MOTION 100/100`**
+> **[在线体验](https://wangjian-damon.github.io/sturdyui/echopod/)** · [`examples/echopod-moodboard`](./examples/echopod-moodboard/README.md) · **3/3 场景 `G=100` · 4/4 实时点击探针通过 · `MOTION 100/100`**
 
 | Discover 发现与队列 | Chapter Player 章节播放器 | Clip Notes 时间戳笔记 |
 | :---: | :---: | :---: |
 | <img src="./docs/assets/showcase/echopod-discover.png" width="240" alt="EchoPod Discover" /> | <img src="./docs/assets/showcase/echopod-player.png" width="240" alt="EchoPod Chapter Player" /> | <img src="./docs/assets/showcase/echopod-clips.png" width="240" alt="EchoPod Clip Notes" /> |
 
 ### 2. VoltGrid · 电动汽车超充站与实时充电管理（模式三 · 灵感图 DNA 抽取）
-> [`examples/voltgrid-moodboard`](./examples/voltgrid-moodboard/README.md) · **3/3 场景 `G=100` · 3/3 实时点击探针通过 · `MOTION 100/100`**
+> **[在线体验](https://wangjian-damon.github.io/sturdyui/voltgrid/)** · [`examples/voltgrid-moodboard`](./examples/voltgrid-moodboard/README.md) · **3/3 场景 `G=100` · 3/3 实时点击探针通过 · `MOTION 100/100`**
 
 | Stations 超充站列表 | Live Charge 实时充电遥测 | Energy History 充电账单与记录 |
 | :---: | :---: | :---: |
 | <img src="./docs/assets/showcase/voltgrid-stations.png" width="240" alt="VoltGrid Stations" /> | <img src="./docs/assets/showcase/voltgrid-charge.png" width="240" alt="VoltGrid Live Charge" /> | <img src="./docs/assets/showcase/voltgrid-history.png" width="240" alt="VoltGrid Energy History" /> |
 
 ### 3. PulseBill · 轻订账单（模式二 · 零设计稿一句话起盘）
-> [`examples/pulsebill-zero-figma`](./examples/pulsebill-zero-figma/README.md) · **4/4 场景 `G=100` · 3/3 实时点击探针通过 · `MOTION 100/100`**
+> **[在线体验](https://wangjian-damon.github.io/sturdyui/pulsebill/)** · [`examples/pulsebill-zero-figma`](./examples/pulsebill-zero-figma/README.md) · **4/4 场景 `G=100` · 3/3 实时点击探针通过 · `MOTION 100/100`**
 
 | Overview 账单总览 | Bottom Sheet 记账抽屉 | Insights 预算与分类占比 |
 | :---: | :---: | :---: |
@@ -87,37 +90,25 @@
 
 ## 复制即用配置指南
 
-### 快速开始
+### 30 秒零克隆快速开始
 
-环境要求：**Node.js `>= 22.13.0`**（免实验标志直接启用内置 `node:sqlite`）与 **pnpm `9.x`**。
-
-```bash
-git clone https://github.com/Wangjian-damon/sturdyui.git
-cd sturdyui
-pnpm install
-npx playwright install chromium webkit
-pnpm build
-pnpm typecheck
-pnpm test
-pnpm doctor
-```
-
-### 一键 CLI 速查
+环境要求：**Node.js `>= 22.13.0`**（免实验标志直接启用内置 `node:sqlite`）。无需克隆仓库，在任意前端项目中通过 `npx sturdyui` 即可直接运行：
 
 ```bash
-# 1. 环境体检（检测 Node >= 22.13、node:sqlite、Playwright 浏览器与可选工具）
-node packages/mcp-server/dist/index.js doctor
+# 0. 首次使用前安装 Playwright Chromium（若本机已安装可跳过）
+npx playwright install chromium
 
-# 2. 一键全量门禁验收（支持任意 URL 或本地构建目录，传入目录时自动拉起临时静态服务）
-node packages/mcp-server/dist/index.js check ./dist \
+# 1. 环境体检（检测 Node >= 22.13、node:sqlite 与 Playwright 浏览器）
+npx sturdyui doctor
+
+# 2. 一键全量 4 层门禁验收（支持本地构建目录或任意运行中 URL）
+npx sturdyui check ./dist \
   --src ./src \
-  --design ./DESIGN.md \
   --motion ./MOTION.md \
-  --html ./.sturdyui-out/signoff-board.html \
-  --out ./.sturdyui-out/sturdyui-gate-summary.json
+  --html ./.sturdyui-out/signoff-board.html
 
 # 3. 模式二（零设计稿）：一句话导出受控 DESIGN.md + MOTION.md
-node packages/mcp-server/dist/index.js export-contracts \
+npx sturdyui export-contracts \
   --name PulseBill \
   --dialect h5-vue \
   --archetype apple-tactile \
@@ -125,7 +116,7 @@ node packages/mcp-server/dist/index.js export-contracts \
   --out-dir ./my-app
 
 # 4. 模式三（灵感图 DNA）：离线提取参考图色板与明暗极性生成专属契约
-node packages/mcp-server/dist/index.js export-contracts \
+npx sturdyui export-contracts \
   --name EchoPod \
   --dialect h5-vue \
   --moodboard ./path/to/reference.png \
@@ -133,35 +124,18 @@ node packages/mcp-server/dist/index.js export-contracts \
   --out-dir ./my-moodboard-app
 
 # 5. 静态 MOTION.md 物理与交互规范审计（输出 0-100 分与精确行号）
-node packages/mcp-server/dist/index.js audit-motion \
-  --dir ./examples/echopod-moodboard/src \
-  --motion ./examples/echopod-moodboard/MOTION.md
-```
-
-### 本地体验任意示例并跑门禁
-
-```bash
-# 运行任意一个 Vue 移动端交互示例
-cd examples/echopod-moodboard   # 或 voltgrid-moodboard / pulsebill-zero-figma
-pnpm install
-pnpm build
-pnpm audit:motion
-pnpm gate:sturdyui
-pnpm preview
-
-# 或在仓库根目录一键运行离线 Figma -> H5/Taro 四层门禁范例
-node examples/figma-h5-taro-paradigm/run-paradigm.mjs
+npx sturdyui audit-motion --dir ./src --motion ./MOTION.md
 ```
 
 ### MCP Server 配置（10 项标准 stdio 工具）
 
-先在仓库根目录完成构建（`pnpm build`），然后将你的 AI Coding 客户端指向 `node /path/to/sturdyui/packages/mcp-server/dist/index.js mcp`：
+零克隆接入——直接将你的 AI Coding 客户端指向 `npx -y sturdyui mcp`：
 
 <details>
 <summary><strong>Claude Code</strong>（CLI 一行注册或工作区 <code>.mcp.json</code>）</summary>
 
 ```bash
-claude mcp add sturdyui -- node /path/to/sturdyui/packages/mcp-server/dist/index.js mcp
+claude mcp add sturdyui -- npx -y sturdyui mcp
 ```
 
 或写入项目根目录 `.mcp.json`：
@@ -170,8 +144,8 @@ claude mcp add sturdyui -- node /path/to/sturdyui/packages/mcp-server/dist/index
 {
   "mcpServers": {
     "sturdyui": {
-      "command": "node",
-      "args": ["/path/to/sturdyui/packages/mcp-server/dist/index.js", "mcp"]
+      "command": "npx",
+      "args": ["-y", "sturdyui", "mcp"]
     }
   }
 }
@@ -186,8 +160,8 @@ claude mcp add sturdyui -- node /path/to/sturdyui/packages/mcp-server/dist/index
 {
   "mcpServers": {
     "sturdyui": {
-      "command": "node",
-      "args": ["/path/to/sturdyui/packages/mcp-server/dist/index.js", "mcp"]
+      "command": "npx",
+      "args": ["-y", "sturdyui", "mcp"]
     }
   }
 }
@@ -202,8 +176,8 @@ claude mcp add sturdyui -- node /path/to/sturdyui/packages/mcp-server/dist/index
 {
   "mcpServers": {
     "sturdyui": {
-      "command": "node",
-      "args": ["/path/to/sturdyui/packages/mcp-server/dist/index.js", "mcp"]
+      "command": "npx",
+      "args": ["-y", "sturdyui", "mcp"]
     }
   }
 }
@@ -215,15 +189,34 @@ claude mcp add sturdyui -- node /path/to/sturdyui/packages/mcp-server/dist/index
 
 **配套 Agent Skill**：仓库内置官方技能 [`skills/sturdyui/SKILL.md`](./skills/sturdyui/SKILL.md)，配合 MCP Server 可让 Claude Code、Cursor 与 Antigravity 自动遵循「先锁双契约 → 编码实现 → 门禁压测 → 按 `data-sturdy-loc` 自愈收敛至 `G=100`」的标准工程流。
 
+### 参与开发与本地运行示例画廊
+
+如需克隆 Monorepo 参与贡献、运行全量 Vitest 测试套件，或在本地体验内置示例（需 **Node.js `>= 22.13.0`** 与 **pnpm `9.x`**）：
+
+```bash
+git clone https://github.com/Wangjian-damon/sturdyui.git
+cd sturdyui
+pnpm install
+npx playwright install chromium webkit
+pnpm build && pnpm typecheck && pnpm test && pnpm doctor
+
+# 运行任意一个 Vue 移动端交互示例并执行全量门禁
+cd examples/echopod-moodboard   # 或 voltgrid-moodboard / pulsebill-zero-figma
+pnpm install && pnpm build && pnpm audit:motion && pnpm gate:sturdyui && pnpm preview
+
+# 或在仓库根目录一键运行离线 Figma -> H5/Taro 四层门禁范例
+node examples/figma-h5-taro-paradigm/run-paradigm.mjs
+```
+
 ---
 
 ## 功能成熟度矩阵
 
 | 成熟度 | 涵盖能力 | 说明与前置条件 |
 | :--- | :--- | :--- |
-| **Stable（稳定可用）** | `@sturdyui/protocol`、`@sturdyui/intent-compiler`、Moodboard DNA + W3C DTCG + Figma JSON/API 摄取器、`DESIGN.md` / `MOTION.md` 双契约合成、静态动效与 Taro 兼容性审计器、Playwright Chromium 4 层门禁（L1 + L1.5 + L2 5 态混沌 + L3 SSIM/热力图）、`sturdyui check` & `sturdyui doctor`、H5 WebKit 探针、零 CDN 单文件 HTML 验收看板、MCP stdio 服务（10 项工具：9 个 `sturdyui_*` + `sturdyui_check`） | 100% 离线确定性单测覆盖，可直接用于本地 CI 与 AI 编码闭环 |
+| **Stable（稳定可用）** | npm 正式发布包（`sturdyui` 与 `@sturdyui/*` v0.1.0，支持零克隆 `npx sturdyui`）、`@sturdyui/protocol`、`@sturdyui/intent-compiler`、Moodboard DNA + W3C DTCG + Figma JSON/API 摄取器、`DESIGN.md` / `MOTION.md` 双契约合成、静态动效与 Taro 兼容性审计器、Playwright Chromium 4 层门禁（L1 + L1.5 + L2 5 态混沌 + L3 SSIM/热力图）、`sturdyui check` & `sturdyui doctor`、H5 WebKit 探针、零 CDN 单文件 HTML 验收看板、MCP stdio 服务（10 项工具：9 个 `sturdyui_*` + `sturdyui_check`） | 100% 离线确定性单测覆盖，可直接用于本地 CI 与 AI 编码闭环 |
 | **Experimental（实验阶段）** | 纯截图布局分割 + `dHash`/`vtracer` 资产提取、微信小程序探针、iOS 模拟器探针、可选 LLM 语义增强通道（`STURDYUI_LLM_API_KEY`） | 微信小程序探针需本机微信开发者工具或注入 `CustomWeappHeadlessDriver`；iOS 模拟器探针仅限 macOS 且需 Booted Simulator + `xcrun simctl` + `idb`（环境不满足时返回结构化预检 SVG 回退结果，不会崩溃） |
-| **Planned（规划中）** | **Sturdy UI Studio**（交互式 MCP App，SEP-1865，规划于 v0.2）、发布至 npm 仓库（`npx sturdyui`）、React/Next.js + Tailwind 示例应用、PR 门禁自动评论 GitHub Action | 进展详见 [`ROADMAP.md`](./ROADMAP.md) |
+| **Planned（规划中）** | **Sturdy UI Studio**（交互式 MCP App，SEP-1865，规划于 v0.2）、React/Next.js + Tailwind 示例应用、PR 门禁自动评论 GitHub Action | 进展详见 [`ROADMAP.md`](./ROADMAP.md) |
 
 ---
 

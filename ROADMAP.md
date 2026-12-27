@@ -27,6 +27,8 @@ Sturdy UI is a project-agnostic UI design/motion contract compiler and dual-loop
 - [x] **Sturdy UI v0.1 Open-Source Release**
   - One-shot `sturdyui check` (ephemeral static server + static motion audit + multi-scene 5-state chaos geometry + interactive probes + HTML signoff board) and `sturdyui doctor` environment diagnostics.
   - 4 public reference examples (`echopod-moodboard`, `voltgrid-moodboard`, `pulsebill-zero-figma`, `figma-h5-taro-paradigm`), official Agent Skill (`skills/sturdyui/SKILL.md`), CI workflow, and GitHub Pages interactive demo gallery.
+- [x] **npm Registry Publishing (`sturdyui` & `@sturdyui/*` v0.1.0)**
+  - Published all 7 packages (`sturdyui` and `@sturdyui/{protocol,intent-compiler,ingestors,project-profiler,verifiers-fast,probes-host}`) to npmjs.org, enabling zero-clone `npx sturdyui check`, `npx sturdyui doctor`, and `npx -y sturdyui mcp`.
 
 ---
 
@@ -37,9 +39,8 @@ Sturdy UI is a project-agnostic UI design/motion contract compiler and dual-loop
   - Interactive 5-state chaos switcher (`BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, `NARROW_320PT`) with live violation bounding-box overlays.
   - Click-to-jump source coordinate navigation (`data-sturdy-loc`) and selective fix dispatch back to coding agents.
   - Ratchet convergence trend chart across verification iterations plus a visual `DESIGN.md` / `MOTION.md` contract lab.
-- [ ] **npm Registry Publishing (`sturdyui` & `@sturdyui/*`)**
-  - Publish scoped packages and the top-level `sturdyui` CLI so teams can run `npx sturdyui check ./dist` and `npx sturdyui doctor` directly without cloning the monorepo.
-  - Automated Changesets / semantic release workflow with provenance attestations.
+- [ ] **Automated Release Pipeline (Changesets & OIDC Trusted Publishing)**
+  - Automated Changesets / semantic version bumps, changelog generation, and tag-triggered `v0.1.1+` publishes via GitHub Actions OIDC Trusted Publishing with provenance attestations.
 - [ ] **React + Tailwind (Next.js / Vite) Showcase Example**
   - Add a full multi-screen React + Tailwind reference application exercising `DESIGN.md` / `MOTION.md` contract compilation, Babel `data-sturdy-loc` injection, and `sturdyui check` gates.
 - [ ] **PR Gate GitHub Action (`sturdyui/action`)**

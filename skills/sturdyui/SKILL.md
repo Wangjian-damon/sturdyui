@@ -15,8 +15,8 @@ Use this skill whenever you are building, restoring, or hardening frontend/mobil
 Before running browser verification, confirm the local environment is healthy (Node.js `>= 22.13.0` for unflagged built-in `node:sqlite`, Playwright Chromium):
 
 ```bash
-sturdyui doctor
-# Or inside the Sturdy UI monorepo:
+npx sturdyui doctor
+# Or inside a local Sturdy UI monorepo checkout:
 node packages/mcp-server/dist/index.js doctor
 ```
 
@@ -51,7 +51,7 @@ Use when the user provides a Figma JSON export, Figma REST file/node key, Lanhu 
 Use when the user has **no Figma mockup** and wants a cohesive, production-grade UI from a product description.
 
 1. **Synthesize Contracts from Brief**:
-   - Call MCP `sturdyui_export_design_contracts` (or CLI `sturdyui export-contracts`):
+   - Call MCP `sturdyui_export_design_contracts` (or CLI `npx sturdyui export-contracts`):
      - `projectName`: app or feature name
      - `targetDialect`: `"h5-react" | "h5-vue" | "weapp-taro" | "ios-swiftui"`
      - `brief`: concise product & visual direction description
@@ -60,12 +60,13 @@ Use when the user has **no Figma mockup** and wants a cohesive, production-grade
      - `outputDir`: target project root
    - Example CLI:
      ```bash
-     sturdyui export-contracts \
+     npx sturdyui export-contracts \
        --name PulseBill \
        --dialect h5-vue \
        --archetype apple-tactile \
        --brief "Minimalist personal subscription and bill tracker with renewal alerts and quick-add sheet" \
        --out-dir .
+     # Monorepo fallback: node packages/mcp-server/dist/index.js export-contracts ...
      ```
 2. **Read Both Generated Contracts**:
    - Open `./DESIGN.md` and `./MOTION.md` and treat their palette tokens, spacing grid (`4pt/8pt`), typography hierarchy, component anatomy, anti-slop ban list, and motion budgets as hard constraints.
@@ -75,7 +76,7 @@ Use when the user has **no Figma mockup** and wants a cohesive, production-grade
 Use when the user supplies a visual inspiration screenshot or moodboard image and wants an **original** product built with matching aesthetic DNA.
 
 1. **Extract Visual DNA & Generate Contracts**:
-   - Call MCP `sturdyui_export_design_contracts` with `moodboardImagePath` (or CLI `--moodboard <path>`), `projectName`, `targetDialect`, `brief`, and `outputDir`.
+   - Call MCP `sturdyui_export_design_contracts` with `moodboardImagePath` (or CLI `npx sturdyui export-contracts --moodboard <path> ...`), `projectName`, `targetDialect`, `brief`, and `outputDir`.
    - Sturdy UI samples color polarity, contrast ratios, accent proportions, radius grammar, and motion character into `./DESIGN.md` and `./MOTION.md`.
 2. **Create Original Product Assets**:
    - Always use original brand names, original copy, and original/procedurally generated illustrations. Never redistribute third-party reference images.
@@ -108,17 +109,18 @@ After building the app (e.g. `pnpm build` -> `./dist`):
 Run `sturdyui_audit_motion_craft` (or CLI):
 
 ```bash
-sturdyui audit-motion --dir ./src --motion ./MOTION.md
+npx sturdyui audit-motion --dir ./src --motion ./MOTION.md
+# Monorepo fallback: node packages/mcp-server/dist/index.js audit-motion --dir ./src --motion ./MOTION.md
 ```
 
-Target: **`100/100`**, `0` blockers, `0` warnings. If targeting WeChat Mini Program (`weapp-taro`), also run `sturdyui_audit_taro_static` (`sturdyui audit-taro`).
+Target: **`100/100`**, `0` blockers, `0` warnings. If targeting WeChat Mini Program (`weapp-taro`), also run `sturdyui_audit_taro_static` (`npx sturdyui audit-taro`).
 
-### Step 2 — Full One-Shot Gate (`sturdyui_check` / `sturdyui check`)
+### Step 2 — Full One-Shot Gate (`sturdyui_check` / `npx sturdyui check`)
 
-Run `sturdyui_check` (MCP) or `sturdyui check` (CLI) against your built bundle directory or running URL:
+Run `sturdyui_check` (MCP) or `npx sturdyui check` (CLI) against your built bundle directory or running URL:
 
 ```bash
-sturdyui check ./dist \
+npx sturdyui check ./dist \
   --src ./src \
   --design ./DESIGN.md \
   --motion ./MOTION.md \
@@ -127,6 +129,7 @@ sturdyui check ./dist \
   --strict-warnings \
   --html ./.sturdyui-out/signoff-board.html \
   --out ./.sturdyui-out/sturdyui-gate-summary.json
+# Monorepo fallback: node packages/mcp-server/dist/index.js check ./dist ...
 ```
 
 What this verifies per scene:
