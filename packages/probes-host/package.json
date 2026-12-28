@@ -1,6 +1,6 @@
 {
   "name": "@sturdyui/probes-host",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Host-side render probes (H5 WebKit, WeChat Mini Program, iOS Simulator), zero-CDN HTML signoff boards, and handoff briefs for Sturdy UI.",
   "license": "MIT",
   "type": "module",

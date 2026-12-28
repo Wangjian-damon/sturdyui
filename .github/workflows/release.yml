@@ -50,6 +50,38 @@ jobs:
       - name: Verify packed tarballs in isolated consumer
         run: pnpm release:verify-pack
 
+      - name: Verify release tag parity and npm OIDC CLI version
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+            const tag = (process.env.GITHUB_REF_NAME || "").replace(/^v/, "");
+            const pkgFiles = [
+              "package.json",
+              "packages/protocol/package.json",
+              "packages/intent-compiler/package.json",
+              "packages/ingestors/package.json",
+              "packages/project-profiler/package.json",
+              "packages/verifiers-fast/package.json",
+              "packages/probes-host/package.json",
+              "packages/mcp-server/package.json",
+            ];
+            for (const f of pkgFiles) {
+              const v = JSON.parse(fs.readFileSync(f, "utf8")).version;
+              if (v !== tag) {
+                throw new Error(`Tag v${tag} does not match ${f} version ${v}`);
+              }
+            }
+            const npmVer = execFileSync("npm", ["--version"], { encoding: "utf8" }).trim();
+            const [maj, min, pat] = npmVer.split(".").map((n) => Number.parseInt(n, 10));
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            if (!ok) {
+              throw new Error(`npm >= 11.5.1 is required for OIDC Trusted Publishing, found ${npmVer}`);
+            }
+            console.log(`Release preflight OK: tag v${tag} matches all ${pkgFiles.length} manifests, npm v${npmVer}`);
+          '
+
       - name: Dry-run npm publish
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: pnpm release:dry-run

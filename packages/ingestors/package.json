@@ -1,6 +1,6 @@
 {
   "name": "@sturdyui/ingestors",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Multi-source design ingestors (Figma, DTCG tokens, Lanhu, screenshots, moodboard DNA) and SQLite dHash icon registry for Sturdy UI.",
   "license": "MIT",
   "type": "module",

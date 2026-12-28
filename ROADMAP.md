@@ -29,6 +29,10 @@ Sturdy UI is a project-agnostic UI design/motion contract compiler and dual-loop
   - 4 public reference examples (`echopod-moodboard`, `voltgrid-moodboard`, `pulsebill-zero-figma`, `figma-h5-taro-paradigm`), official Agent Skill (`skills/sturdyui/SKILL.md`), CI workflow, and GitHub Pages interactive demo gallery.
 - [x] **npm Registry Publishing (`sturdyui` & `@sturdyui/*` v0.1.0)**
   - Published all 7 packages (`sturdyui` and `@sturdyui/{protocol,intent-compiler,ingestors,project-profiler,verifiers-fast,probes-host}`) to npmjs.org, enabling zero-clone `npx sturdyui check`, `npx sturdyui doctor`, and `npx -y sturdyui mcp`.
+- [x] **v0.1.1 — Intranet/Offline Readiness, Bundled Skill & Inference Ledger**
+  - Added `STURDYUI_CHROMIUM_PATH` override, modern Linux Playwright cache resolution (`chrome-linux64`/`chrome-linux-arm64`), and automatic system Chrome/Edge/Chromium fallback across `@sturdyui/verifiers-fast`, `@sturdyui/probes-host`, `@sturdyui/ingestors`, and `sturdyui doctor`.
+  - Bundled `skills/sturdyui/SKILL.md` directly inside the `sturdyui` npm package with `sturdyui init-skill` for zero-clone/intranet agent setup.
+  - Added Handoff Brief Inference Ledger (`inferredDecisions` + `targetPlatform: 'web'`) in `@sturdyui/protocol`, `@sturdyui/probes-host`, and `sturdyui_format_handoff_brief`.
 
 ---
 

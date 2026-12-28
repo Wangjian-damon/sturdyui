@@ -1,6 +1,6 @@
 {
   "name": "sturdyui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sturdy UI CLI & MCP server — design/motion contract compiler and 4-tier chaos-geometry verification harness",
   "type": "module",
   "license": "MIT",
@@ -9,6 +9,7 @@
   },
   "files": [
     "dist",
+    "skills",
     "README.md",
     "LICENSE"
   ],
@@ -46,7 +47,7 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
+    "build": "tsup src/index.ts --format esm --dts --clean && node -e \"const fs=require('node:fs');const src='../../skills/sturdyui/SKILL.md';const dst='skills/sturdyui/SKILL.md';if(fs.existsSync(src)){fs.mkdirSync('skills/sturdyui',{recursive:true});fs.copyFileSync(src,dst);}else if(!fs.existsSync(dst)){throw new Error('Missing skills/sturdyui/SKILL.md source');}\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

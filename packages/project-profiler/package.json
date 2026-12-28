@@ -1,6 +1,6 @@
 {
   "name": "@sturdyui/project-profiler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Brownfield AST harvester, DESIGN.md/MOTION.md contract synthesizer, multi-dialect codegen, and static motion/Taro auditors for Sturdy UI.",
   "license": "MIT",
   "type": "module",
