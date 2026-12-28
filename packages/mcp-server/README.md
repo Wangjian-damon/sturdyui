@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
 [![Node >= 22.13.0](https://img.shields.io/badge/Node-%3E%3D22.13.0%20%28native%20sqlite%29-339933.svg)](#requirements)
-[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%2013%20CLI-2563EB.svg)](#mcp-server-setup)
+[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%2014%20CLI-2563EB.svg)](#mcp-server-setup)
 [![Live Demo](https://img.shields.io/badge/Demo-Interactive%20Gallery-0EA5E9.svg)](https://wangjian-damon.github.io/sturdyui/)
 
 **Sturdy UI (`sturdyui`)** is the CLI and Model Context Protocol (MCP) server for a project-agnostic **design/motion contract compiler** and **4-tier Playwright chaos-geometry verification harness**.
@@ -20,10 +20,11 @@ Static "screenshot-to-code" breaks the moment real content hits production: long
 ## Requirements
 
 - **Node.js `>= 22.13.0`** (uses built-in unflagged `node:sqlite` — zero native C++ `node-gyp` builds)
-- **Playwright Chromium** (and optional WebKit for H5 host probes):
+- **Playwright Chromium** (optional WebKit for H5 host probes). In offline / air-gapped intranet environments where Playwright cannot download browsers, `sturdyui` automatically falls back to system-installed Google Chrome, Microsoft Edge, or Chromium — or honors `STURDYUI_CHROMIUM_PATH=/path/to/chrome`:
 
 ```bash
 npx playwright install chromium webkit
+# Or offline / intranet: export STURDYUI_CHROMIUM_PATH="/path/to/chrome"
 ```
 
 ---
@@ -31,8 +32,11 @@ npx playwright install chromium webkit
 ## Quick Start (Zero-Clone CLI)
 
 ```bash
-# 1. Verify Node >= 22.13, built-in node:sqlite, and Playwright browsers
+# 1. Verify Node >= 22.13, built-in node:sqlite, and Chromium (Playwright or system Chrome/Edge)
 npx sturdyui doctor
+
+# 1b. Export the bundled agent skill into your repo (no git clone needed)
+npx sturdyui init-skill                 # ./.agents/skills/sturdyui/SKILL.md (or --target cursor|claude / --print)
 
 # 2. One-shot 4-tier UI quality gate on any built dist/ folder or live URL
 npx sturdyui check ./dist \
@@ -129,7 +133,7 @@ Or add to `.mcp.json` in your repository root:
 
 ## Exposed CLI Commands & MCP Tools
 
-- **13 CLI commands:** `check`, `doctor`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
+- **14 CLI commands:** `check`, `doctor`, `init-skill`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
 - **10 MCP tools:** `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`
 
 ---

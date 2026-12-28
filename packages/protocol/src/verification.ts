@@ -145,6 +145,7 @@ export const HumanDecisionReasonSchema = z.enum([
   'host-chrome-diff',
   'device-ergonomics-check',
   'gate-blocked-escalation',
+  'inferred-assumption-review',
 ]);
 export type HumanDecisionReason = z.infer<typeof HumanDecisionReasonSchema>;
 
@@ -157,9 +158,56 @@ export const HumanDecisionItemSchema = z.object({
 });
 export type HumanDecisionItem = z.infer<typeof HumanDecisionItemSchema>;
 
+export const InferredDecisionCategorySchema = z.enum([
+  'typography',
+  'color-surface',
+  'layout-breakpoint',
+  'state-edge',
+  'interaction-motion',
+  'accessibility',
+  'scope-addition',
+  'copy-data',
+]);
+export type InferredDecisionCategory = z.infer<
+  typeof InferredDecisionCategorySchema
+>;
+
+export const InferredDecisionSourceSchema = z.enum([
+  'moodboard-dna',
+  'design-contract',
+  'motion-contract',
+  'gate-self-heal',
+  'agent-assumption',
+  'platform-convention',
+]);
+export type InferredDecisionSource = z.infer<
+  typeof InferredDecisionSourceSchema
+>;
+
+export const InferredDecisionConfidenceSchema = z.enum([
+  'high',
+  'medium',
+  'low',
+]);
+export type InferredDecisionConfidence = z.infer<
+  typeof InferredDecisionConfidenceSchema
+>;
+
+export const InferredDecisionItemSchema = z.object({
+  id: z.string().min(1),
+  category: InferredDecisionCategorySchema,
+  decision: z.string().min(1),
+  basis: z.string().min(1),
+  source: InferredDecisionSourceSchema,
+  confidence: InferredDecisionConfidenceSchema,
+  needsConfirmation: z.boolean().optional(),
+  sourceLoc: z.string().min(1).optional(),
+});
+export type InferredDecisionItem = z.infer<typeof InferredDecisionItemSchema>;
+
 export const HumanHandoffBriefSchema = z.object({
   projectName: z.string().min(1),
-  targetPlatform: z.enum(['weapp', 'h5', 'ios', 'multi']),
+  targetPlatform: z.enum(['weapp', 'h5', 'web', 'ios', 'multi']),
   deliverablePath: z.string().min(1),
   openInstructions: z.string().min(1),
   gateVerdict: z.enum(['PASS', 'PASS_WITH_DECISIONS', 'BLOCKED']),
@@ -175,6 +223,7 @@ export const HumanHandoffBriefSchema = z.object({
     elapsedMs: z.number().nonnegative(),
   }),
   humanDecisions: z.array(HumanDecisionItemSchema),
+  inferredDecisions: z.array(InferredDecisionItemSchema).optional(),
   debugArtifacts: z
     .object({
       summaryJsonPath: z.string().min(1).optional(),

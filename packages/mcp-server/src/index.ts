@@ -9,11 +9,12 @@ export * from './check';
 export * from './cli';
 export * from './doctor';
 export * from './mcp';
+export * from './skill';
 
 export function getSturdyUiCapabilitiesSummary() {
   return {
     name: 'sturdyui',
-    version: '0.1.0',
+    version: '0.1.1',
     schemas: Object.keys(exportProtocolJsonSchemas()),
     mcpTools: [
       'sturdyui_audit_taro_static',
@@ -30,6 +31,7 @@ export function getSturdyUiCapabilitiesSummary() {
     cliCommands: [
       'check',
       'doctor',
+      'init-skill',
       'ingest',
       'compile',
       'profile',

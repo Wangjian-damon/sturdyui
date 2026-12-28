@@ -1,6 +1,16 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { chromium } from 'playwright';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir } from 'node:os';
+import { posix, resolve, win32 } from 'node:path';
+import { chromium, type Browser } from 'playwright';
 import {
   RawVisualDocumentSchema,
   type AssetItem,
@@ -369,6 +379,244 @@ export function parseLanhuHtmlSnapshot(
   });
 }
 
+export interface ResolveLanhuChromiumOptions {
+  env?: NodeJS.ProcessEnv;
+  platform?: NodeJS.Platform;
+  homeDir?: string;
+  playwrightDefaultPath?: string | null;
+  exists?: (filePath: string) => boolean;
+  isExecutable?: (filePath: string) => boolean;
+  readDir?: (dirPath: string) => string[];
+}
+
+export interface LanhuChromiumResolution {
+  executablePath?: string;
+  source: 'env' | 'playwright-default' | 'playwright-cache' | 'system-browser' | 'missing';
+  envOverrideError?: string;
+}
+
+function defaultIsLanhuChromiumExecutable(
+  p: string,
+  platform: NodeJS.Platform
+): boolean {
+  try {
+    if (!existsSync(p) || !statSync(p).isFile()) return false;
+    if (platform !== 'win32') {
+      accessSync(p, constants.X_OK);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function resolveLanhuChromiumExecutable(
+  options: ResolveLanhuChromiumOptions = {}
+): LanhuChromiumResolution {
+  const env = options.env ?? process.env;
+  const platform = options.platform ?? process.platform;
+  const home = options.homeDir ?? homedir();
+  const exists = options.exists ?? existsSync;
+  const isExecutable =
+    options.isExecutable ??
+    ((p: string) => defaultIsLanhuChromiumExecutable(p, platform));
+  const readDir = options.readDir ?? ((p: string) => readdirSync(p));
+  const pathLib = platform === 'win32' ? win32 : posix;
+
+  const envCr = env.STURDYUI_CHROMIUM_PATH?.trim();
+  if (envCr) {
+    if (!exists(envCr) || !isExecutable(envCr)) {
+      return {
+        source: 'missing',
+        envOverrideError: `STURDYUI_CHROMIUM_PATH is set to "${envCr}", which is not a valid executable file.`,
+      };
+    }
+    return { executablePath: envCr, source: 'env' };
+  }
+
+  let defaultCr: string | undefined;
+  if (options.playwrightDefaultPath !== undefined) {
+    defaultCr = options.playwrightDefaultPath ?? undefined;
+  } else {
+    try {
+      defaultCr = chromium.executablePath();
+    } catch {
+      defaultCr = undefined;
+    }
+  }
+  if (defaultCr && exists(defaultCr) && isExecutable(defaultCr)) {
+    return { executablePath: defaultCr, source: 'playwright-default' };
+  }
+
+  const customBrowsersPath = env.PLAYWRIGHT_BROWSERS_PATH?.trim();
+  const rawCacheDirs =
+    platform === 'win32'
+      ? [
+          customBrowsersPath,
+          env.LOCALAPPDATA ? pathLib.join(env.LOCALAPPDATA, 'ms-playwright') : undefined,
+          home ? pathLib.join(home, 'AppData', 'Local', 'ms-playwright') : undefined,
+        ]
+      : platform === 'darwin'
+        ? [
+            customBrowsersPath,
+            home ? pathLib.join(home, 'Library', 'Caches', 'ms-playwright') : undefined,
+            home ? pathLib.join(home, '.cache', 'ms-playwright') : undefined,
+          ]
+        : [
+            customBrowsersPath,
+            home ? pathLib.join(home, '.cache', 'ms-playwright') : undefined,
+          ];
+
+  const cacheDirs = [
+    ...new Set(
+      rawCacheDirs
+        .map((d) => (typeof d === 'string' ? d.trim() : ''))
+        .filter((d) => d.length > 0 && exists(d))
+    ),
+  ];
+
+  for (const cacheDir of cacheDirs) {
+    let entries: string[];
+    try {
+      entries = readDir(cacheDir)
+        .filter((name) => /^chromium-\d+$/.test(name))
+        .sort(
+          (a, b) =>
+            Number.parseInt(b.slice(9), 10) - Number.parseInt(a.slice(9), 10)
+        );
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const candidates =
+        platform === 'darwin'
+          ? [
+              pathLib.join(cacheDir, entry, 'chrome-mac-arm64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'),
+              pathLib.join(cacheDir, entry, 'chrome-mac-x64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'),
+              pathLib.join(cacheDir, entry, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+            ]
+          : platform === 'win32'
+            ? [
+                pathLib.join(cacheDir, entry, 'chrome-win64', 'chrome.exe'),
+                pathLib.join(cacheDir, entry, 'chrome-win', 'chrome.exe'),
+              ]
+            : [
+                pathLib.join(cacheDir, entry, 'chrome-linux64', 'chrome'),
+                pathLib.join(cacheDir, entry, 'chrome-linux-arm64', 'chrome'),
+                pathLib.join(cacheDir, entry, 'chrome-linux', 'chrome'),
+              ];
+      const found = candidates.find((p) => exists(p) && isExecutable(p));
+      if (found) {
+        return { executablePath: found, source: 'playwright-cache' };
+      }
+    }
+  }
+
+  const systemCandidates: string[] = [];
+  const push = (p: string) => {
+    if (p && !systemCandidates.includes(p)) systemCandidates.push(p);
+  };
+  if (platform === 'darwin') {
+    push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+    if (home) {
+      push(posix.join(home, 'Applications', 'Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome'));
+    }
+    push('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
+    if (home) {
+      push(posix.join(home, 'Applications', 'Microsoft Edge.app', 'Contents', 'MacOS', 'Microsoft Edge'));
+    }
+    push('/Applications/Chromium.app/Contents/MacOS/Chromium');
+    push('/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary');
+    push('/Applications/Brave Browser.app/Contents/MacOS/Brave Browser');
+  } else if (platform === 'win32') {
+    const roots = [
+      ...new Set(
+        [
+          env.PROGRAMFILES,
+          env['PROGRAMFILES(X86)'],
+          env.LOCALAPPDATA,
+          home ? win32.join(home, 'AppData', 'Local') : undefined,
+        ].filter((r): r is string => typeof r === 'string' && r.length > 0)
+      ),
+    ];
+    for (const root of roots) {
+      push(win32.join(root, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+      push(win32.join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
+      push(win32.join(root, 'Chromium', 'Application', 'chrome.exe'));
+      push(win32.join(root, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'));
+    }
+    const pathDirs = (env.PATH ?? env.Path ?? '')
+      .split(';')
+      .map((d) => d.trim())
+      .filter(Boolean);
+    for (const bin of ['chrome.exe', 'msedge.exe', 'chromium.exe']) {
+      for (const dir of pathDirs) {
+        push(win32.join(dir, bin));
+      }
+    }
+  } else {
+    const pathDirs = (env.PATH ?? '')
+      .split(':')
+      .map((d) => d.trim())
+      .filter(Boolean);
+    for (const bin of [
+      'google-chrome',
+      'google-chrome-stable',
+      'chromium',
+      'chromium-browser',
+      'microsoft-edge',
+      'microsoft-edge-stable',
+      'brave-browser',
+    ]) {
+      for (const dir of pathDirs) {
+        push(posix.join(dir, bin));
+      }
+    }
+    for (const std of [
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/opt/google/chrome/chrome',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/snap/bin/chromium',
+      '/usr/bin/microsoft-edge',
+      '/usr/bin/microsoft-edge-stable',
+      '/opt/microsoft/msedge/msedge',
+      '/usr/bin/brave-browser',
+    ]) {
+      push(std);
+    }
+  }
+
+  const systemCr = systemCandidates.find((p) => exists(p) && isExecutable(p));
+  if (systemCr) {
+    return { executablePath: systemCr, source: 'system-browser' };
+  }
+  return { source: 'missing' };
+}
+
+async function launchLanhuChromium(): Promise<Browser> {
+  const cr = resolveLanhuChromiumExecutable();
+  if (cr.envOverrideError) {
+    throw new Error(cr.envOverrideError);
+  }
+  if (cr.source === 'playwright-default') {
+    try {
+      return await chromium.launch({ headless: true });
+    } catch {
+      if (cr.executablePath) {
+        return chromium.launch({ headless: true, executablePath: cr.executablePath });
+      }
+    }
+  }
+  if (cr.executablePath) {
+    return chromium.launch({ headless: true, executablePath: cr.executablePath });
+  }
+  throw new Error(
+    'Playwright Chromium binary is missing and no system Chrome/Edge/Chromium was found. Run `npx playwright install chromium` or set `STURDYUI_CHROMIUM_PATH=/path/to/chrome`.'
+  );
+}
+
 export async function ingestLanhu(
   options: IngestLanhuOptions
 ): Promise<RawVisualDocument> {
@@ -391,7 +639,7 @@ export async function ingestLanhu(
   }
 
   // Live Playwright extraction for Lanhu / Mockplus web annotation URLs
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchLanhuChromium();
   try {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 900 },

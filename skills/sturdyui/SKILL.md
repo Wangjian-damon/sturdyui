@@ -12,7 +12,7 @@ Use this skill whenever you are building, restoring, or hardening frontend/mobil
 
 ## 1. Environment Preflight
 
-Before running browser verification, confirm the local environment is healthy (Node.js `>= 22.13.0` for unflagged built-in `node:sqlite`, Playwright Chromium):
+Before running browser verification, confirm the local environment is healthy (Node.js `>= 22.13.0` for unflagged built-in `node:sqlite`, Playwright Chromium or system Chrome/Edge fallback):
 
 ```bash
 npx sturdyui doctor
@@ -20,10 +20,15 @@ npx sturdyui doctor
 node packages/mcp-server/dist/index.js doctor
 ```
 
-If Chromium is missing, install it before running verification:
+If Playwright Chromium is missing:
+- Online environments: `npx playwright install chromium`
+- Offline / air-gapped intranet environments: Sturdy UI automatically falls back to system-installed Google Chrome, Microsoft Edge, or Chromium, or you can point explicitly via `STURDYUI_CHROMIUM_PATH=/path/to/chrome`.
+
+To export this skill into a project from an npm-only install (no git clone needed):
 
 ```bash
-npx playwright install chromium
+npx sturdyui init-skill                 # writes ./.agents/skills/sturdyui/SKILL.md
+npx sturdyui init-skill --target cursor # or --target claude / --print
 ```
 
 ---
@@ -159,8 +164,9 @@ Repeat until **every scene passes with `G = 100`, `0 blockers`, `0 warnings`, an
    - Do not perform aesthetic fine-tuning while any geometry blocker exists.
    - If a visual tweak causes `G_new < G_prev` or introduces a new `blocker`, **immediately roll back** that tweak and keep the higher-scoring layout.
 4. **Rebuild & Re-Verify**: Re-run `pnpm build` and `sturdyui_check` / `sturdyui_verify_fast_loop` after every fix batch.
-5. **Deliver Proof**:
-   - Inspect `./.sturdyui-out/signoff-board.html` (or generate a focused signoff HTML via `sturdyui_generate_signoff_board`) and optionally format an exception-only summary via `sturdyui_format_handoff_brief`.
+5. **Deliver Proof & Inference Ledger**:
+   - Inspect `./.sturdyui-out/signoff-board.html` (or generate a focused signoff HTML via `sturdyui_generate_signoff_board`).
+   - Format an exception-only summary via `sturdyui_format_handoff_brief` (or `sturdyui brief --input ...`). Whenever the input was a single static screenshot, moodboard, or zero-Figma brief, populate `inferredDecisions` (category, decision, basis, source, confidence, `needsConfirmation`, optional `sourceLoc`) so the human reviewer immediately sees what came from the design vs. what AI inferred.
 
 ---
 

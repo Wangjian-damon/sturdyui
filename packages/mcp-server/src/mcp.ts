@@ -85,7 +85,7 @@ function loadJsonArg<T>(
 export function createSturdyUiMcpServer(): McpServer {
   const server = new McpServer({
     name: 'sturdyui',
-    version: '0.1.0',
+    version: '0.1.1',
   });
 
   // 1. sturdyui_compile_design_to_ir
@@ -520,7 +520,7 @@ export function createSturdyUiMcpServer(): McpServer {
     'sturdyui_format_handoff_brief',
     {
       description:
-        'Formats a concise, human-by-exception Markdown delivery brief (what passed, how to open the target deliverable directly, and only the items requiring human product/design sign-off) without generating heavy HTML dashboards.',
+        'Formats a concise, human-by-exception Markdown delivery brief (what passed, how to open the target deliverable directly, items requiring human product/design sign-off, and an optional Inference Ledger `inferredDecisions` listing AI-inferred choices missing from static screenshots/moodboards such as fonts, states, breakpoints, motion, or added views) without generating heavy HTML dashboards.',
       inputSchema: {
         briefJsonPath: z.string().optional(),
         brief: z.record(z.string(), z.unknown()).optional(),

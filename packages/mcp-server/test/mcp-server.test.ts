@@ -549,6 +549,26 @@ describe('sturdyui MCP server and CLI integration', () => {
           elapsedMs: 900,
         },
         humanDecisions: [],
+        inferredDecisions: [
+          {
+            id: 'inf-mcp-font',
+            category: 'typography',
+            decision: 'PingFang SC / system sans fallback',
+            basis: 'Screenshot lacks font license metadata',
+            source: 'design-contract',
+            confidence: 'high',
+            needsConfirmation: false,
+          },
+          {
+            id: 'inf-mcp-drawer',
+            category: 'interaction-motion',
+            decision: 'Always-mounted 220ms compositor drawer',
+            basis: 'Static reference omits transition specs',
+            source: 'motion-contract',
+            confidence: 'medium',
+            needsConfirmation: true,
+          },
+        ],
       };
       const briefRes = await client.callTool({
         name: 'sturdyui_format_handoff_brief',
@@ -559,6 +579,9 @@ describe('sturdyui MCP server and CLI integration', () => {
       });
       const briefText = extractTextResult(briefRes);
       expect(briefText).toContain('# OrderMiniapp · 交付简报（微信小程序）');
+      expect(briefText).toContain('## 4. 推断清单（图外由 AI 补全的决策）');
+      expect(briefText).toContain('AI 推断项: 2（待确认 1）');
+      expect(briefText).toContain('Always-mounted 220ms compositor drawer');
       expect(existsSync(briefOutPath)).toBe(true);
 
       const briefFileJson = join(workDir, 'mcp-brief-input.json');

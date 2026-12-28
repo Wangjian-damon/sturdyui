@@ -2,6 +2,14 @@ import { accessSync, constants, existsSync, readdirSync, statSync } from 'node:f
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import {
+  resolveChromiumExecutable,
+  type ResolveChromiumOptions,
+} from '@sturdyui/verifiers-fast';
+
+export interface DoctorOptions {
+  chromiumResolveOptions?: ResolveChromiumOptions;
+}
 
 export type DoctorCheckStatus = 'pass' | 'warn' | 'fail';
 
@@ -77,11 +85,14 @@ function findBinaryOnPath(binaryName: string): string | undefined {
   return undefined;
 }
 
-function findCachedPlaywrightExecutable(
-  engine: 'chromium' | 'webkit'
-): string | undefined {
+function parseWebKitRevision(entryName: string): number {
+  const match = /^webkit-(\d+)$/.exec(entryName);
+  return match ? Number.parseInt(match[1]!, 10) : -1;
+}
+
+function findCachedWebKitExecutable(): string | undefined {
   const cacheDirs = [
-    process.env.PLAYWRIGHT_BROWSERS_PATH,
+    process.env.PLAYWRIGHT_BROWSERS_PATH?.trim(),
     join(homedir(), 'Library', 'Caches', 'ms-playwright'),
     join(homedir(), '.cache', 'ms-playwright'),
     process.env.LOCALAPPDATA
@@ -89,57 +100,30 @@ function findCachedPlaywrightExecutable(
       : undefined,
   ].filter((d): d is string => typeof d === 'string' && d.length > 0 && existsSync(d));
 
-  const prefixRegex = engine === 'webkit' ? /^webkit-\d+$/ : /^chromium-\d+$/;
-
   for (const cacheDir of cacheDirs) {
     let entries: string[];
     try {
       entries = readdirSync(cacheDir)
-        .filter((name) => prefixRegex.test(name))
-        .sort()
-        .reverse();
+        .filter((name) => /^webkit-\d+$/.test(name))
+        .sort((a, b) => parseWebKitRevision(b) - parseWebKitRevision(a));
     } catch {
       continue;
     }
 
     for (const entry of entries) {
-      const candidates =
-        engine === 'webkit'
-          ? [
-              join(cacheDir, entry, 'pw_run.sh'),
-              join(
-                cacheDir,
-                entry,
-                'Playwright.app',
-                'Contents',
-                'MacOS',
-                'Playwright'
-              ),
-              join(cacheDir, entry, 'minibrowser-wpe', 'MiniBrowser'),
-              join(cacheDir, entry, 'Playwright.exe'),
-            ]
-          : [
-              join(
-                cacheDir,
-                entry,
-                'chrome-mac-arm64',
-                'Google Chrome for Testing.app',
-                'Contents',
-                'MacOS',
-                'Google Chrome for Testing'
-              ),
-              join(
-                cacheDir,
-                entry,
-                'chrome-mac',
-                'Chromium.app',
-                'Contents',
-                'MacOS',
-                'Chromium'
-              ),
-              join(cacheDir, entry, 'chrome-linux', 'chrome'),
-              join(cacheDir, entry, 'chrome-win', 'chrome.exe'),
-            ];
+      const candidates = [
+        join(cacheDir, entry, 'pw_run.sh'),
+        join(
+          cacheDir,
+          entry,
+          'Playwright.app',
+          'Contents',
+          'MacOS',
+          'Playwright'
+        ),
+        join(cacheDir, entry, 'minibrowser-wpe', 'MiniBrowser'),
+        join(cacheDir, entry, 'Playwright.exe'),
+      ];
       for (const candidate of candidates) {
         if (existsSync(candidate)) {
           return candidate;
@@ -198,61 +182,75 @@ async function checkNodeSqlite(): Promise<DoctorCheckItem> {
   }
 }
 
-async function checkPlaywrightBrowsers(): Promise<{
+async function checkPlaywrightBrowsers(
+  chromiumResolveOptions?: ResolveChromiumOptions
+): Promise<{
   chromiumCheck: DoctorCheckItem;
   webkitCheck: DoctorCheckItem;
 }> {
-  let chromiumPath: string | undefined;
+  const chromiumResolution = resolveChromiumExecutable(chromiumResolveOptions);
   let webkitPath: string | undefined;
-  let playwrightImportError: string | undefined;
 
   try {
     const pw = await import('playwright');
-    const defaultChromium = pw.chromium.executablePath();
-    if (defaultChromium && existsSync(defaultChromium)) {
-      chromiumPath = defaultChromium;
-    }
     const defaultWebkit = pw.webkit.executablePath();
     if (defaultWebkit && existsSync(defaultWebkit)) {
       webkitPath = defaultWebkit;
     }
-  } catch (err) {
-    playwrightImportError = err instanceof Error ? err.message : String(err);
+  } catch {
+    // Ignore webkit lookup failure; fallback cache check below handles it
   }
 
-  if (!chromiumPath) {
-    chromiumPath = findCachedPlaywrightExecutable('chromium');
-  }
   if (!webkitPath) {
-    webkitPath = findCachedPlaywrightExecutable('webkit');
+    webkitPath = findCachedWebKitExecutable();
   }
 
-  const bothMissing = !chromiumPath && !webkitPath;
-  const chromiumFix = bothMissing
-    ? 'npx playwright install chromium webkit'
-    : 'npx playwright install chromium';
+  const chromiumMissing =
+    chromiumResolution.source === 'missing' &&
+    !chromiumResolution.envOverrideError;
+  const bothMissing = chromiumMissing && !webkitPath;
   const webkitFix = bothMissing
     ? 'npx playwright install chromium webkit'
     : 'npx playwright install webkit';
 
-  const chromiumCheck: DoctorCheckItem = chromiumPath
-    ? {
-        id: 'playwright-chromium',
-        label: 'Playwright Chromium',
-        required: true,
-        status: 'pass',
-        detail: shortenHomePath(chromiumPath),
-      }
-    : {
-        id: 'playwright-chromium',
-        label: 'Playwright Chromium',
-        required: true,
-        status: 'fail',
-        detail: playwrightImportError
-          ? `Playwright unavailable (${playwrightImportError})`
-          : 'Chromium executable not found (required for sturdyui check & fast-loop gates)',
-        fixCommand: chromiumFix,
-      };
+  let chromiumCheck: DoctorCheckItem;
+  if (chromiumResolution.envOverrideError) {
+    chromiumCheck = {
+      id: 'playwright-chromium',
+      label: 'Playwright Chromium',
+      required: true,
+      status: 'fail',
+      detail: chromiumResolution.envOverrideError,
+      fixCommand:
+        'Unset STURDYUI_CHROMIUM_PATH or point it to a valid Chrome/Edge/Chromium executable',
+    };
+  } else if (chromiumResolution.executablePath) {
+    const shortPath = shortenHomePath(chromiumResolution.executablePath);
+    const detail =
+      chromiumResolution.source === 'env'
+        ? `${shortPath} (via STURDYUI_CHROMIUM_PATH)`
+        : chromiumResolution.source === 'system-browser'
+          ? `${shortPath} (system ${chromiumResolution.browserName ?? 'Chromium'} fallback; offline/intranet ready)`
+          : shortPath;
+    chromiumCheck = {
+      id: 'playwright-chromium',
+      label: 'Playwright Chromium',
+      required: true,
+      status: 'pass',
+      detail,
+    };
+  } else {
+    chromiumCheck = {
+      id: 'playwright-chromium',
+      label: 'Playwright Chromium',
+      required: true,
+      status: 'fail',
+      detail:
+        'Chromium executable not found (required for sturdyui check & fast-loop gates)',
+      fixCommand:
+        'npx playwright install chromium (or set STURDYUI_CHROMIUM_PATH=/path/to/chrome in offline/intranet environments)',
+    };
+  }
 
   const webkitCheck: DoctorCheckItem = webkitPath
     ? {
@@ -275,7 +273,9 @@ async function checkPlaywrightBrowsers(): Promise<{
   return { chromiumCheck, webkitCheck };
 }
 
-export async function runDoctor(): Promise<DoctorReport> {
+export async function runDoctor(
+  options: DoctorOptions = {}
+): Promise<DoctorReport> {
   const nodeVersion = process.versions.node;
   const nodeOk = isNodeVersionSupported(nodeVersion);
 
@@ -297,7 +297,9 @@ export async function runDoctor(): Promise<DoctorReport> {
       };
 
   const sqliteCheck = await checkNodeSqlite();
-  const { chromiumCheck, webkitCheck } = await checkPlaywrightBrowsers();
+  const { chromiumCheck, webkitCheck } = await checkPlaywrightBrowsers(
+    options.chromiumResolveOptions
+  );
 
   const vtracerPath = findBinaryOnPath('vtracer');
   const vtracerCheck: DoctorCheckItem = vtracerPath

@@ -7,6 +7,8 @@ import {
   exportProtocolJsonSchemas,
   FastLoopReportSchema,
   HumanHandoffBriefSchema,
+  InferredDecisionItemSchema,
+  HumanDecisionReasonSchema,
   MotionContractSchema,
   MotionCraftAuditSummarySchema,
   PixelPerceptualSummarySchema,
@@ -339,6 +341,46 @@ describe('@sturdyui/protocol M1 contract verification', () => {
     ).toThrow();
     expect(() =>
       HumanHandoffBriefSchema.parse({ ...validBrief, gateVerdict: 'UNKNOWN' })
+    ).toThrow();
+
+    // InferredDecisionItemSchema & optional inferredDecisions on HumanHandoffBriefSchema
+    expect(exportProtocolJsonSchemas()).toHaveProperty('InferredDecisionItem');
+    expect(HumanDecisionReasonSchema.parse('inferred-assumption-review')).toBe(
+      'inferred-assumption-review'
+    );
+    const inferredItem = InferredDecisionItemSchema.parse({
+      id: 'inf-font-fallback',
+      category: 'typography',
+      decision: 'Use Inter + system sans fallback',
+      basis: 'Single static reference screenshot omits font license metadata',
+      source: 'design-contract',
+      confidence: 'high',
+      needsConfirmation: false,
+      sourceLoc: 'src/styles/tokens.css:89:3',
+    });
+    expect(inferredItem.category).toBe('typography');
+    expect(inferredItem.source).toBe('design-contract');
+
+    const webBriefWithInferred = HumanHandoffBriefSchema.parse({
+      ...validBrief,
+      targetPlatform: 'web',
+      inferredDecisions: [inferredItem],
+    });
+    expect(webBriefWithInferred.targetPlatform).toBe('web');
+    expect(webBriefWithInferred.inferredDecisions).toHaveLength(1);
+
+    // Reject invalid inferred decision fields
+    expect(() =>
+      InferredDecisionItemSchema.parse({ ...inferredItem, category: 'unknown-cat' })
+    ).toThrow();
+    expect(() =>
+      InferredDecisionItemSchema.parse({ ...inferredItem, source: 'magic' })
+    ).toThrow();
+    expect(() =>
+      InferredDecisionItemSchema.parse({ ...inferredItem, confidence: 'certain' })
+    ).toThrow();
+    expect(() =>
+      InferredDecisionItemSchema.parse({ ...inferredItem, decision: '' })
     ).toThrow();
   });
 

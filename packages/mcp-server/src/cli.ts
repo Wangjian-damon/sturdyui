@@ -51,6 +51,12 @@ import {
   collectTaroAuditFilesFromDir,
 } from './file-collectors';
 import { startSturdyUiMcpStdioServer } from './mcp';
+import {
+  initSturdyUiSkill,
+  isSkillTargetHost,
+  SKILL_TARGET_HOSTS,
+  type SkillTargetHost,
+} from './skill';
 
 export interface CliResult {
   exitCode: number;
@@ -67,14 +73,18 @@ const BOOLEAN_FLAGS = new Set([
   'motion-runtime',
   'check-virtual-host',
   'check-unscoped-hover',
+  'force',
+  'print',
 ]);
 
 function parseCliArgs(args: string[]): {
   flags: Record<string, string>;
   positionals: string[];
+  valuelessFlags: Set<string>;
 } {
   const flags: Record<string, string> = {};
   const positionals: string[] = [];
+  const valuelessFlags = new Set<string>();
   for (let i = 0; i < args.length; i += 1) {
     const token = args[i]!;
     if (!token.startsWith('--')) {
@@ -100,9 +110,10 @@ function parseCliArgs(args: string[]): {
       i += 1;
     } else {
       flags[key] = 'true';
+      valuelessFlags.add(key);
     }
   }
-  return { flags, positionals };
+  return { flags, positionals, valuelessFlags };
 }
 
 function parseNumericFlag(
@@ -133,11 +144,12 @@ function writeOut(outPath: string | undefined, payload: unknown): string {
   return json;
 }
 
-const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.1.0
+const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.1.1
 
 Usage:
   sturdyui check            <targetUrlOrDir> [--target <urlOrDir>] [--src <sourceDir>] [--design <DESIGN.md>] [--motion <MOTION.md>] [--scenes <scenes.json>] [--probes <probes.json>] [--html <signoffHtmlPath>] [--out <summaryJsonPath>] [--shots-dir <dir>] [--width 375] [--height 812] [--min-score 95] [--strict-warnings]
   sturdyui doctor           [--json]
+  sturdyui init-skill       [--target agents|antigravity|cursor|claude] [--dir <projectDir>] [--out <filePath>] [--force] [--print]
   sturdyui ingest           --source <figma-json|figma-api|lanhu|screenshot> [--input <path>] [--file-key <key> --node-id <id> [--token <tok>]] [--ref <imgPath>] [--assets-dir <dir>] [--icon-db <sqlite>] [--out <json>]
   sturdyui compile          --input <rawVisualJson> [--mode strict-system|artistic-freeform] [--grid 4|8] [--out <intentJson>]
   sturdyui profile          --repo <dir> --name <projectName> [--mode brownfield|greenfield] [--dialect h5-react|weapp-taro|ios-swiftui] [--out <profileJson>]
@@ -157,7 +169,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
     return { exitCode: 0, stdout: HELP_TEXT, stderr: '' };
   }
 
-  const { flags, positionals } = parseCliArgs(rest);
+  const { flags, positionals, valuelessFlags } = parseCliArgs(rest);
 
   try {
     switch (command) {
@@ -211,6 +223,71 @@ export async function runCli(argv: string[]): Promise<CliResult> {
         return {
           exitCode: report.ok ? 0 : 1,
           stdout,
+          stderr: '',
+        };
+      }
+
+      case 'init-skill': {
+        for (const valueFlag of ['target', 'dir', 'out'] as const) {
+          if (valuelessFlags.has(valueFlag)) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `init-skill flag --${valueFlag} requires a value.`,
+            };
+          }
+        }
+        if (flags.dir !== undefined && flags.dir.trim().length === 0) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: 'Invalid --dir: expected a non-empty directory path.',
+          };
+        }
+        if (flags.out !== undefined && flags.out.trim().length === 0) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: 'Invalid --out: expected a non-empty file path.',
+          };
+        }
+        let targetHost: SkillTargetHost | undefined;
+        if (flags.target !== undefined) {
+          if (!isSkillTargetHost(flags.target)) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `Invalid --target="${flags.target}": expected one of ${SKILL_TARGET_HOSTS.join(', ')}.`,
+            };
+          }
+          targetHost = flags.target;
+        }
+        const printOnly = flags.print === 'true';
+        const result = initSturdyUiSkill({
+          projectDir: flags.dir ?? positionals[0],
+          target: targetHost,
+          outPath: flags.out,
+          force: flags.force === 'true',
+          printOnly,
+        });
+        if (printOnly) {
+          return {
+            exitCode: 0,
+            stdout: result.content,
+            stderr: '',
+          };
+        }
+        return {
+          exitCode: 0,
+          stdout: JSON.stringify(
+            {
+              sourcePath: result.sourcePath,
+              targetPath: result.targetPath,
+              written: result.written,
+            },
+            null,
+            2
+          ),
           stderr: '',
         };
       }

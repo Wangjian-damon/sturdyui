@@ -161,6 +161,11 @@ async function main() {
       }
 
       if (pkgName === 'sturdyui') {
+        if (!entrySet.has('package/skills/sturdyui/SKILL.md')) {
+          throw new Error(
+            `Tarball ${entry.filename} is missing bundled skill file: package/skills/sturdyui/SKILL.md`
+          );
+        }
         if (pkgJson.bin?.sturdyui !== './dist/index.js') {
           throw new Error(
             `Tarball ${entry.filename} missing bin.sturdyui === "./dist/index.js"`
@@ -250,7 +255,7 @@ async function main() {
         'const summary = getSturdyUiCapabilitiesSummary();',
         "if (summary.name !== 'sturdyui') throw new Error(`Unexpected name: ${summary.name}`);",
         'if (summary.mcpTools.length !== 10) throw new Error(`Expected 10 MCP tools, got ${summary.mcpTools.length}`);',
-        'if (summary.cliCommands.length !== 13) throw new Error(`Expected 13 CLI commands, got ${summary.cliCommands.length}`);',
+        'if (summary.cliCommands.length !== 14) throw new Error(`Expected 14 CLI commands, got ${summary.cliCommands.length}`);',
         'if (summary.schemas.length === 0) throw new Error("Expected exported protocol schemas");',
         'console.log(JSON.stringify(summary));',
       ].join('\n'),
@@ -263,6 +268,33 @@ async function main() {
     console.log(
       `  [OK] ESM import 'sturdyui' resolved (${capabilities.mcpTools.length} MCP tools, ${capabilities.cliCommands.length} CLI commands, ${capabilities.schemas.length} protocol schemas)`
     );
+
+    // Smoke test 4: sturdyui init-skill from packed npm tarball (zero-clone skill export)
+    const skillPrintRes = runChecked(
+      process.execPath,
+      [binPath, 'init-skill', '--print'],
+      { cwd: consumerDir }
+    );
+    if (
+      !skillPrintRes.stdout.includes('name: sturdyui') ||
+      !skillPrintRes.stdout.includes('STURDYUI_CHROMIUM_PATH')
+    ) {
+      throw new Error(
+        `Unexpected sturdyui init-skill --print output from tarball install`
+      );
+    }
+    const skillInitRes = runChecked(
+      process.execPath,
+      [binPath, 'init-skill', '--dir', consumerDir],
+      { cwd: consumerDir }
+    );
+    const skillInitJson = JSON.parse(skillInitRes.stdout.trim());
+    if (skillInitJson.written !== true || !skillInitJson.targetPath) {
+      throw new Error(
+        `Unexpected sturdyui init-skill --dir output:\n${skillInitRes.stdout}`
+      );
+    }
+    console.log('  [OK] sturdyui init-skill extracted bundled SKILL.md from tarball');
 
     console.log('\nALL 7 TARBALL VERIFICATIONS & ISOLATED CONSUMER SMOKE TESTS PASSED!');
   } finally {

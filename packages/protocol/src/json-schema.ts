@@ -11,6 +11,7 @@ import {
   FastLoopReportSchema,
   HostRenderSnapshotSchema,
   HumanHandoffBriefSchema,
+  InferredDecisionItemSchema,
 } from './verification';
 
 export function exportProtocolJsonSchemas() {
@@ -27,5 +28,9 @@ export function exportProtocolJsonSchemas() {
     FastLoopReport: zodToJsonSchema(FastLoopReportSchema, 'FastLoopReport'),
     HostRenderSnapshot: zodToJsonSchema(HostRenderSnapshotSchema, 'HostRenderSnapshot'),
     HumanHandoffBrief: zodToJsonSchema(HumanHandoffBriefSchema, 'HumanHandoffBrief'),
+    InferredDecisionItem: zodToJsonSchema(
+      InferredDecisionItemSchema,
+      'InferredDecisionItem'
+    ),
   };
 }

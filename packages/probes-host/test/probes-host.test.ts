@@ -10,6 +10,7 @@ import {
   H5WebKitProbe,
   IosSimulatorProbe,
   parseIdbAccessibilityTree,
+  resolveProbeChromiumExecutable,
   WeappHostProbe,
   type CustomWeappHeadlessDriver,
 } from '../src/index';
@@ -521,6 +522,136 @@ describe('@sturdyui/probes-host M6 verification', () => {
     });
     expect(blockedWithEscMd).toContain('场景 A01 门禁阻断');
     expect(blockedWithEscMd).not.toContain('可直接验收或提交');
+    expect(blockedWithEscMd).not.toContain('推断清单');
+
+    // Inference Ledger: renders sorted Markdown table with escaping & confirmation summary
+    const inferredLedgerMd = formatHumanHandoffBriefMarkdown({
+      projectName: 'MintLedger',
+      targetPlatform: 'web',
+      deliverablePath: 'examples/mintledger-dashboard',
+      openInstructions: 'Run pnpm preview on http://127.0.0.1:4178',
+      gateVerdict: 'PASS_WITH_DECISIONS',
+      completedSummary: ['3/3 views passed G=100'],
+      gateStats: {
+        scenesTotal: 3,
+        l1L2Passed: 3,
+        l3Matched: 0,
+        l3Total: 0,
+        avgGeometryScore: 100,
+        elapsedMs: 8600,
+      },
+      humanDecisions: [],
+      inferredDecisions: [
+        {
+          id: 'inf-high-confirmed',
+          category: 'typography',
+          decision: 'Inter + system sans fallback',
+          basis: 'Static PNG has no font metadata',
+          source: 'design-contract',
+          confidence: 'high',
+          needsConfirmation: false,
+        },
+        {
+          id: 'inf-med-confirm',
+          category: 'color-surface',
+          decision: 'Card surface #17191F | refined from #4A4F4F',
+          basis: 'Gradient highlight skewed median cluster\nadjusted to dark obsidian surface',
+          source: 'moodboard-dna',
+          confidence: 'medium',
+          needsConfirmation: true,
+          sourceLoc: 'src/styles/tokens.css:44:3',
+        },
+        {
+          id: 'inf-low-confirm',
+          category: 'scope-addition',
+          decision: 'Added Split Rules & Payout Ledger views + 3 drawers',
+          basis: 'Single overview shot did not depict secondary routes',
+          source: 'agent-assumption',
+          confidence: 'low',
+          needsConfirmation: true,
+        },
+      ],
+    });
+    expect(inferredLedgerMd).toContain('# MintLedger · 交付简报（Web 应用）');
+    expect(inferredLedgerMd).toContain('AI 推断项: 3（待确认 2）');
+    // Section 3 MUST NOT contradict header verdict / pending inferred confirmations
+    expect(inferredLedgerMd).not.toContain('可直接验收或提交');
+    expect(inferredLedgerMd).toContain('优先复核下方「4. 推断清单」');
+    expect(inferredLedgerMd).toContain('## 4. 推断清单（图外由 AI 补全的决策）');
+    expect(inferredLedgerMd).toContain('共 3 项推断决策，其中 2 项标为「需确认」');
+    // Pipe and newline inside cells MUST be escaped so the Markdown table stays valid
+    expect(inferredLedgerMd).toContain('Card surface #17191F \\| refined from #4A4F4F');
+    expect(inferredLedgerMd).toContain('adjusted to dark obsidian surface');
+    expect(inferredLedgerMd).toContain('`src/styles/tokens.css:44:3`');
+    // Ordering: needsConfirmation=true + low confidence first, then needsConfirmation=true + medium, then high
+    const idxLow = inferredLedgerMd.indexOf('Added Split Rules & Payout Ledger views');
+    const idxMed = inferredLedgerMd.indexOf('Card surface #17191F');
+    const idxHigh = inferredLedgerMd.indexOf('Inter + system sans fallback');
+    expect(idxLow).toBeGreaterThan(-1);
+    expect(idxMed).toBeGreaterThan(idxLow);
+    expect(idxHigh).toBeGreaterThan(idxMed);
+
+    // Escaping edge cases: HTML tags (<script>, <View>), pre-escaped \|, bare \r, backticks in sourceLoc,
+    // and confirmInferredCount === 0 under PASS still allows direct sign-off
+    const edgeInferredMd = formatHumanHandoffBriefMarkdown({
+      projectName: 'SafeLedger',
+      targetPlatform: 'web',
+      deliverablePath: 'dist',
+      openInstructions: 'Open dist/index.html',
+      gateVerdict: 'PASS',
+      completedSummary: ['1/1 passed'],
+      gateStats: {
+        scenesTotal: 1,
+        l1L2Passed: 1,
+        l3Matched: 0,
+        l3Total: 0,
+        avgGeometryScore: 100,
+        elapsedMs: 1200,
+      },
+      humanDecisions: [],
+      inferredDecisions: [
+        {
+          id: 'inf-escape',
+          category: 'accessibility',
+          decision: 'Escape <script>alert(1)</script> and <View> \\| literal',
+          basis: 'Line1\rLine2 with <img src=x>',
+          source: 'platform-convention',
+          confidence: 'high',
+          needsConfirmation: false,
+          sourceLoc: 'src/a`b.tsx:10:2',
+        },
+      ],
+    });
+    expect(edgeInferredMd).toContain('可直接验收或提交');
+    expect(edgeInferredMd).toContain('AI 推断项: 1');
+    expect(edgeInferredMd).not.toContain('待确认');
+    expect(edgeInferredMd).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(edgeInferredMd).toContain('&lt;View&gt; \\\\\\| literal');
+    expect(edgeInferredMd).toContain('Line1 Line2 with &lt;img src=x&gt;');
+    expect(edgeInferredMd).toContain('``src/a`b.tsx:10:2``');
+
+    // Empty inferredDecisions array omits Section 4 cleanly
+    const emptyInferredMd = formatHumanHandoffBriefMarkdown({
+      projectName: 'EmptyInferred',
+      targetPlatform: 'web',
+      deliverablePath: 'dist',
+      openInstructions: 'Open dist/index.html',
+      gateVerdict: 'PASS_WITH_DECISIONS',
+      completedSummary: ['1/1 passed'],
+      gateStats: {
+        scenesTotal: 1,
+        l1L2Passed: 1,
+        l3Matched: 0,
+        l3Total: 0,
+        avgGeometryScore: 100,
+        elapsedMs: 1000,
+      },
+      humanDecisions: [],
+      inferredDecisions: [],
+    });
+    expect(emptyInferredMd).not.toContain('推断清单');
+    expect(emptyInferredMd).not.toContain('可直接验收或提交');
+    expect(emptyInferredMd).toContain('存在待拍板项');
   });
 
   it('renders clear Taro-only-blocked headline and BEFORE -> AFTER baselineComparison delta badges on multi-page signoff board', async () => {
@@ -708,5 +839,55 @@ describe('@sturdyui/probes-host M6 verification', () => {
       snap.platformDiagnostics.some((d) => d.includes('requires macOS (darwin)'))
     ).toBe(true);
     expect(execCalled).toBe(false);
+  });
+
+  it('resolves Chromium fallback for H5 probe via STURDYUI_CHROMIUM_PATH, Linux chrome-linux64 cache, or system Chrome', () => {
+    const envBin = '/opt/intranet/chrome';
+    expect(
+      resolveProbeChromiumExecutable({
+        env: { STURDYUI_CHROMIUM_PATH: envBin },
+        platform: 'linux',
+        playwrightDefaultPath: null,
+        exists: (p) => p === envBin,
+        isExecutable: (p) => p === envBin,
+      })
+    ).toEqual({ executablePath: envBin, source: 'env' });
+
+    const badEnv = resolveProbeChromiumExecutable({
+      env: { STURDYUI_CHROMIUM_PATH: '/missing/chrome' },
+      platform: 'linux',
+      playwrightDefaultPath: null,
+      exists: () => false,
+      isExecutable: () => false,
+    });
+    expect(badEnv.source).toBe('missing');
+    expect(badEnv.envOverrideError).toContain('STURDYUI_CHROMIUM_PATH');
+
+    const cacheRoot = '/opt/pw';
+    const linux64Bin = '/opt/pw/chromium-1208/chrome-linux64/chrome';
+    expect(
+      resolveProbeChromiumExecutable({
+        env: { PLAYWRIGHT_BROWSERS_PATH: cacheRoot },
+        platform: 'linux',
+        homeDir: '/home/dev',
+        playwrightDefaultPath: null,
+        exists: (p) => p === cacheRoot || p === linux64Bin,
+        isExecutable: (p) => p === linux64Bin,
+        readDir: (p) => (p === cacheRoot ? ['chromium-1208'] : []),
+      })
+    ).toEqual({ executablePath: linux64Bin, source: 'playwright-cache' });
+
+    const sysEdge = '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge';
+    expect(
+      resolveProbeChromiumExecutable({
+        env: {},
+        platform: 'darwin',
+        homeDir: '/Users/dev',
+        playwrightDefaultPath: null,
+        exists: (p) => p === sysEdge,
+        isExecutable: (p) => p === sysEdge,
+        readDir: () => [],
+      })
+    ).toEqual({ executablePath: sysEdge, source: 'system-browser' });
   });
 });

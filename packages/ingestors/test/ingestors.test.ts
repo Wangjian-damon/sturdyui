@@ -14,6 +14,7 @@ import {
   extractTransparentIconPng,
   ingestDesignSource,
   ingestScreenshot,
+  resolveLanhuChromiumExecutable,
   snapBoxToPhysicalEdges,
 } from '../src/index';
 
@@ -482,5 +483,55 @@ describe('@sturdyui/ingestors M3 verification', () => {
     await expect(auditAssetTransparency(dir, { maxFiles: 2 })).rejects.toThrow(
       /maxFiles limit/
     );
+  });
+
+  it('resolves Lanhu live Chromium via STURDYUI_CHROMIUM_PATH, Linux chrome-linux64 cache, or system Chrome', () => {
+    const envBin = '/opt/intranet/chrome';
+    expect(
+      resolveLanhuChromiumExecutable({
+        env: { STURDYUI_CHROMIUM_PATH: envBin },
+        platform: 'linux',
+        playwrightDefaultPath: null,
+        exists: (p) => p === envBin,
+        isExecutable: (p) => p === envBin,
+      })
+    ).toEqual({ executablePath: envBin, source: 'env' });
+
+    const badEnv = resolveLanhuChromiumExecutable({
+      env: { STURDYUI_CHROMIUM_PATH: '/missing/chrome' },
+      platform: 'linux',
+      playwrightDefaultPath: null,
+      exists: () => false,
+      isExecutable: () => false,
+    });
+    expect(badEnv.source).toBe('missing');
+    expect(badEnv.envOverrideError).toContain('STURDYUI_CHROMIUM_PATH');
+
+    const cacheRoot = '/opt/pw';
+    const linux64Bin = '/opt/pw/chromium-1208/chrome-linux64/chrome';
+    expect(
+      resolveLanhuChromiumExecutable({
+        env: { PLAYWRIGHT_BROWSERS_PATH: cacheRoot },
+        platform: 'linux',
+        homeDir: '/home/dev',
+        playwrightDefaultPath: null,
+        exists: (p) => p === cacheRoot || p === linux64Bin,
+        isExecutable: (p) => p === linux64Bin,
+        readDir: (p) => (p === cacheRoot ? ['chromium-1208'] : []),
+      })
+    ).toEqual({ executablePath: linux64Bin, source: 'playwright-cache' });
+
+    const sysChrome = '/usr/bin/google-chrome';
+    expect(
+      resolveLanhuChromiumExecutable({
+        env: {},
+        platform: 'linux',
+        homeDir: '/home/dev',
+        playwrightDefaultPath: null,
+        exists: (p) => p === sysChrome,
+        isExecutable: (p) => p === sysChrome,
+        readDir: () => [],
+      })
+    ).toEqual({ executablePath: sysChrome, source: 'system-browser' });
   });
 });
