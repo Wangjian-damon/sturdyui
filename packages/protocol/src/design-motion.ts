@@ -139,9 +139,40 @@ export const MotionCraftAuditSummarySchema = z.object({
 });
 export type MotionCraftAuditSummary = z.infer<typeof MotionCraftAuditSummarySchema>;
 
+export const WebpageLayoutArchetypeSchema = z.enum([
+  'sidebar-dashboard',
+  'landing-sections',
+  'mobile-tab-app',
+  'split-workspace',
+  'card-feed',
+]);
+export type WebpageLayoutArchetype = z.infer<typeof WebpageLayoutArchetypeSchema>;
+
+export const WebpageLayoutDnaSchema = z.object({
+  viewportPt: z.object({
+    width: z.number().positive(),
+    height: z.number().positive(),
+  }),
+  layoutArchetype: WebpageLayoutArchetypeSchema,
+  hasSidebar: z.boolean(),
+  hasTopNav: z.boolean(),
+  hasBottomTabBar: z.boolean(),
+  maxGridColumns: z.number().int().min(1).max(12),
+  headingFontFamily: z.string().min(1).optional(),
+  bodyFontFamily: z.string().min(1).optional(),
+  headingSizePx: z.number().positive().optional(),
+  bodySizePx: z.number().positive().optional(),
+  medianCardRadiusPx: z.number().nonnegative().optional(),
+  medianButtonRadiusPx: z.number().nonnegative().optional(),
+  surfaceStyle: z.enum(['crisp-borders', 'soft-shadows', 'flat-minimal']),
+  sectionSummary: z.array(z.string().min(1)),
+});
+export type WebpageLayoutDna = z.infer<typeof WebpageLayoutDnaSchema>;
+
 /**
- * Deterministic visual DNA extracted from a reference moodboard/inspiration image (Mode 3)
- * by `@sturdyui/ingestors` using `sharp`, consumed by `@sturdyui/project-profiler` to synthesize
+ * Deterministic visual DNA extracted from a reference moodboard/inspiration image
+ * or live webpage URL (Mode 3) by `@sturdyui/ingestors` using `sharp` + optional
+ * Chromium structural sampling, consumed by `@sturdyui/project-profiler` to synthesize
  * original `DESIGN.md` + `MOTION.md` contracts without Figma source files.
  */
 export const MoodboardVisualSeedSchema = z.object({
@@ -164,5 +195,6 @@ export const MoodboardVisualSeedSchema = z.object({
     'editorial-warm',
   ]),
   recommendedMotionPreset: z.enum(['standard', 'wechat', 'linear', 'apple']),
+  webpageLayoutDna: WebpageLayoutDnaSchema.optional(),
 });
 export type MoodboardVisualSeed = z.infer<typeof MoodboardVisualSeedSchema>;

@@ -1304,11 +1304,38 @@ export function synthesizeDesignContract(
   const explicitButtonRadiusTok = tokenMap?.tokens.find(
     (t) => t.category === 'radius' && /(?:btn|button|pill)/i.test(t.tokenName)
   );
+  const webDna = moodboardSeed?.webpageLayoutDna;
+  const allowWebDnaOverrides =
+    Boolean(webDna) && intentDocs.length === 0 && !hasExistingRepoColors;
+  const webDnaCardRadius =
+    allowWebDnaOverrides && webDna?.medianCardRadiusPx !== undefined
+      ? Math.max(4, Math.min(32, Math.round(webDna.medianCardRadiusPx)))
+      : undefined;
+  const webDnaButtonRadius =
+    allowWebDnaOverrides && webDna?.medianButtonRadiusPx !== undefined
+      ? webDna.medianButtonRadiusPx >= 100
+        ? 999
+        : Math.max(4, Math.min(32, Math.round(webDna.medianButtonRadiusPx)))
+      : undefined;
+
+  if (webDnaCardRadius !== undefined && !cornerRadiusScalePt.includes(webDnaCardRadius)) {
+    cornerRadiusScalePt.push(webDnaCardRadius);
+    cornerRadiusScalePt.sort((a, b) => a - b);
+  }
+  if (
+    webDnaButtonRadius !== undefined &&
+    !cornerRadiusScalePt.includes(webDnaButtonRadius)
+  ) {
+    cornerRadiusScalePt.push(webDnaButtonRadius);
+    cornerRadiusScalePt.sort((a, b) => a - b);
+  }
+
   const nonPillRadii = cornerRadiusScalePt.filter((r) => r > 0 && r <= 32);
 
   const primaryRadius =
     realisticButton?.style.cornerRadiusPt?.[0] ??
     (explicitButtonRadiusTok ? Math.round(toLogicalTokenPt(explicitButtonRadiusTok) ?? 8) : undefined) ??
+    webDnaButtonRadius ??
     archetypeSeed?.buttonRadiusPt ??
     nonPillRadii.find((r) => r >= 6 && r <= 16) ??
     cornerRadiusScalePt[0] ??
@@ -1320,6 +1347,7 @@ export function synthesizeDesignContract(
   const cardRadius =
     sectionCard?.style.cornerRadiusPt?.[0] ??
     (explicitCardRadiusTok ? Math.round(toLogicalTokenPt(explicitCardRadiusTok) ?? 12) : undefined) ??
+    webDnaCardRadius ??
     archetypeSeed?.cardRadiusPt ??
     nonPillRadii[nonPillRadii.length - 1] ??
     12;
@@ -1430,12 +1458,31 @@ export function synthesizeDesignContract(
     layoutRules.push(...archetypeSeed.extraLayoutRules);
   }
   if (moodboardSeed) {
+    let sourceLabel = basename(moodboardSeed.sourceImagePath);
+    if (/^https?:\/\//i.test(moodboardSeed.sourceImagePath)) {
+      try {
+        const parsedUrl = new URL(moodboardSeed.sourceImagePath);
+        sourceLabel = `${parsedUrl.host}${parsedUrl.pathname === '/' ? '' : parsedUrl.pathname}`;
+      } catch {
+        sourceLabel = moodboardSeed.sourceImagePath;
+      }
+    }
     const secondaryNote = moodboardSeed.suggestedSecondaryAccentHex
       ? `, secondary=${moodboardSeed.suggestedSecondaryAccentHex}`
       : '';
     layoutRules.push(
-      `Moodboard Visual DNA (${basename(moodboardSeed.sourceImagePath)}): polarity=${moodboardSeed.surfacePolarity}, canvas=${moodboardSeed.suggestedCanvasHex}, primary=${customAccentHex ?? moodboardSeed.suggestedAccentHex}${secondaryNote}, colorfulness=${moodboardSeed.colorfulnessScore}. Use extracted swatches as original design grammar without copying third-party brands or artwork.`
+      `Moodboard Visual DNA (${sourceLabel}): polarity=${moodboardSeed.surfacePolarity}, canvas=${moodboardSeed.suggestedCanvasHex}, primary=${customAccentHex ?? moodboardSeed.suggestedAccentHex}${secondaryNote}, colorfulness=${moodboardSeed.colorfulnessScore}. Use extracted swatches as original design grammar without copying third-party brands or artwork.`
     );
+    if (webDna) {
+      layoutRules.push(
+        `Webpage Structural DNA (${webDna.layoutArchetype} · ${webDna.viewportPt.width}x${webDna.viewportPt.height}): ${webDna.sectionSummary.join('; ')}. Mirror this layout skeleton and surface craft (${webDna.surfaceStyle}) while keeping all branding, copy, and assets 100% original.`
+      );
+      if (webDna.hasBottomTabBar) {
+        layoutRules.push(
+          'Reserve bottom scroll clearance (`padding-bottom` >= tab-bar height + `env(safe-area-inset-bottom)`) so the fixed bottom bar never covers page content.'
+        );
+      }
+    }
   }
   if (options.brief?.trim()) {
     layoutRules.push(
@@ -1463,6 +1510,47 @@ export function synthesizeDesignContract(
         ? 'contract-is-source-of-truth'
         : 'design-file-overrides-contract';
 
+  const isGenericBrowserDefaultFont = (fontFamily: string | undefined): boolean => {
+    if (!fontFamily) return true;
+    const genericNames = new Set([
+      'times',
+      'times new roman',
+      'dejavu serif',
+      'liberation serif',
+      'serif',
+      'sans-serif',
+      'monospace',
+      'cursive',
+      'fantasy',
+      'system-ui',
+    ]);
+    const parts = fontFamily
+      .split(',')
+      .map((p) => p.trim().replace(/^["']|["']$/g, '').toLowerCase())
+      .filter(Boolean);
+    return parts.length === 0 || parts.every((p) => genericNames.has(p));
+  };
+
+  const meaningfulHeadingFont = isGenericBrowserDefaultFont(
+    webDna?.headingFontFamily
+  )
+    ? undefined
+    : webDna?.headingFontFamily;
+  const meaningfulBodyFont = isGenericBrowserDefaultFont(webDna?.bodyFontFamily)
+    ? undefined
+    : webDna?.bodyFontFamily;
+
+  const webDnaFonts =
+    allowWebDnaOverrides && (meaningfulHeadingFont || meaningfulBodyFont)
+      ? {
+          display:
+            meaningfulHeadingFont ?? meaningfulBodyFont ?? defaultFontDisplay,
+          body:
+            meaningfulBodyFont ?? meaningfulHeadingFont ?? defaultFontDisplay,
+          mono: 'SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+        }
+      : undefined;
+
   return DesignSystemContractSchema.parse({
     version: '1.0',
     projectName: options.projectName,
@@ -1475,6 +1563,7 @@ export function synthesizeDesignContract(
     spacingScalePt,
     cornerRadiusScalePt,
     fontFamilies: options.fontFamilies ??
+      webDnaFonts ??
       archetypeSeed?.fontFamilies ?? {
         display: defaultFontDisplay,
         body: defaultFontDisplay,

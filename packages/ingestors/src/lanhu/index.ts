@@ -595,7 +595,7 @@ export function resolveLanhuChromiumExecutable(
   return { source: 'missing' };
 }
 
-async function launchLanhuChromium(): Promise<Browser> {
+export async function launchIngestorChromium(): Promise<Browser> {
   const cr = resolveLanhuChromiumExecutable();
   if (cr.envOverrideError) {
     throw new Error(cr.envOverrideError);
@@ -616,6 +616,8 @@ async function launchLanhuChromium(): Promise<Browser> {
     'Playwright Chromium binary is missing and no system Chrome/Edge/Chromium was found. Run `npx playwright install chromium` or set `STURDYUI_CHROMIUM_PATH=/path/to/chrome`.'
   );
 }
+
+const launchLanhuChromium = launchIngestorChromium;
 
 export async function ingestLanhu(
   options: IngestLanhuOptions

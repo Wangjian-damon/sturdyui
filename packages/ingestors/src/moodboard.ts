@@ -1,10 +1,328 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import sharp from 'sharp';
 import {
   MoodboardVisualSeedSchema,
+  WebpageLayoutDnaSchema,
   type MoodboardVisualSeed,
+  type WebpageLayoutDna,
 } from '@sturdyui/protocol';
+import { launchIngestorChromium } from './lanhu/index';
+
+export interface MoodboardExtractOptions {
+  /** Viewport preset used when capturing a live webpage URL ('web' = 1440x900, 'mobile' = 375x812) */
+  device?: 'web' | 'mobile';
+  /** Explicit viewport override when capturing a live webpage URL */
+  viewport?: { width: number; height: number };
+  /** Navigation timeout in milliseconds for live webpage capture (default: 20000) */
+  timeoutMs?: number;
+  /** Optional path where the captured webpage screenshot PNG is saved */
+  capturePath?: string;
+}
+
+export function isWebpageMoodboardUrl(input: string): boolean {
+  const trimmed = input.trim();
+  return (
+    /^https?:\/\//i.test(trimmed) ||
+    /^file:\/\/.+\.html?(?:[?#].*)?$/i.test(trimmed)
+  );
+}
+
+async function captureWebpageReference(
+  url: string,
+  options?: MoodboardExtractOptions
+): Promise<{ pngBuffer: Buffer; webpageLayoutDna: WebpageLayoutDna }> {
+  const viewport =
+    options?.viewport ??
+    (options?.device === 'mobile'
+      ? { width: 375, height: 812 }
+      : { width: 1440, height: 900 });
+  const timeoutMs = options?.timeoutMs ?? 20_000;
+  const browser = await launchIngestorChromium();
+  try {
+    const context = await browser.newContext({
+      viewport,
+      deviceScaleFactor: 1,
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(url, { waitUntil: 'load', timeout: timeoutMs });
+      // Best-effort settle for async web fonts / imagery without stalling 20s on streaming analytics
+      await page
+        .waitForLoadState('networkidle', {
+          timeout: Math.min(3_000, timeoutMs),
+        })
+        .catch(() => undefined);
+
+      const rawDna = await page.evaluate((vp) => {
+        if (!document.body) {
+          return {
+            viewportPt: { width: vp.width, height: vp.height },
+            layoutArchetype: vp.width <= 540 ? 'mobile-tab-app' : 'card-feed',
+            hasSidebar: false,
+            hasTopNav: false,
+            hasBottomTabBar: false,
+            maxGridColumns: 1,
+            surfaceStyle: 'flat-minimal',
+            sectionSummary: [
+              `Single-column flat-minimal flow (${vp.width}x${vp.height})`,
+            ],
+          };
+        }
+
+        const isVisible = (el: Element): boolean => {
+          const cs = window.getComputedStyle(el);
+          if (
+            cs.display === 'none' ||
+            cs.visibility === 'hidden' ||
+            parseFloat(cs.opacity) === 0
+          ) {
+            return false;
+          }
+          const r = el.getBoundingClientRect();
+          return (
+            r.width > 0 &&
+            r.height > 0 &&
+            r.right > 0 &&
+            r.left < vp.width &&
+            r.bottom > 0 &&
+            r.top < vp.height
+          );
+        };
+
+        const median = (nums: number[]): number | undefined => {
+          if (nums.length === 0) return undefined;
+          const sorted = [...nums].sort((a, b) => a - b);
+          const mid = Math.floor(sorted.length / 2);
+          return sorted.length % 2 === 0
+            ? Math.round(((sorted[mid - 1]! + sorted[mid]!) / 2) * 10) / 10
+            : Math.round(sorted[mid]! * 10) / 10;
+        };
+
+        const allEls = Array.from(document.body.querySelectorAll('*')).filter(
+          (el) => el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && isVisible(el)
+        );
+
+        let hasSidebar = false;
+        let sidebarWidthPx = 0;
+        let hasTopNav = false;
+        let hasBottomTabBar = false;
+        let maxGridColumns = 1;
+
+        for (const el of allEls) {
+          const r = el.getBoundingClientRect();
+          const cs = window.getComputedStyle(el);
+
+          if (
+            !hasSidebar &&
+            vp.width >= 768 &&
+            r.left >= -8 &&
+            r.width >= 56 &&
+            r.width <= vp.width * 0.34 &&
+            ((el.matches('aside, nav, [class*="sidebar" i], [class*="rail" i]') &&
+              r.height >= vp.height * 0.48) ||
+              (r.left <= 24 && r.top >= -8 && r.top <= 96 && r.height >= vp.height * 0.65))
+          ) {
+            hasSidebar = true;
+            sidebarWidthPx = Math.round(r.width);
+          }
+
+          if (
+            !hasTopNav &&
+            el.matches('header, nav, [role="banner"], [class*="navbar" i], [class*="topbar" i]') &&
+            r.top >= -8 &&
+            r.top <= 48 &&
+            r.height >= 32 &&
+            r.height <= 128 &&
+            r.width >= vp.width * 0.5
+          ) {
+            hasTopNav = true;
+          }
+
+          if (
+            !hasBottomTabBar &&
+            cs.position === 'fixed' &&
+            r.top >= vp.height * 0.65 &&
+            r.bottom <= vp.height + 16 &&
+            r.height >= 40 &&
+            r.height <= 120 &&
+            r.width >= vp.width * 0.5
+          ) {
+            hasBottomTabBar = true;
+          }
+
+          if (cs.display === 'grid' || cs.display === 'inline-grid') {
+            const cols = cs.gridTemplateColumns
+              .split(/\s+/)
+              .filter((tok) => tok && tok !== 'none').length;
+            if (cols >= 2 && cols <= 12) {
+              maxGridColumns = Math.max(maxGridColumns, cols);
+            }
+          } else if (
+            (cs.display === 'flex' || cs.display === 'inline-flex') &&
+            cs.flexDirection.startsWith('row')
+          ) {
+            const flowKids = Array.from(el.children).filter((ch) => {
+              if (!isVisible(ch)) return false;
+              const kr = ch.getBoundingClientRect();
+              return kr.width >= 100 && kr.height >= 60;
+            });
+            if (flowKids.length >= 2 && flowKids.length <= 6) {
+              const firstTop = flowKids[0]!.getBoundingClientRect().top;
+              const sameRow = flowKids.filter(
+                (ch) => Math.abs(ch.getBoundingClientRect().top - firstTop) <= 24
+              ).length;
+              if (sameRow >= 2) {
+                maxGridColumns = Math.max(maxGridColumns, sameRow);
+              }
+            }
+          }
+        }
+
+        // Typography sampling
+        const bodyCs = window.getComputedStyle(document.body);
+        const bodyFontFamily = bodyCs.fontFamily?.trim() || undefined;
+        let bodySizePx = parseFloat(bodyCs.fontSize) || undefined;
+        const firstP = allEls.find((el) => el.matches('p') && (el.textContent ?? '').trim().length >= 16);
+        if (firstP) {
+          const pSize = parseFloat(window.getComputedStyle(firstP).fontSize);
+          if (Number.isFinite(pSize) && pSize >= 10 && pSize <= 32) {
+            bodySizePx = Math.round(pSize * 10) / 10;
+          }
+        }
+
+        let headingFontFamily: string | undefined;
+        let headingSizePx: number | undefined;
+        const headings = allEls.filter(
+          (el) => el.matches('h1, h2') && (el.textContent ?? '').trim().length > 0
+        );
+        for (const h of headings) {
+          const hcs = window.getComputedStyle(h);
+          const sz = parseFloat(hcs.fontSize);
+          if (Number.isFinite(sz) && sz > (headingSizePx ?? 0)) {
+            headingSizePx = Math.round(sz * 10) / 10;
+            headingFontFamily = hcs.fontFamily?.trim() || headingFontFamily;
+          }
+        }
+
+        // Radius & surface style sampling
+        const cardRadii: number[] = [];
+        const buttonRadii: number[] = [];
+        let borderCount = 0;
+        let shadowCount = 0;
+
+        for (const el of allEls) {
+          const cs = window.getComputedStyle(el);
+          const rad = parseFloat(cs.borderTopLeftRadius);
+          if (el.matches('button, a[class*="btn" i], a[class*="cta" i], [role="button"]')) {
+            if (Number.isFinite(rad) && rad >= 0) {
+              buttonRadii.push(Math.min(rad, 999));
+            }
+            continue;
+          }
+          const r = el.getBoundingClientRect();
+          const isCardLike =
+            el.matches('article, section, [class*="card" i], [class*="panel" i], [class*="tile" i]') &&
+            r.width >= 120 &&
+            r.height >= 64 &&
+            r.width <= vp.width * 0.96;
+          if (isCardLike) {
+            if (Number.isFinite(rad) && rad >= 0 && rad <= 64) {
+              cardRadii.push(rad);
+            }
+            const bw = parseFloat(cs.borderTopWidth) || 0;
+            if (bw >= 0.5 && cs.borderTopStyle !== 'none' && cs.borderTopColor !== 'rgba(0, 0, 0, 0)') {
+              borderCount += 1;
+            }
+            if (cs.boxShadow && cs.boxShadow !== 'none') {
+              shadowCount += 1;
+            }
+          }
+        }
+
+        const medianCardRadiusPx = median(cardRadii);
+        const medianButtonRadiusPx = median(buttonRadii);
+        const surfaceStyle: 'crisp-borders' | 'soft-shadows' | 'flat-minimal' =
+          shadowCount > borderCount && shadowCount > 0
+            ? 'soft-shadows'
+            : borderCount > 0
+              ? 'crisp-borders'
+              : 'flat-minimal';
+
+        let layoutArchetype:
+          | 'sidebar-dashboard'
+          | 'landing-sections'
+          | 'mobile-tab-app'
+          | 'split-workspace'
+          | 'card-feed';
+        if (vp.width <= 540 || hasBottomTabBar) {
+          layoutArchetype = 'mobile-tab-app';
+        } else if (hasSidebar) {
+          layoutArchetype = 'sidebar-dashboard';
+        } else if (maxGridColumns === 2 && !hasTopNav) {
+          layoutArchetype = 'split-workspace';
+        } else if ((headingSizePx ?? 0) >= 34 && vp.width >= 960) {
+          layoutArchetype = 'landing-sections';
+        } else {
+          layoutArchetype = 'card-feed';
+        }
+
+        const sectionSummary: string[] = [];
+        if (hasSidebar) {
+          sectionSummary.push(`Sidebar navigation (~${sidebarWidthPx}px wide)`);
+        }
+        if (hasTopNav) {
+          sectionSummary.push('Top header / navigation bar');
+        }
+        if (hasBottomTabBar) {
+          sectionSummary.push('Fixed bottom tab / action bar');
+        }
+        if (maxGridColumns >= 2) {
+          sectionSummary.push(`Up to ${maxGridColumns}-column responsive grid`);
+        }
+        if (headingSizePx && bodySizePx) {
+          sectionSummary.push(`Typography scale: H1 ~${headingSizePx}px / body ~${bodySizePx}px`);
+        }
+        if (medianCardRadiusPx !== undefined) {
+          sectionSummary.push(`Surface craft: ${surfaceStyle}, median card radius ~${medianCardRadiusPx}px`);
+        }
+        if (sectionSummary.length === 0) {
+          sectionSummary.push(`Single-column ${surfaceStyle} flow (${vp.width}x${vp.height})`);
+        }
+
+        return {
+          viewportPt: { width: vp.width, height: vp.height },
+          layoutArchetype,
+          hasSidebar,
+          hasTopNav,
+          hasBottomTabBar,
+          maxGridColumns,
+          ...(headingFontFamily ? { headingFontFamily } : {}),
+          ...(bodyFontFamily ? { bodyFontFamily } : {}),
+          ...(headingSizePx ? { headingSizePx } : {}),
+          ...(bodySizePx ? { bodySizePx } : {}),
+          ...(medianCardRadiusPx !== undefined ? { medianCardRadiusPx } : {}),
+          ...(medianButtonRadiusPx !== undefined ? { medianButtonRadiusPx } : {}),
+          surfaceStyle,
+          sectionSummary,
+        };
+      }, viewport);
+
+      const webpageLayoutDna = WebpageLayoutDnaSchema.parse(rawDna);
+      const pngBuffer = await page.screenshot({ type: 'png', fullPage: false });
+      if (options?.capturePath) {
+        const absCapture = resolve(options.capturePath);
+        mkdirSync(dirname(absCapture), { recursive: true });
+        writeFileSync(absCapture, pngBuffer);
+      }
+      return { pngBuffer, webpageLayoutDna };
+    } finally {
+      await context.close().catch(() => undefined);
+    }
+  } finally {
+    await browser.close().catch(() => undefined);
+  }
+}
 
 interface ColorCluster {
   r: number;
@@ -57,19 +375,35 @@ function rgbDistance(
 
 /**
  * Mode 3 Core Extractor: Deterministically inspects a reference moodboard/inspiration
- * screenshot (`PNG`/`JPG`/`WEBP`) via `sharp` to extract surface polarity, canvas/card/ink
- * balance, primary & secondary accent swatches, colorfulness score, and recommended
- * archetype/motion presets — completely offline without external LLM API keys.
+ * screenshot (`PNG`/`JPG`/`WEBP`) OR a live webpage URL (`https://...` / `http://...`,
+ * captured above-the-fold in headless Chromium) via `sharp` to extract surface polarity,
+ * canvas/card/ink balance, primary & secondary accent swatches, colorfulness score, and
+ * recommended archetype/motion presets — zero external LLM API keys required.
  */
 export async function extractMoodboardVisualSeed(
-  imagePath: string
+  imagePathOrUrl: string,
+  options?: MoodboardExtractOptions
 ): Promise<MoodboardVisualSeed> {
-  const absPath = resolve(imagePath);
-  if (!existsSync(absPath)) {
-    throw new Error(`Moodboard image not found: ${absPath}`);
+  const trimmed = imagePathOrUrl.trim();
+  let sharpInput: string | Buffer;
+  let sourceLabel: string;
+  let webpageLayoutDna: WebpageLayoutDna | undefined;
+
+  if (isWebpageMoodboardUrl(trimmed)) {
+    const captured = await captureWebpageReference(trimmed, options);
+    sharpInput = captured.pngBuffer;
+    webpageLayoutDna = captured.webpageLayoutDna;
+    sourceLabel = options?.capturePath ? resolve(options.capturePath) : trimmed;
+  } else {
+    const absPath = resolve(trimmed);
+    if (!existsSync(absPath)) {
+      throw new Error(`Moodboard image not found: ${absPath}`);
+    }
+    sharpInput = absPath;
+    sourceLabel = absPath;
   }
 
-  const { data, info } = await sharp(absPath)
+  const { data, info } = await sharp(sharpInput)
     .resize(96, 96, { fit: 'inside', withoutEnlargement: false })
     .removeAlpha()
     .raw()
@@ -230,7 +564,7 @@ export async function extractMoodboardVisualSeed(
         : 'apple';
 
   return MoodboardVisualSeedSchema.parse({
-    sourceImagePath: absPath,
+    sourceImagePath: sourceLabel,
     surfacePolarity,
     suggestedCanvasHex,
     suggestedCardHex,
@@ -241,5 +575,6 @@ export async function extractMoodboardVisualSeed(
     colorfulnessScore,
     recommendedArchetype,
     recommendedMotionPreset,
+    ...(webpageLayoutDna ? { webpageLayoutDna } : {}),
   });
 }

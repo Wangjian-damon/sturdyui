@@ -627,5 +627,97 @@ describe('@sturdyui/project-profiler DESIGN.md & MOTION.md contracts', () => {
         r.includes('Moodboard Visual DNA (orbit-inspiration.png)')
       )
     ).toBe(true);
+
+    // Webpage Structural DNA: formats URL cleanly, adopts custom typography + card/button radii,
+    // and ignores bare browser default fonts ("Times") so archetype typography is preserved.
+    const webUrlContract = synthesizeDesignContract({
+      projectName: 'StudioConsole',
+      targetPlatforms: ['h5-react'],
+      moodboardSeed: {
+        sourceImagePath: 'https://example.com/pricing',
+        surfacePolarity: 'dark',
+        suggestedCanvasHex: '#0F1115',
+        suggestedCardHex: '#181B22',
+        suggestedAccentHex: '#3B82F6',
+        suggestedInkHex: '#F3F4F6',
+        extractedPaletteHexes: ['#0F1115', '#181B22', '#3B82F6'],
+        colorfulnessScore: 0.31,
+        recommendedArchetype: 'linear-craft',
+        recommendedMotionPreset: 'linear',
+        webpageLayoutDna: {
+          viewportPt: { width: 1440, height: 900 },
+          layoutArchetype: 'sidebar-dashboard',
+          hasSidebar: true,
+          hasTopNav: true,
+          hasBottomTabBar: false,
+          maxGridColumns: 3,
+          headingFontFamily: '"Plus Jakarta Sans", sans-serif',
+          bodyFontFamily: '"Inter", sans-serif',
+          headingSizePx: 28,
+          bodySizePx: 14,
+          medianCardRadiusPx: 14,
+          medianButtonRadiusPx: 10,
+          surfaceStyle: 'crisp-borders',
+          sectionSummary: [
+            'Sidebar navigation (~220px wide)',
+            'Top header / navigation bar',
+            'Up to 3-column responsive grid',
+          ],
+        },
+      },
+    });
+    expect(
+      webUrlContract.layoutRules.some((r) =>
+        r.includes('Moodboard Visual DNA (example.com/pricing)')
+      )
+    ).toBe(true);
+    expect(
+      webUrlContract.layoutRules.some((r) =>
+        r.includes('Webpage Structural DNA (sidebar-dashboard · 1440x900)')
+      )
+    ).toBe(true);
+    expect(webUrlContract.fontFamilies.display).toBe('"Plus Jakarta Sans", sans-serif');
+    expect(webUrlContract.fontFamilies.body).toBe('"Inter", sans-serif');
+    expect(webUrlContract.cornerRadiusScalePt).toContain(14);
+    expect(webUrlContract.cornerRadiusScalePt).toContain(10);
+    expect(webUrlContract.controls.find((c) => c.variant === 'card')?.radiusPt).toBe(14);
+    expect(webUrlContract.controls.find((c) => c.variant === 'primary')?.radiusPt).toBe(10);
+
+    // Bare HTML page with browser-default "Times" font must NOT override archetype typography
+    const bareTimesContract = synthesizeDesignContract({
+      projectName: 'BareHtmlRef',
+      targetPlatforms: ['h5-vue'],
+      moodboardSeed: {
+        sourceImagePath: 'https://example.org/',
+        surfacePolarity: 'light',
+        suggestedCanvasHex: '#FFFFFF',
+        suggestedCardHex: '#F7F8FA',
+        suggestedAccentHex: '#1677FF',
+        suggestedInkHex: '#111827',
+        extractedPaletteHexes: ['#FFFFFF', '#1677FF'],
+        colorfulnessScore: 0.25,
+        recommendedArchetype: 'apple-tactile',
+        recommendedMotionPreset: 'apple',
+        webpageLayoutDna: {
+          viewportPt: { width: 375, height: 812 },
+          layoutArchetype: 'mobile-tab-app',
+          hasSidebar: false,
+          hasTopNav: false,
+          hasBottomTabBar: true,
+          maxGridColumns: 1,
+          headingFontFamily: 'Times',
+          bodyFontFamily: '"Times New Roman", serif',
+          surfaceStyle: 'flat-minimal',
+          sectionSummary: ['Fixed bottom tab / action bar'],
+        },
+      },
+    });
+    expect(bareTimesContract.fontFamilies.display).not.toContain('Times');
+    expect(bareTimesContract.fontFamilies.body).not.toContain('Times');
+    expect(
+      bareTimesContract.layoutRules.some((r) =>
+        r.includes('safe-area-inset-bottom')
+      )
+    ).toBe(true);
   });
 });
