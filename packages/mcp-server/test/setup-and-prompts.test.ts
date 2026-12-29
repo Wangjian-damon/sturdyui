@@ -281,7 +281,7 @@ describe('sturdyui setup & built-in MCP starter prompts (non-frontend onboarding
     const server = createSturdyUiMcpServer();
     const client = new Client({
       name: 'sturdyui-prompts-test',
-      version: '0.1.1',
+      version: '0.2.0',
     });
     const [clientTransport, serverTransport] =
       InMemoryTransport.createLinkedPair();

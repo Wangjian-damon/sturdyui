@@ -16,7 +16,7 @@ export * from './skill';
 export function getSturdyUiCapabilitiesSummary() {
   return {
     name: 'sturdyui',
-    version: '0.1.1',
+    version: '0.2.0',
     schemas: Object.keys(exportProtocolJsonSchemas()),
     mcpTools: [
       'sturdyui_audit_taro_static',

@@ -33,20 +33,23 @@ Sturdy UI is a project-agnostic UI design/motion contract compiler and dual-loop
   - Added `STURDYUI_CHROMIUM_PATH` override, modern Linux Playwright cache resolution (`chrome-linux64`/`chrome-linux-arm64`), and automatic system Chrome/Edge/Chromium fallback across `@sturdyui/verifiers-fast`, `@sturdyui/probes-host`, `@sturdyui/ingestors`, and `sturdyui doctor`.
   - Bundled `skills/sturdyui/SKILL.md` directly inside the `sturdyui` npm package with `sturdyui init-skill` for zero-clone/intranet agent setup.
   - Added Handoff Brief Inference Ledger (`inferredDecisions` + `targetPlatform: 'web'`) in `@sturdyui/protocol`, `@sturdyui/probes-host`, and `sturdyui_format_handoff_brief`.
+  - Published via automated GitHub Actions OIDC Trusted Publishing (`v0.1.1`).
+- [x] **v0.2.0 — Creator-First Onboarding, Webpage Structural DNA, Multi-Device Gate & Node 20 LTS**
+  - Added one-command `npx sturdyui setup` auto-configuring Claude Code, Cursor, and Antigravity (MCP + `SKILL.md`) plus MCP server instructions and 4 plain-language starter prompts.
+  - Added live webpage URL structural, typography, and corner-radius DNA extraction (`WebpageLayoutDnaSchema`) woven directly into `DESIGN.md`.
+  - Added one-shot `--device mobile | web | both` verification and human-readable CLI check reports.
+  - Lazy-loaded built-in `node:sqlite` so core workflows run on Node.js 20 LTS (`>= 20.0.0`) with optional `>= 22.13.0` SQLite persistence.
+  - Added the React 19 + TypeScript MintLedger dark fintech dashboard showcase (`examples/mintledger-dashboard`) to the GitHub Pages interactive gallery.
 
 ---
 
 ## Upcoming Roadmap
 
-- [ ] **v0.2 — Sturdy UI Studio (Interactive MCP App, SEP-1865)**
+- [ ] **v0.3 — Sturdy UI Studio (Interactive MCP App, SEP-1865)**
   - Inline and side-pane signoff cockpit rendered directly inside MCP App hosts (Antigravity, etc.) via SEP-1865 MCP Apps UI resources.
   - Interactive 5-state chaos switcher (`BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, `NARROW_320PT`) with live violation bounding-box overlays.
   - Click-to-jump source coordinate navigation (`data-sturdy-loc`) and selective fix dispatch back to coding agents.
   - Ratchet convergence trend chart across verification iterations plus a visual `DESIGN.md` / `MOTION.md` contract lab.
-- [ ] **Automated Release Pipeline (Changesets & OIDC Trusted Publishing)**
-  - Automated Changesets / semantic version bumps, changelog generation, and tag-triggered `v0.1.1+` publishes via GitHub Actions OIDC Trusted Publishing with provenance attestations.
-- [ ] **React + Tailwind (Next.js / Vite) Showcase Example**
-  - Add a full multi-screen React + Tailwind reference application exercising `DESIGN.md` / `MOTION.md` contract compilation, Babel `data-sturdy-loc` injection, and `sturdyui check` gates.
 - [ ] **PR Gate GitHub Action (`sturdyui/action`)**
   - Turnkey GitHub Action that builds preview bundles, runs `sturdyui check` across configured scenes, posts compact geometry/motion score tables on pull requests, and uploads the standalone HTML signoff report as a workflow artifact.
 - [ ] **Deeper Native Host Probes**
@@ -61,7 +64,7 @@ Sturdy UI is a project-agnostic UI design/motion contract compiler and dual-loop
 
 ## Verification Gate
 
-Run the full repository gate at any time (Node.js `>= 22.13.0`, pnpm `9.x`):
+Run the full repository gate at any time (Node.js `>= 20.0.0`, optional `>= 22.13.0` for built-in `node:sqlite`, pnpm `9.x`):
 
 ```bash
 pnpm build && pnpm typecheck && pnpm test

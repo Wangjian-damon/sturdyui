@@ -2,6 +2,26 @@
 
 All notable changes to Sturdy UI (`sturdyui` and `@sturdyui/*`) are documented in this file.
 
+## [0.2.0] - 2026-12-29
+
+### Added
+- **Zero-config AI editor onboarding (`npx sturdyui setup`)**:
+  - Automatically configures MCP server entries and installs the bundled `SKILL.md` for Claude Code, Cursor, and Antigravity in one command with zero manual JSON editing (preserves custom user overrides unless `--force` is passed).
+  - Registered MCP server-level `instructions` and 4 built-in plain-language starter prompts (`build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`) so non-frontend builders can start directly from a prompt without knowing CLI flags or CSS jargon.
+- **Live Webpage Structural & Typography DNA (`--url` / `referenceUrl`)**:
+  - `extractMoodboardVisualSeed` now captures live webpage URLs in headless Chromium (`--device web|mobile`) and extracts structural layout DNA (`WebpageLayoutDnaSchema`): layout archetype (`sidebar-dashboard`, `landing-sections`, `mobile-tab-app`, `split-workspace`, `card-feed`), sidebar/top-nav/bottom-tab detection (with viewport bounds & off-canvas drawer guards), responsive grid columns, H1/body typography scale, card & pill-button (`9999px` -> `999`) corner radii, and surface craft (`crisp-borders`, `soft-shadows`, `flat-minimal`).
+  - `synthesizeDesignContract` weaves extracted structural DNA, custom fonts (ignoring bare browser default `Times`/`serif`), and card/button radii into locked `DESIGN.md` contracts while preserving Figma and brownfield repository authority.
+- **One-shot Desktop + Mobile Verification (`--device mobile | web | both`)**:
+  - `sturdyui check` and `sturdyui_check` now support `--device both` to verify Desktop Web (`1440×900`) and Mobile (`375×812`) in a single command with non-colliding `@web`/`@mobile` scenes and screenshots, plus a compact human-readable report by default (`--json` for raw JSON).
+- **MintLedger React 19 + TypeScript Showcase**:
+  - Added `examples/mintledger-dashboard` (dark fintech treasury dashboard) and upgraded the live GitHub Pages gallery to serve all 4 interactive demos with a verified `100`-score responsive homepage.
+
+### Changed
+- **Node.js 20 LTS Compatibility (`engines.node >= 20.0.0`)**:
+  - Built-in `node:sqlite` (`DatabaseSync`) is now lazy-loaded on demand in `@sturdyui/ingestors` and `@sturdyui/verifiers-fast` (before any `mkdirSync`), allowing core workflows (`setup`, `doctor`, `export-contracts`, `check`, `mcp`) to run cleanly on Node 20 LTS while keeping zero third-party native C++ SQLite dependencies. Node `>= 22.13.0` enables optional local SQLite icon `dHash` indexing, legacy baseline diffing, and ratchet history persistence.
+  - Added a zero-static-import CLI bin entrypoint (`dist/bin.js`) that renders friendly Node version guidance before evaluating downstream ESM modules.
+  - Rewrote `README.md`, `README.zh-CN.md`, package READMEs, `SKILL.md`, hero GIF, and GitHub Social Preview around plain-language creator workflows.
+
 ## [0.1.1] - 2026-12-28
 
 ### Added

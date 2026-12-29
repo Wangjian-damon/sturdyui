@@ -157,7 +157,7 @@ function writeOut(outPath: string | undefined, payload: unknown): string {
   return json;
 }
 
-const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.1.1
+const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.2.0
 
 Usage:
   sturdyui setup            [--client auto|all|claude|cursor|antigravity] [--dir <projectDir>] [--force] [--json]
