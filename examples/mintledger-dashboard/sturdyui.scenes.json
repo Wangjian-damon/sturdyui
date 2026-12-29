@@ -1,0 +1,53 @@
+[
+  {
+    "id": "OVERVIEW",
+    "name": "Overview · Money Flow, Revenue, Cadence & Cash-Flow Timeline",
+    "routePath": "/?view=overview",
+    "figmaSample": "Mode 3: Moodboard Visual DNA (MintLedger Dark Dashboard)",
+    "probes": [
+      {
+        "name": "split-rule-drawer",
+        "triggerSelector": "[data-sturdy-id=\"edit-rule-btn\"]",
+        "targetSelector": "[data-sturdy-id=\"split-rule-drawer\"]",
+        "backgroundAnchorSelector": "[data-sturdy-id=\"money-flow-card\"]",
+        "dismissSelector": "[data-sturdy-id=\"split-rule-close-btn\"]"
+      },
+      {
+        "name": "payout-request-drawer",
+        "triggerSelector": "[data-sturdy-id=\"request-payout-cta\"]",
+        "targetSelector": "[data-sturdy-id=\"payout-request-drawer\"]",
+        "backgroundAnchorSelector": "[data-sturdy-id=\"money-flow-card\"]",
+        "dismissSelector": "[data-sturdy-id=\"payout-request-close-btn\"]"
+      }
+    ]
+  },
+  {
+    "id": "RULES",
+    "name": "Split Rules · Automated Vault Routing & Live Split Simulator",
+    "routePath": "/?view=rules",
+    "figmaSample": "Mode 3: Moodboard Visual DNA (MintLedger Dark Dashboard)",
+    "probes": [
+      {
+        "name": "rule-preset-bar-scale",
+        "triggerSelector": "[data-sturdy-id=\"preset-conservative-btn\"]",
+        "targetSelector": "[data-sturdy-id=\"rule-sim-bar-tax\"]",
+        "backgroundAnchorSelector": "[data-sturdy-id=\"rules-hero-card\"]"
+      }
+    ]
+  },
+  {
+    "id": "LEDGER",
+    "name": "Payout Ledger · Client Settlements & Receipt Breakdown",
+    "routePath": "/?view=ledger",
+    "figmaSample": "Mode 3: Moodboard Visual DNA (MintLedger Dark Dashboard)",
+    "probes": [
+      {
+        "name": "payout-detail-drawer",
+        "triggerSelector": "[data-sturdy-id=\"ledger-row-0\"]",
+        "targetSelector": "[data-sturdy-id=\"payout-detail-drawer\"]",
+        "backgroundAnchorSelector": "[data-sturdy-id=\"ledger-summary-card\"]",
+        "dismissSelector": "[data-sturdy-id=\"payout-detail-close-btn\"]"
+      }
+    ]
+  }
+]

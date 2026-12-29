@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.sturdyui/
+.sturdyui-out/
+.DS_Store

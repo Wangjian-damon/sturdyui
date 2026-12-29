@@ -1,0 +1,125 @@
+/* ==========================================================================
+   MintLedger · Locked Design System Tokens (from DESIGN.md & MOTION.md)
+   Extracted offline via `sturdyui export-contracts --moodboard` (Mode 3)
+   All color values across the app MUST reference these tokens.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+  accent-color: #31CB86;
+
+  /* Core Brand & Accents (Mode 3 Moodboard DNA) */
+  --color-brand-primary: #31CB86;
+  --color-brand-primary-hover: #47DD9B;
+  --color-brand-bright: #6EE7B7;
+  --color-brand-deep: #286B4E;
+  --color-brand-wash-start: #161E1C;
+  --color-brand-wash-mid: #1F4E3C;
+  --color-brand-in-transit-start: #1E3A30;
+  --color-brand-in-transit-ink: #D7FCEB;
+  --color-brand-soft: rgba(49, 203, 134, 0.14);
+  --color-brand-halo: rgba(49, 203, 134, 0.22);
+  --color-brand-border: rgba(49, 203, 134, 0.34);
+  --color-on-brand: #071510;
+
+  --color-accent-violet: #7C5CFF;
+  --color-accent-violet-bright: #A78BFA;
+  --color-accent-violet-fill: #B49BFF;
+  --color-accent-violet-deep: #432D64;
+  --color-accent-violet-mid: #5A3FB8;
+  --color-accent-violet-ribbon: #56458C;
+  --color-accent-violet-bar-start: #5B3DC9;
+  --color-accent-violet-bar-mid: #6348B5;
+  --color-accent-violet-bar-bright: #8B5CF6;
+  --color-accent-violet-wash-start: #1A1B27;
+  --color-accent-violet-wash-mid: #372566;
+  --color-accent-violet-soft: rgba(124, 92, 255, 0.16);
+  --color-accent-violet-border: rgba(124, 92, 255, 0.38);
+
+  /* Obsidian & Slate Surfaces */
+  --color-bg-page: #0C0C0E;
+  --color-bg-shell: #121418;
+  --color-bg-sidebar: #14171D;
+  --color-surface-card: #17191F;
+  --color-surface-elevated: #1E2129;
+  --color-surface-subtle: #262A34;
+  --color-surface-hover: #2C313D;
+  --color-surface-expense: #1C1E26;
+  --color-slate-wash-start: #1A1D24;
+  --color-slate-wash-mid: #272B38;
+  --color-slate-wash-end: #3B4052;
+  --color-slate-border: rgba(166, 174, 188, 0.28);
+  --color-slate-dot: #9AA3B5;
+  --color-slate-ribbon: #3B4150;
+  --color-slate-ribbon-bright: #7C8496;
+  --color-slate-arc: #E4E8F0;
+  --color-slate-fill: #E2E8F0;
+  --color-slate-sim-fill: #CBD5E1;
+  --color-chart-prior: #566075;
+
+  /* 3-Tier Foreground Ink Hierarchy (all WCAG AA+ verified on #17191F) */
+  --color-text-primary: #F4F6F9;
+  --color-text-secondary: #A6AEBC;
+  --color-text-muted: #8B94A5;
+  --color-ink-pure: #FFFFFF;
+  --color-ink-on-card-88: rgba(255, 255, 255, 0.88);
+  --color-ink-on-card-84: rgba(255, 255, 255, 0.84);
+  --color-ink-on-wash-86: rgba(244, 246, 249, 0.86);
+  --color-ink-on-wash-80: rgba(244, 246, 249, 0.80);
+
+  /* Borders, Overlays & Semantic */
+  --color-border-subtle: #262A34;
+  --color-border-strong: #353B49;
+  --color-card-rim: rgba(255, 255, 255, 0.14);
+  --color-card-sheen: rgba(255, 255, 255, 0.18);
+  --color-thumb-glow: rgba(255, 255, 255, 0.42);
+  --color-today-guide: rgba(244, 246, 249, 0.24);
+  --color-bar-track-light: rgba(255, 255, 255, 0.16);
+  --color-lane-tint: rgba(255, 255, 255, 0.015);
+  --color-scrim: rgba(6, 7, 10, 0.68);
+  --color-semantic-success: #31CB86;
+  --color-semantic-warning: #F59E0B;
+  --color-semantic-danger: #F87171;
+  --color-semantic-danger-soft: rgba(248, 113, 113, 0.14);
+
+  /* Heatmap Intensity Ladder */
+  --color-heat-0: #1D2028;
+  --color-heat-1: #1F3B33;
+  --color-heat-2: #286B4E;
+  --color-heat-3: #31CB86;
+  --color-heat-4: #6EE7B7;
+
+  /* Typography */
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Strict 4pt Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-bento-gap: 16px;
+  --space-card-inner: 12px;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* MOTION.md Linear Precision Constants (ceiling 260ms) */
+  --dur-press: 60ms;
+  --dur-micro: 120ms;
+  --dur-enter: 160ms;
+  --dur-panel: 220ms;
+  --dur-exit: 120ms;
+
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+}

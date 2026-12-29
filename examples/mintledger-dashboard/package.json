@@ -1,0 +1,28 @@
+{
+  "name": "mintledger-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mode-3 Moodboard Visual DNA dark-mode desktop/responsive SaaS dashboard showcase (React + Vite + Sturdy UI 4-tier chaos geometry & motion gates)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --host 127.0.0.1 --port 4178",
+    "assets:render": "node scripts/render-mintledger-assets.mjs",
+    "audit:motion": "node ../../packages/mcp-server/dist/index.js audit-motion --dir ./src --motion ./MOTION.md",
+    "brief:handoff": "node ../../packages/mcp-server/dist/index.js brief --input ./handoff-brief.json --out ./.sturdyui-out/handoff-brief.md",
+    "gate:sturdyui": "node ../../packages/mcp-server/dist/index.js check ./dist --src ./src --design ./DESIGN.md --motion ./MOTION.md --scenes ./sturdyui.scenes.json --width 1440 --height 900 --min-score 100 --strict-warnings --html ./.sturdyui-out/signoff-board.html --out ./.sturdyui-out/sturdyui-gate-summary.json"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}

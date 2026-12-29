@@ -1,0 +1,115 @@
+{
+  "projectName": "MintLedger",
+  "targetPlatform": "web",
+  "deliverablePath": "examples/mintledger-dashboard/dist",
+  "openInstructions": "进入 examples/mintledger-dashboard 执行 `pnpm preview`，在浏览器打开 http://127.0.0.1:4178/?view=overview 查看成品。",
+  "gateVerdict": "PASS_WITH_DECISIONS",
+  "completedSummary": [
+    "基于离线提取的深色视觉 DNA（#0C0C0E / #17191F / #31CB86 / #7C5CFF）与程序化 Canvas 资产构建原创 MintLedger 工作室金库控制台。",
+    "3/3 视图（Overview / Split Rules / Payout Ledger）在 1440×900 桌面与 320pt 窄屏 5 态混沌门禁下全部达到 G=100、0 blockers、0 warnings、CLS=0。",
+    "静态与运行时 MOTION.md 审计 100/100，4/4 实时交互点击探针与无障碍焦点/inert 隔离实测通过。"
+  ],
+  "gateStats": {
+    "scenesTotal": 3,
+    "l1L2Passed": 3,
+    "l3Matched": 0,
+    "l3Total": 0,
+    "avgGeometryScore": 100,
+    "elapsedMs": 8600
+  },
+  "humanDecisions": [
+    {
+      "id": "mintledger-scope-routes",
+      "area": "单图外扩展的次级视图与抽屉",
+      "question": "保留 Split Rules / Payout Ledger 两个次级视图与 3 个侧滑抽屉，还是收敛为单页 Overview？",
+      "recommendation": "作为公开多场景示例保留 3 视图；若用于单图快速原型可裁剪为 Overview + Edit rule 抽屉",
+      "reason": "inferred-assumption-review"
+    }
+  ],
+  "inferredDecisions": [
+    {
+      "id": "inf-extra-views-drawers",
+      "category": "scope-addition",
+      "decision": "新增 Split Rules、Payout Ledger 两个次级视图及 3 个常驻侧滑抽屉（SplitRule / PayoutRequest / PayoutDetail）",
+      "basis": "单张参考图仅展示 Overview 主屏，为演示完整金库工作流与点击探针扩展了次级路由和表单交互",
+      "source": "agent-assumption",
+      "confidence": "low",
+      "needsConfirmation": true,
+      "sourceLoc": "src/App.tsx:245:11"
+    },
+    {
+      "id": "inf-dark-card-surface",
+      "category": "color-surface",
+      "decision": "卡片表面色采用 #17191F、税务强调色采用 #7C5CFF，覆盖 Moodboard 初版偏灰聚类 #4A4F4F",
+      "basis": "原图含流光渐变卡片，像素聚类均值被高亮区拉灰；按黑曜石层级人工校准并满足 WCAG AA 对比度",
+      "source": "moodboard-dna",
+      "confidence": "medium",
+      "needsConfirmation": true,
+      "sourceLoc": "src/styles/tokens.css:43:3"
+    },
+    {
+      "id": "inf-original-domain-copy",
+      "category": "copy-data",
+      "decision": "替换为原创品牌 MintLedger、虚拟客户流水（Helios Cloud / Kestrel Labs / Vesper Audio）与 Dec 18–Jan 14 排期数据",
+      "basis": "模式三严禁复用第三方品牌与素材，全部文案与账目数据按原创 MIT 示例口径重写并保持 30/20/50 账目自洽",
+      "source": "agent-assumption",
+      "confidence": "medium",
+      "needsConfirmation": true,
+      "sourceLoc": "src/data/treasuryData.ts:116:14"
+    },
+    {
+      "id": "inf-motion-linear-shortcuts",
+      "category": "interaction-motion",
+      "decision": "采用 linear 精密动效预设（60/120/160/220ms，上限 260ms）、纯 GPU scaleX/translateX 过渡与 ⌘K/Ctrl+K 检索快捷键",
+      "basis": "静态参考图不包含动效曲线与快捷键行为，依据 MOTION.md 与顶部 ⌘K 视觉提示补齐",
+      "source": "motion-contract",
+      "confidence": "medium",
+      "needsConfirmation": false,
+      "sourceLoc": "src/styles/tokens.css:112:3"
+    },
+    {
+      "id": "inf-typography-inter",
+      "category": "typography",
+      "decision": "采用 Inter + 系统无衬线字体栈与 JetBrains Mono / tabular-nums 数字对齐",
+      "basis": "单张 PNG 截图不含字体授权与精确字族元数据，按 DESIGN.md 锁定栈回退",
+      "source": "design-contract",
+      "confidence": "high",
+      "needsConfirmation": false,
+      "sourceLoc": "src/styles/tokens.css:90:3"
+    },
+    {
+      "id": "inf-responsive-breakpoints",
+      "category": "layout-breakpoint",
+      "decision": "设定 @container 740px 分流折叠、1120px/960px 响应式堆叠，并为甘特时间轴外包横向滚动容器",
+      "basis": "参考图仅展示桌面单视口，需在 320pt 窄屏混沌压测下保持零水平溢出与零碰撞",
+      "source": "gate-self-heal",
+      "confidence": "high",
+      "needsConfirmation": false,
+      "sourceLoc": "src/styles/global.css:901:1"
+    },
+    {
+      "id": "inf-a11y-inert-focus",
+      "category": "accessibility",
+      "decision": "抽屉展开时对背景壳层施加 inert、自动聚焦关闭/首输入框、Esc 关闭归还焦点，并强制 >=44pt 热区与 16px 输入框",
+      "basis": "参考图无键盘导航与移动输入缩放规范，按 Web 无障碍与端侧人机工程基线补齐",
+      "source": "platform-convention",
+      "confidence": "high",
+      "needsConfirmation": false,
+      "sourceLoc": "src/App.tsx:136:9"
+    },
+    {
+      "id": "inf-chaos-text-resilience",
+      "category": "state-edge",
+      "decision": "为文本容器统一加 min-width: 0 截断/折行，RevenueSplineCard 改用 HTML Y 轴刻度，表单拦截非有限数值并保留抽屉退场内容",
+      "basis": "静态图仅呈现理想短文案；经 5 态混沌门禁与独立复核补齐超长文本、空态与异常输入防护",
+      "source": "gate-self-heal",
+      "confidence": "high",
+      "needsConfirmation": false,
+      "sourceLoc": "src/components/RevenueSplineCard.tsx:74:11"
+    }
+  ],
+  "debugArtifacts": {
+    "summaryJsonPath": "examples/mintledger-dashboard/.sturdyui-out/sturdyui-gate-summary.json",
+    "htmlBoardPath": "examples/mintledger-dashboard/.sturdyui-out/signoff-board.html"
+  }
+}

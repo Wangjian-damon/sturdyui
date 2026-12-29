@@ -31,9 +31,9 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build 3 Vue showcase apps
+      - name: Build 4 showcase apps (React + Vue)
         run: |
-          for app in echopod-moodboard voltgrid-moodboard pulsebill-zero-figma; do
+          for app in mintledger-dashboard echopod-moodboard voltgrid-moodboard pulsebill-zero-figma; do
             echo "::group::Building examples/${app}"
             pnpm --dir "examples/${app}" install --frozen-lockfile
             pnpm --dir "examples/${app}" build
@@ -43,10 +43,12 @@ jobs:
       - name: Assemble _site gallery
         run: |
           rm -rf _site
-          mkdir -p _site/echopod _site/voltgrid _site/pulsebill _site/assets
+          mkdir -p _site/mintledger _site/echopod _site/voltgrid _site/pulsebill _site/assets
+          cp -R examples/mintledger-dashboard/dist/. _site/mintledger/
           cp -R examples/echopod-moodboard/dist/. _site/echopod/
           cp -R examples/voltgrid-moodboard/dist/. _site/voltgrid/
           cp -R examples/pulsebill-zero-figma/dist/. _site/pulsebill/
+          cp docs/assets/showcase/mintledger-overview.png _site/assets/mintledger.png
           cp docs/assets/showcase/echopod-discover.png _site/assets/echopod.png
           cp docs/assets/showcase/voltgrid-stations.png _site/assets/voltgrid.png
           cp docs/assets/showcase/pulsebill-overview.png _site/assets/pulsebill.png
@@ -61,7 +63,7 @@ jobs:
               <title>Sturdy UI — Live Showcase Gallery</title>
               <meta
                 name="description"
-                content="Interactive mobile showcases compiled from Sturdy UI DESIGN.md + MOTION.md contracts and verified across 5 chaos geometry states."
+                content="Interactive React & Vue showcases compiled from Sturdy UI DESIGN.md + MOTION.md contracts and verified across 5 chaos geometry states."
               />
               <style>
                 :root {
@@ -79,34 +81,40 @@ jobs:
                   --radius-md: 16px;
                   --radius-pill: 999px;
                 }
-                * {
+                *,
+                *::before,
+                *::after {
                   box-sizing: border-box;
                 }
                 html,
                 body {
                   margin: 0;
                   padding: 0;
+                  width: 100%;
                   background: var(--bg);
                   color: var(--ink);
                   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
                   -webkit-font-smoothing: antialiased;
                 }
                 .page {
+                  width: 100%;
                   max-width: 1120px;
                   margin: 0 auto;
-                  padding: 48px 20px 64px;
+                  padding: 40px 20px 64px;
                 }
                 .hero {
                   display: flex;
                   flex-direction: column;
                   gap: 16px;
-                  margin-bottom: 40px;
+                  margin-bottom: 36px;
+                  min-width: 0;
                 }
                 .eyebrow {
                   display: inline-flex;
                   align-items: center;
                   gap: 8px;
                   align-self: flex-start;
+                  max-width: 100%;
                   padding: 6px 14px;
                   border-radius: var(--radius-pill);
                   background: var(--surface);
@@ -115,32 +123,48 @@ jobs:
                   font-weight: 600;
                   color: var(--ink-soft);
                 }
+                .eyebrow-text {
+                  min-width: 0;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  white-space: nowrap;
+                }
                 .dot {
                   width: 8px;
                   height: 8px;
+                  flex-shrink: 0;
                   border-radius: 50%;
                   background: #10b981;
                 }
                 h1 {
                   margin: 0;
-                  font-size: clamp(32px, 5vw, 48px);
-                  line-height: 1.08;
+                  font-size: clamp(28px, 5vw, 46px);
+                  line-height: 1.12;
                   letter-spacing: -0.03em;
+                  overflow-wrap: anywhere;
                 }
                 .lead {
                   margin: 0;
                   max-width: 680px;
-                  font-size: 17px;
+                  font-size: 16px;
                   line-height: 1.55;
                   color: var(--ink-soft);
+                  overflow-wrap: anywhere;
+                }
+                .lead code {
+                  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                  font-size: 0.92em;
+                  overflow-wrap: anywhere;
                 }
                 .metrics {
                   display: flex;
                   flex-wrap: wrap;
                   gap: 10px;
                   margin-top: 4px;
+                  min-width: 0;
                 }
                 .metric {
+                  max-width: 100%;
                   padding: 6px 12px;
                   border-radius: var(--radius-pill);
                   background: var(--emerald-bg);
@@ -148,15 +172,20 @@ jobs:
                   font-size: 13px;
                   font-weight: 600;
                   font-variant-numeric: tabular-nums;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
                 }
                 .grid {
                   display: grid;
-                  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
                   gap: 24px;
+                  min-width: 0;
                 }
                 .card {
                   display: flex;
                   flex-direction: column;
+                  min-width: 0;
                   background: var(--surface);
                   border: 1px solid var(--border);
                   border-radius: var(--radius-lg);
@@ -174,40 +203,76 @@ jobs:
                   display: flex;
                   justify-content: center;
                   align-items: flex-start;
-                  padding: 24px 24px 0;
+                  padding: 20px 20px 0;
                   background: linear-gradient(180deg, #edf1f7 0%, #f8fafc 100%);
                   border-bottom: 1px solid var(--border);
+                  min-width: 0;
+                }
+                .preview.preview-dark {
+                  padding: 20px;
+                  align-items: center;
+                  background: linear-gradient(180deg, #0b0e14 0%, #151a24 100%);
                 }
                 .preview img {
                   display: block;
-                  width: 210px;
+                  width: 196px;
+                  max-width: 100%;
                   height: auto;
-                  border-radius: 22px 22px 0 0;
+                  border-radius: 20px 20px 0 0;
                   border: 1px solid rgba(15, 23, 42, 0.12);
                   border-bottom: 0;
                   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+                }
+                .preview.preview-dark img {
+                  width: 100%;
+                  max-width: 100%;
+                  border-radius: 12px;
+                  border: 1px solid rgba(255, 255, 255, 0.12);
+                  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+                }
+                @media (min-width: 860px) {
+                  .card-featured {
+                    grid-column: 1 / -1;
+                    display: grid;
+                    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+                  }
+                  .card-featured .preview.preview-dark {
+                    padding: 26px;
+                    border-bottom: 0;
+                    border-right: 1px solid var(--border);
+                  }
+                  .card-featured .body {
+                    padding: 28px 30px;
+                    justify-content: center;
+                  }
                 }
                 .body {
                   display: flex;
                   flex: 1;
                   flex-direction: column;
                   gap: 12px;
-                  padding: 22px 22px 24px;
+                  padding: 20px 20px 22px;
+                  min-width: 0;
                 }
                 .mode {
                   align-self: flex-start;
+                  max-width: 100%;
                   padding: 4px 10px;
                   border-radius: var(--radius-pill);
                   background: var(--surface-muted);
                   color: var(--ink-soft);
                   font-size: 12px;
                   font-weight: 600;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
                 }
                 .title {
                   margin: 0;
-                  font-size: 22px;
+                  font-size: 21px;
                   line-height: 1.25;
                   letter-spacing: -0.02em;
+                  overflow-wrap: anywhere;
                 }
                 .desc {
                   margin: 0;
@@ -215,27 +280,38 @@ jobs:
                   font-size: 14px;
                   line-height: 1.6;
                   color: var(--ink-soft);
+                  overflow-wrap: anywhere;
+                }
+                .desc code {
+                  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                  overflow-wrap: anywhere;
                 }
                 .tags {
                   display: flex;
                   flex-wrap: wrap;
                   gap: 8px;
+                  min-width: 0;
                 }
                 .tag {
+                  max-width: 100%;
                   padding: 4px 10px;
                   border-radius: 8px;
                   background: var(--bg);
                   font-size: 12px;
                   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
                   color: var(--ink);
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
                 }
                 .cta {
                   display: inline-flex;
                   align-items: center;
                   justify-content: center;
+                  width: 100%;
                   min-height: 46px;
                   margin-top: 4px;
-                  padding: 0 18px;
+                  padding: 0 16px;
                   border-radius: var(--radius-md);
                   background: var(--accent);
                   color: var(--accent-ink);
@@ -243,6 +319,14 @@ jobs:
                   font-weight: 600;
                   text-decoration: none;
                   transition: opacity 150ms ease, transform 150ms ease;
+                  overflow: hidden;
+                }
+                .cta-label {
+                  display: block;
+                  max-width: 100%;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
                 }
                 @media (hover: hover) {
                   .cta:hover {
@@ -257,20 +341,45 @@ jobs:
                   outline-offset: 2px;
                 }
                 .footer {
-                  margin-top: 48px;
+                  margin-top: 44px;
                   padding-top: 24px;
                   border-top: 1px solid var(--border);
                   display: flex;
                   flex-wrap: wrap;
+                  align-items: center;
                   justify-content: space-between;
                   gap: 12px;
                   font-size: 13px;
+                  line-height: 1.55;
                   color: var(--ink-soft);
+                  min-width: 0;
                 }
-                .footer a {
+                .footer-copy {
+                  flex: 1 1 320px;
+                  min-width: 0;
+                  overflow-wrap: anywhere;
+                }
+                .footer-link {
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  min-width: 44px;
+                  min-height: 44px;
+                  max-width: 100%;
+                  padding: 8px 14px;
+                  border-radius: 10px;
+                  border: 1px solid var(--border);
+                  background: var(--surface);
                   color: var(--ink);
                   font-weight: 600;
                   text-decoration: none;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                }
+                .footer-link:focus-visible {
+                  outline: 3px solid #2563eb;
+                  outline-offset: 2px;
                 }
                 @media (prefers-reduced-motion: reduce) {
                   .card,
@@ -283,10 +392,10 @@ jobs:
             <body>
               <main class="page">
                 <header class="hero">
-                  <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Sturdy UI · Live Interactive Showcases</span>
+                  <span class="eyebrow"><span class="dot" aria-hidden="true"></span><span class="eyebrow-text">Sturdy UI · Live Interactive Showcases</span></span>
                   <h1>AI-generated UI that survives real content.</h1>
                   <p class="lead">
-                    Every mobile app below was built from compiled <code>DESIGN.md</code> &amp; <code>MOTION.md</code> contracts and verified across 5 chaos geometry states, runtime hygiene checks, and real interactive click/gesture probes.
+                    Every React &amp; Vue app below was built from compiled <code>DESIGN.md</code> &amp; <code>MOTION.md</code> contracts and verified across 5 chaos geometry states, runtime hygiene checks, and real interactive click/gesture probes — including this gallery page itself.
                   </p>
                   <div class="metrics">
                     <span class="metric">Geometry Gate G = 100</span>
@@ -297,6 +406,25 @@ jobs:
                 </header>
 
                 <section class="grid" aria-label="Interactive showcase applications">
+                  <article class="card card-featured">
+                    <div class="preview preview-dark">
+                      <img src="./assets/mintledger.png" alt="MintLedger dark-mode React fintech dashboard preview" width="1440" height="900" />
+                    </div>
+                    <div class="body">
+                      <span class="mode">Mode 3 · Moodboard DNA · Desktop + Mobile</span>
+                      <h2 class="title">MintLedger</h2>
+                      <p class="desc">
+                        Dark-mode studio treasury &amp; payout split dashboard built in React 19 + TypeScript from extracted obsidian/mint visual DNA, with interactive money-flow splits, revenue trends, and responsive 320px survival.
+                      </p>
+                      <div class="tags">
+                        <span class="tag">3 Views × 5 Chaos</span>
+                        <span class="tag">4 Live Probes</span>
+                        <span class="tag">React 19</span>
+                      </div>
+                      <a class="cta" href="./mintledger/"><span class="cta-label">Launch MintLedger Demo →</span></a>
+                    </div>
+                  </article>
+
                   <article class="card">
                     <div class="preview">
                       <img src="./assets/echopod.png" alt="EchoPod mobile app preview" width="210" height="455" />
@@ -312,7 +440,7 @@ jobs:
                         <span class="tag">4 Live Probes</span>
                         <span class="tag">Vue 3</span>
                       </div>
-                      <a class="cta" href="./echopod/">Launch EchoPod Demo →</a>
+                      <a class="cta" href="./echopod/"><span class="cta-label">Launch EchoPod Demo →</span></a>
                     </div>
                   </article>
 
@@ -331,7 +459,7 @@ jobs:
                         <span class="tag">3 Live Probes</span>
                         <span class="tag">Vue 3</span>
                       </div>
-                      <a class="cta" href="./voltgrid/">Launch VoltGrid Demo →</a>
+                      <a class="cta" href="./voltgrid/"><span class="cta-label">Launch VoltGrid Demo →</span></a>
                     </div>
                   </article>
 
@@ -350,14 +478,14 @@ jobs:
                         <span class="tag">3 Live Probes</span>
                         <span class="tag">Vue 3</span>
                       </div>
-                      <a class="cta" href="./pulsebill/">Launch PulseBill Demo →</a>
+                      <a class="cta" href="./pulsebill/"><span class="cta-label">Launch PulseBill Demo →</span></a>
                     </div>
                   </article>
                 </section>
 
                 <footer class="footer">
-                  <span>Visual direction for Moodboard examples transfers style DNA only (palette polarity, surface/accent tokens, corner-radius grammar, and motion rhythm) from public reference moodboards (not redistributed). All product domains, layouts, brand names, copy, code, and procedural illustrations are original and MIT-licensed.</span>
-                  <a href="https://github.com/Wangjian-damon/sturdyui">GitHub Repository →</a>
+                  <span class="footer-copy">Visual direction for Moodboard examples transfers style DNA only (palette polarity, surface/accent tokens, corner-radius grammar, and motion rhythm) from public reference moodboards (not redistributed). All product domains, layouts, brand names, copy, code, and procedural illustrations are original and MIT-licensed.</span>
+                  <a class="footer-link" href="https://github.com/Wangjian-damon/sturdyui">GitHub Repository →</a>
                 </footer>
               </main>
             </body>
