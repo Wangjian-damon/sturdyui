@@ -8,7 +8,7 @@ Design-intent compiler, CIELAB/OKLab style quantizer, and elastic UX rule synthe
 npm i @sturdyui/intent-compiler
 ```
 
-Requires **Node.js `>= 22.13.0`**.
+Requires **Node.js `>= 20.0.0`**.
 
 ## Purpose
 

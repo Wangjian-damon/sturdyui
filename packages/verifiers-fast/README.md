@@ -9,7 +9,7 @@ npm i @sturdyui/verifiers-fast
 npx playwright install chromium
 ```
 
-Requires **Node.js `>= 22.13.0`** (uses built-in unflagged `node:sqlite` for brownfield geometry baseline snapshots).
+Requires **Node.js `>= 20.0.0`** (Node `>= 22.13.0` enables optional built-in unflagged `node:sqlite` for brownfield geometry baseline snapshots and ratchet history logs — zero `node-gyp` native SQLite bindings).
 
 ## Purpose
 

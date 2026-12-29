@@ -4,8 +4,8 @@
 
 [![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
-[![Node >= 22.13.0](https://img.shields.io/badge/Node-%3E%3D22.13.0%20%28native%20sqlite%29-339933.svg)](#requirements)
-[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%2014%20CLI-2563EB.svg)](#mcp-server-setup)
+[![Node >= 20.0.0](https://img.shields.io/badge/Node-%3E%3D20.0.0%20%28LTS%29-339933.svg)](#requirements)
+[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%204%20Prompts%20%2B%2015%20CLI-2563EB.svg)](#mcp-server-setup)
 [![Live Demo](https://img.shields.io/badge/Demo-Interactive%20Gallery-0EA5E9.svg)](https://wangjian-damon.github.io/sturdyui/)
 
 **Sturdy UI (`sturdyui`)** is the CLI and Model Context Protocol (MCP) server for a project-agnostic **design/motion contract compiler** and **4-tier Playwright chaos-geometry verification harness**.
@@ -19,7 +19,7 @@ Static "screenshot-to-code" breaks the moment real content hits production: long
 
 ## Requirements
 
-- **Node.js `>= 22.13.0`** (uses built-in unflagged `node:sqlite` — zero native C++ `node-gyp` builds)
+- **Node.js `>= 20.0.0`** (works on Node 20 LTS out of the box; Node `>= 22.13.0` enables optional built-in `node:sqlite` persistence for icon `dHash` DB & legacy baseline diff — zero native C++ `node-gyp` builds)
 - **Playwright Chromium** (optional WebKit for H5 host probes). In offline / air-gapped intranet environments where Playwright cannot download browsers, `sturdyui` automatically falls back to system-installed Google Chrome, Microsoft Edge, or Chromium — or honors `STURDYUI_CHROMIUM_PATH=/path/to/chrome`:
 
 ```bash
@@ -32,14 +32,18 @@ npx playwright install chromium webkit
 ## Quick Start (Zero-Clone CLI)
 
 ```bash
-# 1. Verify Node >= 22.13, built-in node:sqlite, and Chromium (Playwright or system Chrome/Edge)
+# 0. One-command setup for Claude Code, Cursor & Antigravity (writes MCP config + SKILL.md, zero JSON editing)
+npx sturdyui setup
+
+# 1. Verify Node >= 20, optional built-in node:sqlite (>= 22.13), and Chromium (Playwright or system Chrome/Edge)
 npx sturdyui doctor
 
-# 1b. Export the bundled agent skill into your repo (no git clone needed)
+# 1b. Or export only the bundled agent skill into your repo (no git clone needed)
 npx sturdyui init-skill                 # ./.agents/skills/sturdyui/SKILL.md (or --target cursor|claude / --print)
 
-# 2. One-shot 4-tier UI quality gate on any built dist/ folder or live URL
+# 2. One-shot 4-tier UI quality gate on Desktop + Mobile (or pass --device mobile|web)
 npx sturdyui check ./dist \
+  --device both \
   --src ./src \
   --design ./DESIGN.md \
   --motion ./MOTION.md \
@@ -55,13 +59,20 @@ npx sturdyui export-contracts \
   --brief "Minimal personal subscription & bill tracker with calm Apple Tactile light aesthetics" \
   --out-dir ./my-app
 
-# 4. Extract visual style DNA offline from a moodboard image (Mode 3: Moodboard DNA)
+# 4. Extract visual style DNA from a screenshot OR an existing live webpage URL (Mode 3)
 npx sturdyui export-contracts \
   --name EchoPod \
   --dialect h5-vue \
   --moodboard ./reference.png \
   --brief "Podcast queue, chapter player, and timestamped clip notes" \
   --out-dir ./my-moodboard-app
+
+npx sturdyui export-contracts \
+  --name MintLedger \
+  --dialect h5-react \
+  --url https://example.com \
+  --brief "Studio payout & split dashboard" \
+  --out-dir ./my-web-app
 
 # 5. Static MOTION.md craft audit (0–100 score + exact file:line diagnostics)
 npx sturdyui audit-motion --dir ./src --motion ./MOTION.md
@@ -71,7 +82,7 @@ npx sturdyui audit-motion --dir ./src --motion ./MOTION.md
 
 ## MCP Server Setup
 
-Run `sturdyui` as a stdio MCP server exposing **10 tools** directly inside Claude Code, Cursor, or Antigravity:
+Run `sturdyui` as a stdio MCP server exposing **10 tools + 4 built-in starter prompts** directly inside Claude Code, Cursor, or Antigravity:
 
 ### Claude Code
 
@@ -131,10 +142,11 @@ Or add to `.mcp.json` in your repository root:
 
 ---
 
-## Exposed CLI Commands & MCP Tools
+## Exposed CLI Commands, MCP Tools & Prompts
 
-- **14 CLI commands:** `check`, `doctor`, `init-skill`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
+- **15 CLI commands:** `setup`, `check`, `doctor`, `init-skill`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
 - **10 MCP tools:** `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`
+- **4 Built-in MCP prompts:** `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`
 
 ---
 

@@ -9,7 +9,7 @@ npm i @sturdyui/probes-host
 npx playwright install webkit
 ```
 
-Requires **Node.js `>= 22.13.0`**.
+Requires **Node.js `>= 20.0.0`**.
 
 ## Purpose
 

@@ -1,7 +1,7 @@
 ---
 name: sturdyui
 description: >-
-  Compile DESIGN.md and MOTION.md contracts with Sturdy UI (from Figma/Lanhu, a zero-Figma brief, or a reference moodboard), audit static motion craft, run 5-state chaos geometry verification and interactive probes, and self-heal via data-sturdy-loc until G=100 with 0 blockers.
+  Compile DESIGN.md and MOTION.md contracts with Sturdy UI (from Figma/Lanhu, a zero-Figma brief, a reference screenshot, or an existing webpage URL), audit static motion craft, run 5-state chaos geometry verification and interactive probes, and self-heal via data-sturdy-loc until G=100 with 0 blockers.
 ---
 
 # Sturdy UI — Design Contract & Chaos-Geometry Verification Skill
@@ -12,7 +12,7 @@ Use this skill whenever you are building, restoring, or hardening frontend/mobil
 
 ## 1. Environment Preflight
 
-Before running browser verification, confirm the local environment is healthy (Node.js `>= 22.13.0` for unflagged built-in `node:sqlite`, Playwright Chromium or system Chrome/Edge fallback):
+Before running browser verification, confirm the local environment is healthy (Node.js `>= 20.0.0`, optional Node `>= 22.13.0` for built-in `node:sqlite`, Playwright Chromium or system Chrome/Edge fallback):
 
 ```bash
 npx sturdyui doctor
@@ -76,13 +76,13 @@ Use when the user has **no Figma mockup** and wants a cohesive, production-grade
 2. **Read Both Generated Contracts**:
    - Open `./DESIGN.md` and `./MOTION.md` and treat their palette tokens, spacing grid (`4pt/8pt`), typography hierarchy, component anatomy, anti-slop ban list, and motion budgets as hard constraints.
 
-### Workflow C — Moodboard DNA (Reference-to-Contract)
+### Workflow C — Moodboard / Existing Webpage Reference DNA (Reference-to-Contract)
 
-Use when the user supplies a visual inspiration screenshot or moodboard image and wants an **original** product built with matching aesthetic DNA.
+Use when the user supplies a visual inspiration screenshot, moodboard image, or existing webpage URL (`https://...`) and wants an **original** product built with matching aesthetic DNA.
 
 1. **Extract Visual DNA & Generate Contracts**:
-   - Call MCP `sturdyui_export_design_contracts` with `moodboardImagePath` (or CLI `npx sturdyui export-contracts --moodboard <path> ...`), `projectName`, `targetDialect`, `brief`, and `outputDir`.
-   - Sturdy UI samples color polarity, contrast ratios, accent proportions, radius grammar, and motion character into `./DESIGN.md` and `./MOTION.md`.
+   - Call MCP `sturdyui_export_design_contracts` with `moodboardImagePath` (local image path) or `referenceUrl` (live webpage `https://...`), or CLI `npx sturdyui export-contracts --moodboard <imgPath|https://url>` / `--url <https://url>`, alongside `projectName`, `targetDialect`, `brief`, and `outputDir`.
+   - When given a live webpage URL, Sturdy UI automatically captures an above-the-fold screenshot + structural layout/typography DNA (`WebpageLayoutDna`, supporting `--device web|mobile` / `referenceDevice`) in headless Chromium, then samples color polarity, contrast ratios, accent proportions, radius grammar, and motion character into `./DESIGN.md` and `./MOTION.md`.
 2. **Create Original Product Assets**:
    - Always use original brand names, original copy, and original/procedurally generated illustrations. Never redistribute third-party reference images.
 
@@ -176,7 +176,7 @@ Repeat until **every scene passes with `G = 100`, `0 blockers`, `0 warnings`, an
 | --- | --- |
 | `sturdyui_compile_design_to_ir` | Ingest Figma JSON/API, Lanhu, or screenshot into `DesignIntentDocument` |
 | `sturdyui_harvest_project_profile` | AST-scan an existing repo for components, tokens, and dialect conventions |
-| `sturdyui_export_design_contracts` | Generate/update `DESIGN.md` + `MOTION.md` (Mode 1, Mode 2 brief, or Mode 3 moodboard) |
+| `sturdyui_export_design_contracts` | Generate/update `DESIGN.md` + `MOTION.md` (Mode 1 Figma, Mode 2 brief, or Mode 3 screenshot/webpage URL) |
 | `sturdyui_generate_target_code` | Synthesize dialect starter code (`h5-react`, `weapp-taro`, `ios-swiftui`) |
 | `sturdyui_audit_motion_craft` | Static `MOTION.md` & UI craft audit across source files (target `100/100`) |
 | `sturdyui_audit_taro_static` | Static WeChat Mini Program / Taro compatibility & token audit |

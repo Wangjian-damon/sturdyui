@@ -184,10 +184,10 @@ Sturdy UI 采用严格的单向依赖有向无环图（DAG）：`@sturdyui/proto
 ### 2. 一键门禁与环境体检 CLI（`sturdyui` / `packages/mcp-server`）
 - **`sturdyui check <targetUrlOrDir>`**：
   - 支持传入任意 HTTP URL 或本地静态构建目录（如 `./dist`）；若为目录，自动在 `127.0.0.1` 启动带 SPA `index.html` 回退的临时静态 HTTP 服务，结束后自动释放。
-  - 支持 `--src`（触发静态 `auditMotionCraft`）、`--design`、`--motion`、`--scenes <scenes.json>`（多路由场景及各场景独立 `probes`）、`--probes <probes.json>`、`--width` / `--height`（默认 `375×812`）、`--min-score`（默认 `95`）、`--strict-warnings`、`--html`（生成多场景零 CDN 看板）、`--shots-dir` 与 `--out`（输出机器可读 JSON 汇总）。
+  - 支持 `--src`（触发静态 `auditMotionCraft`）、`--design`、`--motion`、`--scenes <scenes.json>`（多路由场景及各场景独立 `probes`）、`--probes <probes.json>`、`--device <mobile|web|both>`（一键覆盖桌面 Web `1440×900` 与移动端 `375×812`）、`--width` / `--height`（默认 `375×812`）、`--min-score`（默认 `95`）、`--strict-warnings`、`--html`（生成多场景零 CDN 看板）、`--shots-dir` 与 `--out`（输出机器可读 JSON 汇总）。
   - 在多场景矩阵中复用单个无头 Chromium 实例（每个场景仍创建独立 `BrowserContext` 严格隔离），所有场景全部通过返回 `exitCode = 0`，任一失败返回 `exitCode = 1`。
 - **`sturdyui doctor [--json]`**：
-  - 自动检测 Node.js 版本（`>= 22.13.0`）、免实验标志 `node:sqlite` 可导入性、Playwright Chromium 与 WebKit 二进制可用性，以及可选外部工具 `vtracer` / `xcrun` 状态，并输出可直接复制的修复命令（如 `npx playwright install chromium webkit`）。
+  - 自动检测 Node.js 版本（`>= 20.0.0`；`>= 22.13.0` 可选启用内置免参数 `node:sqlite`）、Playwright Chromium 与 WebKit 二进制可用性，以及可选外部工具 `vtracer` / `xcrun` 状态，并输出可直接复制的修复命令（如 `npx playwright install chromium webkit`）。
 - **10 项标准 stdio MCP 工具（`sturdyui mcp`）**：
   - `sturdyui_check`
   - `sturdyui_export_design_contracts`

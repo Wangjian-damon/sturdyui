@@ -8,7 +8,7 @@ Zero-internal-dependency Zod schemas, TypeScript contracts, and JSON Schema expo
 npm i @sturdyui/protocol
 ```
 
-Requires **Node.js `>= 22.13.0`**.
+Requires **Node.js `>= 20.0.0`**.
 
 ## Purpose
 

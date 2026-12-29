@@ -8,7 +8,7 @@ Brownfield AST component harvester, `DESIGN.md` / `MOTION.md` contract synthesiz
 npm i @sturdyui/project-profiler
 ```
 
-Requires **Node.js `>= 22.13.0`**.
+Requires **Node.js `>= 20.0.0`**.
 
 ## Purpose
 

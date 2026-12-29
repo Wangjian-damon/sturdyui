@@ -8,7 +8,7 @@ Multi-source design ingestors (Figma JSON/API, W3C DTCG tokens, Lanhu snapshots,
 npm i @sturdyui/ingestors
 ```
 
-Requires **Node.js `>= 22.13.0`** (uses built-in unflagged `node:sqlite` — no `node-gyp` native SQLite bindings).
+Requires **Node.js `>= 20.0.0`** (Node `>= 22.13.0` enables optional built-in unflagged `node:sqlite` for the `AssetRegistry` icon dHash store — zero `node-gyp` native SQLite bindings).
 
 ## Purpose
 
