@@ -51,7 +51,7 @@ importers:
   packages/mcp-server:
     dependencies:
       '@modelcontextprotocol/sdk':
-        specifier: ^1.0.4
+        specifier: ^1.13.0
         version: 1.32.3(zod@3.25.76)
       '@sturdyui/ingestors':
         specifier: workspace:*

@@ -10,7 +10,7 @@ export const ALL_CHAOS_SCENARIOS: readonly ChaosScenario[] = [
 ];
 
 const LONG_UNBROKEN_SUFFIX =
-  '_超长混排极端抗压测试_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_CONTINUOUS';
+  '_LONG_UNBROKEN_STRESS_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_超长混排测试';
 
 export function mutateTextForScenario(
   original: string,

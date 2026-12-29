@@ -50,6 +50,13 @@ export const CheckSceneSchema = z.object({
 
 export type CheckSceneInput = z.infer<typeof CheckSceneSchema>;
 
+export const CHECK_DEVICE_PRESETS = ['mobile', 'web', 'both'] as const;
+export type CheckDevicePreset = (typeof CHECK_DEVICE_PRESETS)[number];
+
+export function isCheckDevicePreset(value: string): value is CheckDevicePreset {
+  return (CHECK_DEVICE_PRESETS as readonly string[]).includes(value);
+}
+
 export interface SturdyUiCheckOptions {
   targetUrlOrDir: string;
   srcDir?: string;
@@ -62,6 +69,8 @@ export interface SturdyUiCheckOptions {
   htmlPath?: string;
   outPath?: string;
   shotsDir?: string;
+  /** Device viewport preset: 'mobile' (375x812), 'web' (1440x900), or 'both' (runs both viewports per scene) */
+  device?: CheckDevicePreset;
   viewportPt?: { width: number; height: number };
   minScore?: number;
   strictWarnings?: boolean;
@@ -71,6 +80,7 @@ export interface CheckSceneSummary {
   id: string;
   name: string;
   routePath: string;
+  viewportPt?: { width: number; height: number };
   geometryScore: number;
   blockers: number;
   warnings: number;
@@ -96,6 +106,7 @@ export interface CheckSceneSummary {
 export interface CheckSummary {
   projectName: string;
   target: string;
+  device?: CheckDevicePreset;
   viewportPt: { width: number; height: number };
   minScore: number;
   strictWarnings: boolean;
@@ -280,7 +291,34 @@ function loadScenes(options: SturdyUiCheckOptions): CheckSceneInput[] {
 export async function runSturdyUiCheck(
   options: SturdyUiCheckOptions
 ): Promise<CheckRunResult> {
-  const viewportPt = options.viewportPt ?? { width: 375, height: 812 };
+  const devicePreset: CheckDevicePreset | undefined = options.device;
+  if (devicePreset === 'both' && options.viewportPt !== undefined) {
+    throw new Error(
+      'Cannot combine device="both" with an explicit viewportPt override; use device="web" or device="mobile" for a custom viewport.'
+    );
+  }
+  const viewportRuns: Array<{
+    suffix?: string;
+    label?: string;
+    viewportPt: { width: number; height: number };
+  }> =
+    devicePreset === 'both'
+      ? [
+          {
+            suffix: 'web',
+            label: 'Web 1440×900',
+            viewportPt: { width: 1440, height: 900 },
+          },
+          {
+            suffix: 'mobile',
+            label: 'Mobile 375×812',
+            viewportPt: { width: 375, height: 812 },
+          },
+        ]
+      : devicePreset === 'web'
+        ? [{ viewportPt: options.viewportPt ?? { width: 1440, height: 900 } }]
+        : [{ viewportPt: options.viewportPt ?? { width: 375, height: 812 } }];
+  const viewportPt = viewportRuns[0]!.viewportPt;
   const minScore = options.minScore ?? 95;
   const strictWarnings = options.strictWarnings ?? false;
 
@@ -353,104 +391,116 @@ export async function runSturdyUiCheck(
     }> = [];
 
     for (const scene of scenes) {
-      const t0 = Date.now();
-      const routePath = scene.routePath ?? '';
-      const sceneUrl = buildSceneUrl(baseTarget, routePath);
+      for (const vpRun of viewportRuns) {
+        const t0 = Date.now();
+        const routePath = scene.routePath ?? '';
+        const sceneUrl = buildSceneUrl(baseTarget, routePath);
+        const runSceneId = vpRun.suffix ? `${scene.id}@${vpRun.suffix}` : scene.id;
+        const runSceneName = vpRun.label
+          ? `${scene.name} (${vpRun.label})`
+          : scene.name;
+        const runScene: CheckSceneInput = {
+          ...scene,
+          id: runSceneId,
+          name: runSceneName,
+        };
 
-      const report = await runFastLoopVerification({
-        targetUrlOrFilePath: sceneUrl,
-        viewportPt,
-        enableRuntimeHygiene: true,
-        enableMotionCraftRuntime: true,
-        motionContract,
-        motionInteractionProbes: scene.probes,
-        freezeMotionForStaticGates: true,
-        settleWaitMs: 250,
-        browser,
-      });
-
-      let baselineScreenshotPath: string | undefined;
-      if (shotsDir) {
-        const safeId =
-          scene.id.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'scene';
-        baselineScreenshotPath = join(shotsDir, `${safeId}-baseline.png`);
-        const shotCtx = await browser.newContext({
-          viewport: {
-            width: Math.round(viewportPt.width),
-            height: Math.round(viewportPt.height),
-          },
-          deviceScaleFactor: 2,
+        const report = await runFastLoopVerification({
+          targetUrlOrFilePath: sceneUrl,
+          viewportPt: vpRun.viewportPt,
+          enableRuntimeHygiene: true,
+          enableMotionCraftRuntime: true,
+          motionContract,
+          motionInteractionProbes: scene.probes,
+          freezeMotionForStaticGates: true,
+          settleWaitMs: 250,
+          browser,
         });
-        try {
-          const shotPage = await shotCtx.newPage();
-          try {
-            await shotPage.goto(sceneUrl, {
-              waitUntil: 'networkidle',
-              timeout: 15000,
-            });
-          } catch {
-            await shotPage.goto(sceneUrl, { waitUntil: 'load' });
-          }
-          await shotPage.waitForTimeout(250);
-          await shotPage.screenshot({
-            path: baselineScreenshotPath,
-            fullPage: false,
+
+        let baselineScreenshotPath: string | undefined;
+        if (shotsDir) {
+          const safeId =
+            runSceneId.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'scene';
+          baselineScreenshotPath = join(shotsDir, `${safeId}-baseline.png`);
+          const shotCtx = await browser.newContext({
+            viewport: {
+              width: Math.round(vpRun.viewportPt.width),
+              height: Math.round(vpRun.viewportPt.height),
+            },
+            deviceScaleFactor: 2,
           });
-        } finally {
-          await shotCtx.close().catch(() => {});
+          try {
+            const shotPage = await shotCtx.newPage();
+            try {
+              await shotPage.goto(sceneUrl, {
+                waitUntil: 'networkidle',
+                timeout: 15000,
+              });
+            } catch {
+              await shotPage.goto(sceneUrl, { waitUntil: 'load' });
+            }
+            await shotPage.waitForTimeout(250);
+            await shotPage.screenshot({
+              path: baselineScreenshotPath,
+              fullPage: false,
+            });
+          } finally {
+            await shotCtx.close().catch(() => {});
+          }
         }
+
+        const blockers = report.violations.filter(
+          (v) => v.severity === 'blocker'
+        ).length;
+        const warnings = report.violations.filter(
+          (v) => v.severity === 'warning'
+        ).length;
+        const scenePassed =
+          report.finalGeometryScore >= minScore &&
+          blockers === 0 &&
+          (!strictWarnings || warnings === 0) &&
+          (report.productionGate?.overallPassed ?? true);
+
+        if (!scenePassed) {
+          overallPassed = false;
+        }
+
+        const elapsedMs = Date.now() - t0;
+        const summary: CheckSceneSummary = {
+          id: runSceneId,
+          name: runSceneName,
+          routePath,
+          viewportPt: vpRun.viewportPt,
+          geometryScore: report.finalGeometryScore,
+          blockers,
+          warnings,
+          overallPassed: scenePassed,
+          clippedImages: report.productionGate?.runtimeHygiene?.clippedImageCount ?? 0,
+          clsScore: report.productionGate?.runtimeHygiene?.clsScore ?? 0,
+          motionScore: report.productionGate?.motionCraft?.craftScore ?? 100,
+          probesRun: scene.probes?.length ?? 0,
+          elapsedMs,
+          ...(baselineScreenshotPath ? { baselineScreenshotPath } : {}),
+          violations: report.violations.map((v) => ({
+            severity: v.severity,
+            ruleId: v.ruleId,
+            scenario: v.scenario,
+            ...(v.selector ? { selector: v.selector } : {}),
+            ...(v.sourceLoc ? { sourceLoc: v.sourceLoc } : {}),
+            measuredValue: v.measuredValue,
+            expectedConstraint: v.expectedConstraint,
+            suggestedFixHint: v.suggestedFixHint,
+          })),
+        };
+
+        executedScenes.push({
+          scene: runScene,
+          report,
+          baselineScreenshotPath,
+          elapsedMs,
+          summary,
+        });
       }
-
-      const blockers = report.violations.filter(
-        (v) => v.severity === 'blocker'
-      ).length;
-      const warnings = report.violations.filter(
-        (v) => v.severity === 'warning'
-      ).length;
-      const scenePassed =
-        report.finalGeometryScore >= minScore &&
-        blockers === 0 &&
-        (!strictWarnings || warnings === 0) &&
-        (report.productionGate?.overallPassed ?? true);
-
-      if (!scenePassed) {
-        overallPassed = false;
-      }
-
-      const elapsedMs = Date.now() - t0;
-      const summary: CheckSceneSummary = {
-        id: scene.id,
-        name: scene.name,
-        routePath,
-        geometryScore: report.finalGeometryScore,
-        blockers,
-        warnings,
-        overallPassed: scenePassed,
-        clippedImages: report.productionGate?.runtimeHygiene?.clippedImageCount ?? 0,
-        clsScore: report.productionGate?.runtimeHygiene?.clsScore ?? 0,
-        motionScore: report.productionGate?.motionCraft?.craftScore ?? 100,
-        probesRun: scene.probes?.length ?? 0,
-        elapsedMs,
-        ...(baselineScreenshotPath ? { baselineScreenshotPath } : {}),
-        violations: report.violations.map((v) => ({
-          severity: v.severity,
-          ruleId: v.ruleId,
-          scenario: v.scenario,
-          ...(v.selector ? { selector: v.selector } : {}),
-          ...(v.sourceLoc ? { sourceLoc: v.sourceLoc } : {}),
-          measuredValue: v.measuredValue,
-          expectedConstraint: v.expectedConstraint,
-          suggestedFixHint: v.suggestedFixHint,
-        })),
-      };
-
-      executedScenes.push({
-        scene,
-        report,
-        baselineScreenshotPath,
-        elapsedMs,
-        summary,
-      });
     }
 
     const projectName =
@@ -513,6 +563,7 @@ export async function runSturdyUiCheck(
     const summary: CheckSummary = {
       projectName,
       target: options.targetUrlOrDir,
+      ...(devicePreset ? { device: devicePreset } : {}),
       viewportPt,
       minScore,
       strictWarnings,
@@ -555,4 +606,88 @@ export async function runSturdyUiCheck(
       await staticServer.close().catch(() => {});
     }
   }
+}
+
+export function formatCheckReport(summary: CheckSummary): string {
+  const lines: string[] = [];
+  const strictTag = summary.strictWarnings ? ' · strict warnings' : '';
+  const vpLabel =
+    summary.device === 'both'
+      ? 'Web 1440×900 + Mobile 375×812'
+      : `${summary.viewportPt.width}×${summary.viewportPt.height}`;
+  lines.push(
+    `Sturdy UI Check — ${summary.projectName} (${vpLabel} · min G>=${summary.minScore}${strictTag})`
+  );
+  lines.push(`Target: ${summary.target}`);
+  lines.push('');
+
+  let passedScenes = 0;
+  for (const scene of summary.scenes) {
+    if (scene.overallPassed) passedScenes += 1;
+    const tag = scene.overallPassed ? '[PASS]' : '[FAIL]';
+    const probePart = scene.probesRun > 0 ? ` · ${scene.probesRun} probes` : '';
+    const routePart = scene.routePath ? ` (${scene.routePath})` : '';
+    lines.push(
+      `${tag} ${scene.id} · ${scene.name}${routePart}   G=${scene.geometryScore}/100 · ${scene.blockers} blockers · ${scene.warnings} warnings${probePart} · ${scene.elapsedMs}ms`
+    );
+
+    if (scene.violations.length > 0) {
+      const sorted = [...scene.violations].sort((a, b) =>
+        a.severity === b.severity ? 0 : a.severity === 'blocker' ? -1 : 1
+      );
+      const maxDisplayed = 6;
+      for (const v of sorted.slice(0, maxDisplayed)) {
+        const sev = v.severity === 'blocker' ? 'BLOCKER' : 'WARN';
+        const loc = v.sourceLoc ?? v.selector ?? '(page)';
+        lines.push(`  - [${sev}] ${v.ruleId} [${v.scenario}] ${loc}`);
+        lines.push(`    Measured: ${v.measuredValue}`);
+        lines.push(`    Fix:      ${v.suggestedFixHint}`);
+      }
+      if (sorted.length > maxDisplayed) {
+        lines.push(
+          `  ... (+${sorted.length - maxDisplayed} more violation(s); pass --json or --html <path> for full details)`
+        );
+      }
+    }
+  }
+
+  if (summary.staticMotionAudit) {
+    const m = summary.staticMotionAudit;
+    const mPassed =
+      m.passed && (!summary.strictWarnings || m.warningCount === 0);
+    const mTag = mPassed ? '[PASS]' : '[FAIL]';
+    lines.push('');
+    lines.push(
+      `Static Motion Audit: ${mTag} ${m.craftScore}/100 (${m.filesScanned} files · ${m.blockerCount} blockers · ${m.warningCount} warnings)`
+    );
+    const motionViolations = [...(summary.staticMotionViolations ?? [])].sort(
+      (a, b) =>
+        a.severity === b.severity ? 0 : a.severity === 'blocker' ? -1 : 1
+    );
+    for (const v of motionViolations.slice(0, 4)) {
+      const sev = v.severity === 'blocker' ? 'BLOCKER' : 'WARN';
+      const loc = v.sourceLoc ?? '(source)';
+      lines.push(`  - [${sev}] ${v.ruleId} ${loc} — ${v.measuredValue}`);
+    }
+    if (motionViolations.length > 4) {
+      lines.push(
+        `  ... (+${motionViolations.length - 4} more motion issue(s); pass --json for full list)`
+      );
+    }
+  }
+
+  lines.push('');
+  if (summary.signoffHtmlPath) {
+    lines.push(`Signoff HTML: ${summary.signoffHtmlPath}`);
+  }
+  const verdict = summary.overallPassed ? 'PASS' : 'FAIL';
+  lines.push(
+    `Result: ${verdict} (${passedScenes}/${summary.scenes.length} scenes passed)`
+  );
+  if (!summary.overallPassed && !summary.signoffHtmlPath) {
+    lines.push(
+      'Tip: Pass --html ./.sturdyui-out/signoff-board.html for an offline visual report, or --json for machine output.'
+    );
+  }
+  return lines.join('\n');
 }

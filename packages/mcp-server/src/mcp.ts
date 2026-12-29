@@ -6,6 +6,7 @@ import { z } from 'zod';
 import {
   extractMoodboardVisualSeed,
   ingestDesignSource,
+  isWebpageMoodboardUrl,
 } from '@sturdyui/ingestors';
 import { compileRawToDesignIntent } from '@sturdyui/intent-compiler';
 import {
@@ -82,11 +83,23 @@ function loadJsonArg<T>(
   );
 }
 
+const STURDYUI_MCP_INSTRUCTIONS = `Sturdy UI helps you faithfully turn a user's Figma design, existing webpage URL, screenshot, or one-sentence idea into a working Web App, Mini Program, or Mobile UI — even when the user is NOT a frontend engineer.
+
+Default 3-step autopilot workflow (do not ask non-frontend users to write CSS or manually spot UI bugs):
+1. Lock the visual & motion blueprint FIRST via \`sturdyui_export_design_contracts\` (pass \`referenceUrl\` for an existing webpage URL, \`moodboardImagePath\` for a local screenshot, \`intentDocPaths\` after \`sturdyui_compile_design_to_ir\` for Figma/Lanhu, or \`brief\` for a 1-sentence idea; pass \`outputDir\` to write DESIGN.md + MOTION.md).
+2. Build the complete runnable app strictly following DESIGN.md and MOTION.md (attach \`data-sturdy-loc="src/File.tsx:line"\` on key containers/buttons so issues pinpoint exact source lines; keep flexible text truncating cleanly with \`min-width: 0\` and rigid badges with \`flex-shrink: 0\`; add bottom clearance for sticky bars; keep mobile tap targets >= 44x44pt).
+3. Build and run \`sturdyui_check\` on the built folder (or live URL). If any layout, contrast, or motion issue fails, fix it automatically and re-run \`sturdyui_check\` until passing — then hand the user a clear preview command/URL and plain-language summary.`;
+
 export function createSturdyUiMcpServer(): McpServer {
-  const server = new McpServer({
-    name: 'sturdyui',
-    version: '0.1.1',
-  });
+  const server = new McpServer(
+    {
+      name: 'sturdyui',
+      version: '0.1.1',
+    },
+    {
+      instructions: STURDYUI_MCP_INSTRUCTIONS,
+    }
+  );
 
   // 1. sturdyui_compile_design_to_ir
   server.registerTool(
@@ -609,7 +622,7 @@ export function createSturdyUiMcpServer(): McpServer {
     'sturdyui_export_design_contracts',
     {
       description:
-        'Distills verified DesignIntentDocument(s) and/or a repository ProjectProfile into locked, human- and AI-readable DESIGN.md + MOTION.md contracts so future features can be built natively in-system without needing dedicated Figma mockups. Automatically preserves existing ## Variants when refreshing DESIGN.md.',
+        'Compiles locked, AI-readable DESIGN.md + MOTION.md contracts from any starting point: Figma/Lanhu DesignIntentDocument(s), a local screenshot/moodboard image (moodboardImagePath), an existing live webpage URL (referenceUrl, auto-captured via headless Chromium), an existing repo (repoRoot), or a one-sentence brief. Preserves existing ## Variants when refreshing DESIGN.md.',
       inputSchema: {
         projectName: z.string().min(1),
         repoRoot: z.string().optional(),
@@ -628,6 +641,8 @@ export function createSturdyUiMcpServer(): McpServer {
           ])
           .optional(),
         moodboardImagePath: z.string().min(1).optional(),
+        referenceUrl: z.string().min(1).optional(),
+        referenceDevice: z.enum(['web', 'mobile']).optional(),
         brief: z.string().min(1).optional(),
         accentHex: z.string().min(1).optional(),
         motionPreset: z.enum(['standard', 'wechat', 'linear', 'apple']).optional(),
@@ -675,8 +690,21 @@ export function createSturdyUiMcpServer(): McpServer {
           (t) => t.category === 'color' && Boolean(t.normalizedHex)
         )
       );
-      const moodboardSeed = args.moodboardImagePath
-        ? await extractMoodboardVisualSeed(args.moodboardImagePath)
+      if (args.moodboardImagePath && args.referenceUrl) {
+        throw new Error(
+          'Pass either moodboardImagePath or referenceUrl (not both).'
+        );
+      }
+      if (args.referenceUrl && !isWebpageMoodboardUrl(args.referenceUrl)) {
+        throw new Error(
+          `Invalid referenceUrl="${args.referenceUrl}": expected an http(s):// or file:// HTML URL.`
+        );
+      }
+      const moodboardSource = args.moodboardImagePath ?? args.referenceUrl;
+      const moodboardSeed = moodboardSource
+        ? await extractMoodboardVisualSeed(moodboardSource, {
+            ...(args.referenceDevice ? { device: args.referenceDevice } : {}),
+          })
         : undefined;
 
       const resolvedArchetype: DesignArchetypeId | undefined =
@@ -796,6 +824,7 @@ export function createSturdyUiMcpServer(): McpServer {
         htmlPath: z.string().optional(),
         outputPath: z.string().optional(),
         shotsDir: z.string().optional(),
+        device: z.enum(['mobile', 'web', 'both']).optional(),
         viewportPt: z
           .object({
             width: z.number().positive().max(10000),
@@ -819,6 +848,7 @@ export function createSturdyUiMcpServer(): McpServer {
         htmlPath: args.htmlPath,
         outPath: args.outputPath,
         shotsDir: args.shotsDir,
+        device: args.device,
         viewportPt: args.viewportPt,
         minScore: args.minScore,
         strictWarnings: args.strictWarnings,
@@ -827,6 +857,276 @@ export function createSturdyUiMcpServer(): McpServer {
       return {
         content: [
           { type: 'text', text: JSON.stringify(result.summary, null, 2) },
+        ],
+      };
+    }
+  );
+
+  // Built-in MCP Prompts for non-frontend builders (zero-jargon entry points)
+  const resolvePlatformSpec = (
+    platform?: string
+  ): {
+    dialect: 'h5-react' | 'h5-vue' | 'weapp-taro' | 'ios-swiftui';
+    label: string;
+    viewportHint: string;
+    checkDevice: 'mobile' | 'web' | 'both';
+    refDevice: 'web' | 'mobile';
+  } => {
+    const p = (platform ?? '').trim().toLowerCase();
+    if (
+      p.includes('mini') ||
+      p.includes('wechat') ||
+      p.includes('taro') ||
+      p.includes('小程序')
+    ) {
+      return {
+        dialect: 'weapp-taro',
+        label: 'WeChat Mini Program (Taro)',
+        viewportHint: '375x812 mobile viewport',
+        checkDevice: 'mobile',
+        refDevice: 'mobile',
+      };
+    }
+    if (p.includes('ios') || p.includes('swift')) {
+      return {
+        dialect: 'ios-swiftui',
+        label: 'iOS (SwiftUI)',
+        viewportHint: '375x812 mobile viewport',
+        checkDevice: 'mobile',
+        refDevice: 'mobile',
+      };
+    }
+    if (p.includes('both') || p.includes('双端') || p.includes('全端')) {
+      return {
+        dialect: 'h5-react',
+        label: 'Responsive Web + Mobile App (1440x900 & 375x812)',
+        viewportHint: 'both desktop web & mobile viewports',
+        checkDevice: 'both',
+        refDevice: 'web',
+      };
+    }
+    if (p.includes('mobile') || p.includes('h5') || p.includes('移动') || p.includes('手机')) {
+      return {
+        dialect: 'h5-vue',
+        label: 'Mobile Web App (375x812 mobile-first)',
+        viewportHint: '375x812 mobile viewport',
+        checkDevice: 'mobile',
+        refDevice: 'mobile',
+      };
+    }
+    if (p.includes('vue')) {
+      return {
+        dialect: 'h5-vue',
+        label: 'Vue 3 Web App',
+        viewportHint: 'responsive desktop & mobile viewport',
+        checkDevice: 'both',
+        refDevice: 'web',
+      };
+    }
+    return {
+      dialect: 'h5-react',
+      label: 'React Web App',
+      viewportHint: 'responsive desktop & mobile viewport',
+      checkDevice: 'both',
+      refDevice: 'web',
+    };
+  };
+
+  const resolveStyleArchetype = (
+    style?: string
+  ): DesignArchetypeId | undefined => {
+    const s = (style ?? '').trim().toLowerCase();
+    if (!s) return undefined;
+    if (s.includes('dark') || s.includes('saas') || s.includes('linear')) {
+      return 'linear-craft';
+    }
+    if (s.includes('wechat') || s.includes('mini') || s.includes('微信')) {
+      return 'wechat-utility';
+    }
+    if (s.includes('warm') || s.includes('editorial') || s.includes('暖')) {
+      return 'editorial-warm';
+    }
+    if (s.includes('apple') || s.includes('tactile') || s.includes('light')) {
+      return 'apple-tactile';
+    }
+    return undefined;
+  };
+
+  server.registerPrompt(
+    'build_from_webpage',
+    {
+      title: 'Build an app inspired by an existing webpage URL',
+      description:
+        'Paste any webpage URL you like and describe your own app idea — Sturdy UI extracts the look & feel, builds your original app, and auto-fixes UI bugs.',
+      argsSchema: {
+        url: z
+          .string()
+          .min(1)
+          .describe('Existing webpage URL whose style you like (e.g. https://linear.app)'),
+        idea: z
+          .string()
+          .min(1)
+          .describe('What you want to build in plain words (e.g. my studio payout tracker)'),
+        platform: z
+          .string()
+          .optional()
+          .describe('Optional target: web (default), mini-program, or mobile'),
+      },
+    },
+    async ({ url, idea, platform }) => {
+      const spec = resolvePlatformSpec(platform);
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Build an original ${spec.label} (${spec.viewportHint}) for this idea: "${idea}"`,
+                `Visual reference webpage: ${url}`,
+                '',
+                'Follow the Sturdy UI autopilot workflow (explain outcomes in plain, non-frontend language):',
+                `1. Choose a short original projectName, then call sturdyui_export_design_contracts with projectName="<AppName>", targetDialect="${spec.dialect}", referenceUrl="${url}", referenceDevice="${spec.refDevice}", brief="${idea}", and outputDir="." to extract the site's colors, layout skeleton, typography & motion DNA into DESIGN.md and MOTION.md (use 100% original branding, copy, and assets).`,
+                '2. Build the complete runnable app strictly matching DESIGN.md and MOTION.md, with realistic sample data and smooth interactions.',
+                `3. Run sturdyui_check with device="${spec.checkDevice}" on the built output, automatically fix any overlapping text, clipped buttons, or motion issues until it passes cleanly, then tell me how to open and preview my app.`,
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerPrompt(
+    'build_from_screenshot',
+    {
+      title: 'Build an app from a screenshot or inspiration image',
+      description:
+        'Point to a local screenshot or design reference image and describe your app — Sturdy UI locks the colors & vibe, builds the app, and auto-fixes layout bugs.',
+      argsSchema: {
+        imagePath: z
+          .string()
+          .min(1)
+          .describe('Local path to your screenshot or inspiration image (e.g. ./ref.png)'),
+        idea: z
+          .string()
+          .min(1)
+          .describe('What you want to build in plain words'),
+        platform: z
+          .string()
+          .optional()
+          .describe('Optional target: web (default), mini-program, or mobile'),
+      },
+    },
+    async ({ imagePath, idea, platform }) => {
+      const spec = resolvePlatformSpec(platform);
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Build an original ${spec.label} (${spec.viewportHint}) for this idea: "${idea}"`,
+                `Visual reference screenshot: ${imagePath}`,
+                '',
+                'Follow the Sturdy UI autopilot workflow (keep explanations plain and friendly for a non-frontend builder):',
+                `1. Choose a short original projectName, then call sturdyui_export_design_contracts with projectName="<AppName>", targetDialect="${spec.dialect}", moodboardImagePath="${imagePath}", brief="${idea}", and outputDir="." to lock DESIGN.md and MOTION.md (or sturdyui_compile_design_to_ir with sourceKind="screenshot" if 1:1 restoration is requested).`,
+                '2. Build the complete interactive app strictly obeying DESIGN.md and MOTION.md.',
+                `3. Run sturdyui_check with device="${spec.checkDevice}" on the built app, auto-fix every layout or motion defect until it passes cleanly, and show me how to open the finished app.`,
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerPrompt(
+    'build_from_figma',
+    {
+      title: 'Turn a Figma design into a working app 1:1',
+      description:
+        'Provide a Figma file key/node ID or exported Figma JSON path to restore your design faithfully into a real Web App or Mini Program.',
+      argsSchema: {
+        figmaInput: z
+          .string()
+          .min(1)
+          .describe('Path to Figma JSON export or Figma URL / fileKey:nodeId'),
+        idea: z
+          .string()
+          .optional()
+          .describe('Optional extra notes or interaction requirements'),
+        platform: z
+          .string()
+          .optional()
+          .describe('Optional target: web (default), mini-program, or mobile'),
+      },
+    },
+    async ({ figmaInput, idea, platform }) => {
+      const spec = resolvePlatformSpec(platform);
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Faithfully restore this Figma design (${figmaInput}) into a working ${spec.label} (${spec.viewportHint}).${idea ? ` Extra requirements: ${idea}` : ''}`,
+                '',
+                'Follow the Sturdy UI autopilot workflow (keep final summary clear for a non-frontend user):',
+                `1. Compile the Figma input with sturdyui_compile_design_to_ir, then call sturdyui_export_design_contracts with projectName="<AppName>", targetDialect="${spec.dialect}", intentDocPaths=[...], and outputDir="." to lock DESIGN.md + MOTION.md.`,
+                '2. Build the working interactive screens matching the design tokens, spacing, and typography.',
+                `3. Run sturdyui_check with device="${spec.checkDevice}", automatically fix any visual, contrast, overflow, or interaction defects until passing, and tell me how to preview the finished app.`,
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerPrompt(
+    'build_from_idea',
+    {
+      title: 'Build a polished app from one sentence (no design needed)',
+      description:
+        'No Figma or screenshot? Just describe your idea in one sentence — Sturdy UI chooses a clean design system, builds the app, and verifies it automatically.',
+      argsSchema: {
+        idea: z
+          .string()
+          .min(1)
+          .describe('Describe the app you want in plain words (e.g. a calm personal subscription tracker)'),
+        platform: z
+          .string()
+          .optional()
+          .describe('Optional target: web (default), mini-program, or mobile'),
+        style: z
+          .string()
+          .optional()
+          .describe('Optional vibe: apple, dark-saas, wechat, or warm'),
+      },
+    },
+    async ({ idea, platform, style }) => {
+      const spec = resolvePlatformSpec(platform);
+      const archetype = resolveStyleArchetype(style);
+      const archetypeClause = archetype ? `, archetype="${archetype}"` : '';
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `Design and build a complete, polished ${spec.label} (${spec.viewportHint}) from this idea: "${idea}"${style ? ` (preferred style vibe: ${style})` : ''}.`,
+                '',
+                'Follow the Sturdy UI autopilot workflow (speak in plain language — do not expect me to debug CSS):',
+                `1. Choose a short original projectName, then call sturdyui_export_design_contracts with projectName="<AppName>", targetDialect="${spec.dialect}"${archetypeClause}, brief="${idea}", and outputDir="." to generate DESIGN.md and MOTION.md.`,
+                '2. Build the full interactive app with thoughtful defaults, realistic sample content, and smooth transitions.',
+                `3. Run sturdyui_check with device="${spec.checkDevice}" on the built app, auto-fix any layout or animation glitches until passing cleanly, and tell me how to open and test my app.`,
+              ].join('\n'),
+            },
+          },
         ],
       };
     }

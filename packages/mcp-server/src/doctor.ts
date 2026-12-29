@@ -6,6 +6,10 @@ import {
   resolveChromiumExecutable,
   type ResolveChromiumOptions,
 } from '@sturdyui/verifiers-fast';
+import {
+  isNodeSqliteVersionSupported,
+  isNodeVersionSupported,
+} from './node-version';
 
 export interface DoctorOptions {
   chromiumResolveOptions?: ResolveChromiumOptions;
@@ -42,18 +46,6 @@ function shortenHomePath(p: string): string {
     return `~${p.slice(home.length)}`;
   }
   return p;
-}
-
-function isNodeVersionSupported(version: string): boolean {
-  const parts = version
-    .replace(/^v/, '')
-    .split('.')
-    .map((n) => Number.parseInt(n, 10));
-  const major = parts[0] ?? 0;
-  const minor = parts[1] ?? 0;
-  if (major > 22) return true;
-  if (major === 22 && minor >= 13) return true;
-  return false;
 }
 
 function findBinaryOnPath(binaryName: string): string | undefined {
@@ -135,16 +127,18 @@ function findCachedWebKitExecutable(): string | undefined {
 }
 
 async function checkNodeSqlite(): Promise<DoctorCheckItem> {
+  const sqliteNodeOk = isNodeSqliteVersionSupported(process.versions.node);
   const hasExperimentalFlag = process.execArgv.includes('--experimental-sqlite');
-  if (hasExperimentalFlag && !isNodeVersionSupported(process.versions.node)) {
+  if (!sqliteNodeOk && hasExperimentalFlag) {
     return {
       id: 'node-sqlite',
       label: 'Built-in node:sqlite',
-      required: true,
-      status: 'fail',
+      required: false,
+      status: 'warn',
       detail:
-        'node:sqlite currently relies on --experimental-sqlite on Node <22.13.0',
-      fixCommand: 'Upgrade to Node.js >=22.13.0 so node:sqlite works unflagged',
+        'node:sqlite relies on --experimental-sqlite on Node <22.13.0 (core setup/export-contracts/check/MCP work without it)',
+      fixCommand:
+        'Upgrade to Node.js >=22.13.0 for optional icon dHash DB & legacy baseline diff',
     };
   }
 
@@ -155,10 +149,12 @@ async function checkNodeSqlite(): Promise<DoctorCheckItem> {
       return {
         id: 'node-sqlite',
         label: 'Built-in node:sqlite',
-        required: true,
-        status: 'fail',
-        detail: 'node:sqlite imported but DatabaseSync export is missing',
-        fixCommand: 'Upgrade to Node.js >=22.13.0',
+        required: false,
+        status: 'warn',
+        detail:
+          'Optional: node:sqlite unavailable (core setup/export-contracts/check/MCP work without it)',
+        fixCommand:
+          'Upgrade to Node.js >=22.13.0 for optional icon dHash DB & legacy baseline diff',
       };
     }
     const db = new sqliteMod.DatabaseSync(':memory:');
@@ -166,18 +162,20 @@ async function checkNodeSqlite(): Promise<DoctorCheckItem> {
     return {
       id: 'node-sqlite',
       label: 'Built-in node:sqlite',
-      required: true,
+      required: false,
       status: 'pass',
       detail: 'DatabaseSync available without --experimental-sqlite',
     };
-  } catch (err) {
+  } catch {
     return {
       id: 'node-sqlite',
       label: 'Built-in node:sqlite',
-      required: true,
-      status: 'fail',
-      detail: `Failed to import node:sqlite: ${err instanceof Error ? err.message : String(err)}`,
-      fixCommand: 'Upgrade to Node.js >=22.13.0 where node:sqlite is enabled by default',
+      required: false,
+      status: 'warn',
+      detail:
+        'Optional: unavailable on Node <22.13.0 (core setup/export-contracts/check/MCP still work)',
+      fixCommand:
+        'Upgrade to Node.js >=22.13.0 for optional icon dHash DB & legacy baseline diff',
     };
   }
 }
@@ -282,18 +280,18 @@ export async function runDoctor(
   const nodeCheck: DoctorCheckItem = nodeOk
     ? {
         id: 'node',
-        label: 'Node.js >=22.13.0',
+        label: 'Node.js >=20.0.0',
         required: true,
         status: 'pass',
         detail: `v${nodeVersion}`,
       }
     : {
         id: 'node',
-        label: 'Node.js >=22.13.0',
+        label: 'Node.js >=20.0.0',
         required: true,
         status: 'fail',
-        detail: `Found v${nodeVersion}, expected >=22.13.0`,
-        fixCommand: 'Install Node.js >=22.13.0 (e.g. nvm install 22 && nvm use 22)',
+        detail: `Found v${nodeVersion}, expected >=20.0.0`,
+        fixCommand: 'Install Node.js >=20.0.0 (recommended >=22.13.0 for full SQLite persistence)',
       };
 
   const sqliteCheck = await checkNodeSqlite();

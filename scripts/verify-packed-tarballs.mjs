@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -166,17 +167,34 @@ async function main() {
             `Tarball ${entry.filename} is missing bundled skill file: package/skills/sturdyui/SKILL.md`
           );
         }
-        if (pkgJson.bin?.sturdyui !== './dist/index.js') {
+        if (pkgJson.bin?.sturdyui !== './dist/bin.js') {
           throw new Error(
-            `Tarball ${entry.filename} missing bin.sturdyui === "./dist/index.js"`
+            `Tarball ${entry.filename} missing bin.sturdyui === "./dist/bin.js"`
           );
         }
-        const indexJs = readTarFileText(entry.fullPath, 'package/dist/index.js');
-        if (!indexJs.startsWith('#!/usr/bin/env node\n')) {
+        if (!entrySet.has('package/dist/bin.js')) {
           throw new Error(
-            `Tarball ${entry.filename} package/dist/index.js does not start with "#!/usr/bin/env node"`
+            `Tarball ${entry.filename} is missing required CLI entry: package/dist/bin.js`
           );
         }
+        const binJs = readTarFileText(entry.fullPath, 'package/dist/bin.js');
+        if (!binJs.startsWith('#!/usr/bin/env node\n')) {
+          throw new Error(
+            `Tarball ${entry.filename} package/dist/bin.js does not start with "#!/usr/bin/env node"`
+          );
+        }
+        if (/^\s*import\b(?!\s*\()/m.test(binJs)) {
+          throw new Error(
+            `Tarball ${entry.filename} package/dist/bin.js must not have static ESM imports before the Node version guard`
+          );
+        }
+      }
+
+      const indexJs = readTarFileText(entry.fullPath, 'package/dist/index.js');
+      if (/^\s*import\b[^;\n]*['"]node:sqlite['"]/m.test(indexJs)) {
+        throw new Error(
+          `Tarball ${entry.filename} package/dist/index.js must not statically import node:sqlite (must lazy-load for Node 20 LTS compatibility)`
+        );
       }
 
       const sizeBytes = statSync(entry.fullPath).size;
@@ -255,7 +273,8 @@ async function main() {
         'const summary = getSturdyUiCapabilitiesSummary();',
         "if (summary.name !== 'sturdyui') throw new Error(`Unexpected name: ${summary.name}`);",
         'if (summary.mcpTools.length !== 10) throw new Error(`Expected 10 MCP tools, got ${summary.mcpTools.length}`);',
-        'if (summary.cliCommands.length !== 14) throw new Error(`Expected 14 CLI commands, got ${summary.cliCommands.length}`);',
+        'if (summary.cliCommands.length !== 15) throw new Error(`Expected 15 CLI commands, got ${summary.cliCommands.length}`);',
+        'if (summary.mcpPrompts.length !== 4) throw new Error(`Expected 4 MCP prompts, got ${summary.mcpPrompts.length}`);',
         'if (summary.schemas.length === 0) throw new Error("Expected exported protocol schemas");',
         'console.log(JSON.stringify(summary));',
       ].join('\n'),
@@ -295,6 +314,64 @@ async function main() {
       );
     }
     console.log('  [OK] sturdyui init-skill extracted bundled SKILL.md from tarball');
+
+    // Smoke test 5: sturdyui setup configures MCP + Skill in one command from packed tarball
+    const setupTargetDir = join(tmpDir, 'setup-demo-proj');
+    mkdirSync(setupTargetDir, { recursive: true });
+    const setupRes = runChecked(
+      process.execPath,
+      [binPath, 'setup', '--dir', setupTargetDir, '--client', 'cursor', '--json'],
+      { cwd: consumerDir }
+    );
+    const setupJson = JSON.parse(setupRes.stdout.trim());
+    if (
+      !Array.isArray(setupJson.clients) ||
+      setupJson.clients.length !== 1 ||
+      setupJson.clients[0].client !== 'cursor' ||
+      setupJson.clients[0].mcpStatus !== 'created' ||
+      setupJson.clients[0].skillStatus !== 'written' ||
+      !existsSync(join(setupTargetDir, '.cursor', 'mcp.json')) ||
+      !existsSync(join(setupTargetDir, '.cursor', 'skills', 'sturdyui', 'SKILL.md'))
+    ) {
+      throw new Error(
+        `Unexpected sturdyui setup output from tarball install:\n${setupRes.stdout}`
+      );
+    }
+    console.log('  [OK] sturdyui setup configured Cursor MCP + bundled SKILL.md from tarball');
+
+    // Smoke test 6: Node 20 LTS simulation — importing all installed packages must succeed without node:sqlite
+    const node20SimPath = join(consumerDir, 'smoke-node20-no-sqlite.mjs');
+    writeFileSync(
+      node20SimPath,
+      [
+        "import Module from 'node:module';",
+        'const origLoad = Module._load;',
+        'Module._load = function patchedLoad(request, parent, isMain) {',
+        "  if (request === 'node:sqlite' || request === 'sqlite') {",
+        "    const err = new Error('No such built-in module: ' + request);",
+        "    err.code = 'ERR_UNKNOWN_BUILTIN_MODULE';",
+        '    throw err;',
+        '  }',
+        '  return origLoad.call(this, request, parent, isMain);',
+        '};',
+        "const pkgs = ['sturdyui', '@sturdyui/protocol', '@sturdyui/ingestors', '@sturdyui/intent-compiler', '@sturdyui/project-profiler', '@sturdyui/verifiers-fast', '@sturdyui/probes-host'];",
+        'const mods = await Promise.all(pkgs.map((p) => import(p)));',
+        "const doctor = await mods[0].runCli(['doctor', '--json']);",
+        'const parsed = JSON.parse(doctor.stdout);',
+        "if (doctor.exitCode !== 0 || parsed.ok !== true) throw new Error('doctor failed under Node 20 simulation');",
+        "const sqliteCheck = parsed.checks.find((c) => c.id === 'node-sqlite');",
+        "if (sqliteCheck?.status !== 'warn') throw new Error(`Expected node-sqlite warn, got ${sqliteCheck?.status}`);",
+        'console.log(JSON.stringify({ ok: true, imported: pkgs.length, sqliteStatus: sqliteCheck.status }));',
+      ].join('\n'),
+      'utf8'
+    );
+    const node20Res = runChecked(process.execPath, [node20SimPath], {
+      cwd: consumerDir,
+    });
+    const node20Json = JSON.parse(node20Res.stdout.trim());
+    console.log(
+      `  [OK] Node 20 simulation imported all ${node20Json.imported} packed packages without node:sqlite (doctor node-sqlite=${node20Json.sqliteStatus})`
+    );
 
     console.log('\nALL 7 TARBALL VERIFICATIONS & ISOLATED CONSUMER SMOKE TESTS PASSED!');
   } finally {

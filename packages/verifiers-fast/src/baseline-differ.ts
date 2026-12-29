@@ -1,5 +1,4 @@
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import type { DatabaseSync as NodeDatabaseSync } from 'node:sqlite';
 import {
@@ -10,9 +9,7 @@ import {
   type GeometryBaselineSnapshot,
   type InvariantViolation,
 } from '@sturdyui/protocol';
-
-const nodeRequire = createRequire(import.meta.url);
-const { DatabaseSync } = nodeRequire('node:sqlite') as typeof import('node:sqlite');
+import { loadDatabaseSync } from './sqlite-loader';
 
 /**
  * Node 22+ native SQLite (`node:sqlite`) store for pre-edit legacy page bounding-box baselines.
@@ -21,6 +18,9 @@ export class GeometryBaselineStore {
   private readonly db: NodeDatabaseSync;
 
   constructor(dbPath: string) {
+    const DatabaseSync = loadDatabaseSync(
+      'legacy geometry baseline persistence'
+    );
     if (dbPath !== ':memory:') {
       mkdirSync(dirname(resolve(dbPath)), { recursive: true });
     }

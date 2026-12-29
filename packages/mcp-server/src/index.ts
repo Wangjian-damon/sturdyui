@@ -9,6 +9,8 @@ export * from './check';
 export * from './cli';
 export * from './doctor';
 export * from './mcp';
+export * from './node-version';
+export * from './setup';
 export * from './skill';
 
 export function getSturdyUiCapabilitiesSummary() {
@@ -28,7 +30,14 @@ export function getSturdyUiCapabilitiesSummary() {
       'sturdyui_generate_signoff_board',
       'sturdyui_format_handoff_brief',
     ],
+    mcpPrompts: [
+      'build_from_webpage',
+      'build_from_screenshot',
+      'build_from_figma',
+      'build_from_idea',
+    ],
     cliCommands: [
+      'setup',
       'check',
       'doctor',
       'init-skill',

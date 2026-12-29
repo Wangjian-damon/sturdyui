@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -23,9 +24,14 @@ import {
 import {
   collectTaroAuditFilesFromDir,
   createSturdyUiMcpServer,
+  formatCheckReport,
+  formatUnsupportedNodeError,
   getSturdyUiCapabilitiesSummary,
+  isNodeSqliteVersionSupported,
+  isNodeVersionSupported,
   runCli,
   runDoctor,
+  type CheckSummary,
 } from '../src/index';
 
 const execFileAsync = promisify(execFile);
@@ -647,11 +653,16 @@ describe('sturdyui MCP server and CLI integration', () => {
       'xcrun',
     ]);
 
+    const sqliteSupported = isNodeSqliteVersionSupported(process.versions.node);
     const doctorHumanRes = await runCli(['doctor']);
     expect(doctorHumanRes.exitCode).toBe(0);
     expect(doctorHumanRes.stdout).toContain('Sturdy UI Doctor');
-    expect(doctorHumanRes.stdout).toContain('[PASS] Node.js >=22.13.0');
-    expect(doctorHumanRes.stdout).toContain('[PASS] Built-in node:sqlite');
+    expect(doctorHumanRes.stdout).toContain('[PASS] Node.js >=20.0.0');
+    expect(doctorHumanRes.stdout).toContain(
+      sqliteSupported
+        ? '[PASS] Built-in node:sqlite'
+        : '[WARN] Built-in node:sqlite'
+    );
     expect(doctorHumanRes.stdout).toContain('[PASS] Playwright Chromium');
 
     const doctorJsonRes = await runCli(['doctor', '--json']);
@@ -662,7 +673,7 @@ describe('sturdyui MCP server and CLI integration', () => {
     };
     expect(parsedDoctor.ok).toBe(true);
     expect(parsedDoctor.checks.find((c) => c.id === 'node-sqlite')?.status).toBe(
-      'pass'
+      sqliteSupported ? 'pass' : 'warn'
     );
 
     // 2. sturdyui check on a clean temp HTML dist directory with positional target + --scenes + --html + --out
@@ -703,24 +714,10 @@ describe('sturdyui MCP server and CLI integration', () => {
       htmlOut,
       '--out',
       summaryOut,
+      '--json',
     ]);
     expect(passCheckRes.exitCode).toBe(0);
-    const passSummary = JSON.parse(passCheckRes.stdout) as {
-      projectName: string;
-      overallPassed: boolean;
-      signoffHtmlPath?: string;
-      shotsDir?: string;
-      staticMotionAudit?: { craftScore: number; passed: boolean };
-      scenes: Array<{
-        id: string;
-        geometryScore: number;
-        blockers: number;
-        warnings: number;
-        probesRun: number;
-        overallPassed: boolean;
-        baselineScreenshotPath?: string;
-      }>;
-    };
+    const passSummary = JSON.parse(passCheckRes.stdout) as CheckSummary;
     expect(passSummary.projectName).toBe('CleanCheckDemo');
     expect(passSummary.overallPassed).toBe(true);
     expect(passSummary.staticMotionAudit?.craftScore).toBe(100);
@@ -735,7 +732,99 @@ describe('sturdyui MCP server and CLI integration', () => {
       existsSync(join(workDir, 'check-out', 'screenshots', 'home-baseline.png'))
     ).toBe(true);
 
-    // 3. sturdyui check without --scenes (single default scene + --target + --probes + --shots-dir)
+    // Human-readable formatter checks: PASS summary + strictWarnings FAIL + truncation & blocker-first sorting
+    const formattedPass = formatCheckReport(passSummary);
+    expect(formattedPass).toContain('Sturdy UI Check — CleanCheckDemo');
+    expect(formattedPass).toContain('[PASS] HOME · Demo Home');
+    expect(formattedPass).toContain('Static Motion Audit: [PASS] 100/100');
+    expect(formattedPass).toContain(`Signoff HTML: ${htmlOut}`);
+    expect(formattedPass).toContain('Result: PASS (1/1 scenes passed)');
+
+    const syntheticEdgeSummary: CheckSummary = {
+      projectName: 'EdgeDemo',
+      target: './dist',
+      viewportPt: { width: 375, height: 812 },
+      minScore: 95,
+      strictWarnings: true,
+      overallPassed: false,
+      staticMotionAudit: {
+        filesScanned: 5,
+        craftScore: 92,
+        issueCount: 5,
+        blockerCount: 0,
+        warningCount: 5,
+        passed: true,
+        rulesTriggered: ['unscoped-hover'],
+      },
+      staticMotionViolations: [
+        ...Array.from({ length: 4 }, (_, idx) => ({
+          severity: 'warning' as const,
+          ruleId: 'MOTION_CRAFT_VIOLATION',
+          sourceLoc: `src/Warn${idx}.css:1`,
+          measuredValue: `warning-${idx}`,
+          expectedConstraint: 'scoped hover',
+          suggestedFixHint: 'Wrap in @media (hover: hover)',
+        })),
+        {
+          severity: 'blocker' as const,
+          ruleId: 'MOTION_CRAFT_VIOLATION',
+          sourceLoc: 'src/Blocker.css:9',
+          measuredValue: 'transition: all',
+          expectedConstraint: 'compositor properties only',
+          suggestedFixHint: 'Specify transform/opacity',
+        },
+      ],
+      scenes: [
+        {
+          id: 'MAIN',
+          name: 'Main',
+          routePath: '/',
+          geometryScore: 70,
+          blockers: 1,
+          warnings: 6,
+          overallPassed: false,
+          clippedImages: 0,
+          clsScore: 0,
+          motionScore: 100,
+          probesRun: 0,
+          elapsedMs: 420,
+          violations: [
+            ...Array.from({ length: 6 }, (_, idx) => ({
+              severity: 'warning' as const,
+              ruleId: 'TOUCH_TARGET_UNDERSIZED',
+              scenario: 'BASELINE',
+              selector: `.btn-${idx}`,
+              measuredValue: '30x30pt',
+              expectedConstraint: '>= 44x44pt',
+              suggestedFixHint: 'Expand hit area',
+            })),
+            {
+              severity: 'blocker' as const,
+              ruleId: 'HORIZONTAL_VIEWPORT_BLEED',
+              scenario: 'LONG_3X_STRESS',
+              sourceLoc: 'src/Row.tsx:42:8',
+              measuredValue: 'scrollWidth=900px > clientWidth=375px',
+              expectedConstraint: 'scrollWidth <= clientWidth',
+              suggestedFixHint: 'Add min-width: 0',
+            },
+          ],
+        },
+      ],
+    };
+    const formattedEdge = formatCheckReport(syntheticEdgeSummary);
+    expect(formattedEdge).toContain('Static Motion Audit: [FAIL] 92/100');
+    expect(formattedEdge.indexOf('[BLOCKER] MOTION_CRAFT_VIOLATION src/Blocker.css:9')).toBeGreaterThan(-1);
+    expect(formattedEdge.indexOf('[BLOCKER] MOTION_CRAFT_VIOLATION src/Blocker.css:9')).toBeLessThan(
+      formattedEdge.indexOf('[WARN] MOTION_CRAFT_VIOLATION src/Warn0.css:1')
+    );
+    expect(formattedEdge).toContain('(+1 more motion issue(s)');
+    expect(formattedEdge.indexOf('[BLOCKER] HORIZONTAL_VIEWPORT_BLEED')).toBeLessThan(
+      formattedEdge.indexOf('[WARN] TOUCH_TARGET_UNDERSIZED')
+    );
+    expect(formattedEdge).toContain('(+1 more violation(s)');
+    expect(formattedEdge).toContain('Tip: Pass --html');
+
+    // 3. sturdyui check without --scenes or --json outputs crisp human-readable report by default
     const customShotsDir = join(workDir, 'custom-shots');
     const defaultSceneRes = await runCli([
       'check',
@@ -750,16 +839,13 @@ describe('sturdyui MCP server and CLI integration', () => {
       '95',
     ]);
     expect(defaultSceneRes.exitCode).toBe(0);
-    const defaultSummary = JSON.parse(defaultSceneRes.stdout) as {
-      overallPassed: boolean;
-      scenes: Array<{ id: string; probesRun: number }>;
-    };
-    expect(defaultSummary.overallPassed).toBe(true);
-    expect(defaultSummary.scenes[0]?.id).toBe('DEFAULT');
-    expect(defaultSummary.scenes[0]?.probesRun).toBe(1);
+    expect(defaultSceneRes.stdout).toContain('[PASS] DEFAULT · Main View');
+    expect(defaultSceneRes.stdout).toContain('G=100/100');
+    expect(defaultSceneRes.stdout).toContain('1 probes');
+    expect(defaultSceneRes.stdout).toContain('Result: PASS (1/1 scenes passed)');
     expect(existsSync(join(customShotsDir, 'default-baseline.png'))).toBe(true);
 
-    // 4. sturdyui check returns exitCode 1 when a page has blocking layout overflow
+    // 4. sturdyui check returns exitCode 1 with human-readable violations by default & raw JSON with --json
     const brokenDir = join(workDir, 'broken-dist');
     mkdirSync(brokenDir, { recursive: true });
     writeFileSync(
@@ -770,9 +856,21 @@ describe('sturdyui MCP server and CLI integration', () => {
       </style></head><body><div class="wide">Overflowing container</div></body></html>`,
       'utf8'
     );
-    const failCheckRes = await runCli(['check', brokenDir, '--min-score', '95']);
-    expect(failCheckRes.exitCode).toBe(1);
-    const failSummary = JSON.parse(failCheckRes.stdout) as {
+    const failHumanRes = await runCli(['check', brokenDir, '--min-score', '95']);
+    expect(failHumanRes.exitCode).toBe(1);
+    expect(failHumanRes.stdout).toContain('[FAIL] DEFAULT · Main View');
+    expect(failHumanRes.stdout).toContain('HORIZONTAL_VIEWPORT_BLEED');
+    expect(failHumanRes.stdout).toContain('Result: FAIL (0/1 scenes passed)');
+
+    const failJsonRes = await runCli([
+      'check',
+      brokenDir,
+      '--min-score',
+      '95',
+      '--json',
+    ]);
+    expect(failJsonRes.exitCode).toBe(1);
+    const failSummary = JSON.parse(failJsonRes.stdout) as {
       overallPassed: boolean;
       scenes: Array<{ blockers: number; overallPassed: boolean }>;
     };
@@ -780,10 +878,143 @@ describe('sturdyui MCP server and CLI integration', () => {
     expect(failSummary.scenes[0]?.overallPassed).toBe(false);
     expect(failSummary.scenes[0]?.blockers).toBeGreaterThan(0);
 
-    // 5. Missing target returns exitCode 1 with helpful stderr
+    // 5. Missing target & invalid --device return exitCode 1 with helpful stderr
     const missingTargetRes = await runCli(['check']);
     expect(missingTargetRes.exitCode).toBe(1);
     expect(missingTargetRes.stderr).toContain('check requires');
+
+    const badDeviceRes = await runCli(['check', distDir, '--device', 'watch']);
+    expect(badDeviceRes.exitCode).toBe(1);
+    expect(badDeviceRes.stderr).toContain('Invalid --device');
+
+    const conflictDeviceRes = await runCli([
+      'check',
+      distDir,
+      '--device',
+      'both',
+      '--width',
+      '1280',
+    ]);
+    expect(conflictDeviceRes.exitCode).toBe(1);
+    expect(conflictDeviceRes.stderr).toContain('Cannot combine --device both');
+
+    const emptyMoodboardConflictRes = await runCli([
+      'export-contracts',
+      '--name',
+      'BadMood',
+      '--moodboard=',
+      '--url=https://example.com',
+      '--out-dir',
+      join(workDir, 'bad-mood-out'),
+    ]);
+    expect(emptyMoodboardConflictRes.exitCode).toBe(1);
+    expect(emptyMoodboardConflictRes.stderr).toContain('not both');
+
+    // 5a. Standalone --device web checks Desktop 1440x900
+    const webDeviceRes = await runCli([
+      'check',
+      distDir,
+      '--device',
+      'web',
+      '--min-score',
+      '95',
+      '--json',
+    ]);
+    expect(webDeviceRes.exitCode).toBe(0);
+    const webSummary = JSON.parse(webDeviceRes.stdout) as CheckSummary;
+    expect(webSummary.device).toBe('web');
+    expect(webSummary.overallPassed).toBe(true);
+    expect(webSummary.scenes).toHaveLength(1);
+    expect(webSummary.scenes[0]?.viewportPt).toEqual({
+      width: 1440,
+      height: 900,
+    });
+
+    // 5b. One-shot --device both verifies Web (1440x900) and Mobile (375x812) in a single run
+    const bothDeviceRes = await runCli([
+      'check',
+      distDir,
+      '--device',
+      'both',
+      '--min-score',
+      '95',
+      '--json',
+    ]);
+    expect(bothDeviceRes.exitCode).toBe(0);
+    const bothSummary = JSON.parse(bothDeviceRes.stdout) as CheckSummary;
+    expect(bothSummary.device).toBe('both');
+    expect(bothSummary.overallPassed).toBe(true);
+    expect(bothSummary.scenes.map((s) => s.id)).toEqual([
+      'DEFAULT@web',
+      'DEFAULT@mobile',
+    ]);
+    expect(bothSummary.scenes[0]?.viewportPt).toEqual({
+      width: 1440,
+      height: 900,
+    });
+    expect(bothSummary.scenes[1]?.viewportPt).toEqual({
+      width: 375,
+      height: 812,
+    });
+    expect(formatCheckReport(bothSummary)).toContain(
+      'Web 1440×900 + Mobile 375×812'
+    );
+
+    // 5c. Partial-fail on --device both: passes Desktop (1440x900) but overflows Mobile (375x812) -> exitCode 1
+    const partialDist = join(workDir, 'partial-both-dist');
+    mkdirSync(partialDist, { recursive: true });
+    writeFileSync(
+      join(partialDist, 'index.html'),
+      `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 24px; background: #F8FAFC; color: #0F172A; font-family: sans-serif; }
+        .wide-panel { width: 100%; max-width: 640px; padding: 20px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; overflow-wrap: anywhere; }
+        @media (min-width: 340px) and (max-width: 500px) {
+          .wide-panel { width: 720px; max-width: none; }
+        }
+        button { min-height: 44px; min-width: 120px; padding: 0 16px; border: 0; border-radius: 10px; background: #2563EB; color: #FFFFFF; font-size: 16px; }
+      </style></head><body>
+        <main class="wide-panel">
+          <h1>Desktop-Only Panel</h1>
+          <p>Fits desktop 1440px cleanly, overflows mobile 375px.</p>
+          <button type="button">Continue</button>
+        </main>
+      </body></html>`,
+      'utf8'
+    );
+    const partialBothRes = await runCli([
+      'check',
+      partialDist,
+      '--device',
+      'both',
+      '--min-score',
+      '95',
+      '--json',
+    ]);
+    expect(partialBothRes.exitCode).toBe(1);
+    const partialBothSummary = JSON.parse(partialBothRes.stdout) as CheckSummary;
+    expect(partialBothSummary.overallPassed).toBe(false);
+    expect(
+      partialBothSummary.scenes.find((s) => s.id === 'DEFAULT@web')?.overallPassed
+    ).toBe(true);
+    expect(
+      partialBothSummary.scenes.find((s) => s.id === 'DEFAULT@mobile')
+        ?.overallPassed
+    ).toBe(false);
+
+    // 6. Friendly Node >= 20.0.0 core guard & Node >= 22.13.0 SQLite guard
+    expect(isNodeVersionSupported('18.20.4')).toBe(false);
+    expect(isNodeVersionSupported('19.9.0')).toBe(false);
+    expect(isNodeVersionSupported('20.0.0')).toBe(true);
+    expect(isNodeVersionSupported('20.18.0')).toBe(true);
+    expect(isNodeVersionSupported('22.13.0')).toBe(true);
+    expect(isNodeVersionSupported('v23.9.0')).toBe(true);
+    expect(isNodeSqliteVersionSupported('20.18.0')).toBe(false);
+    expect(isNodeSqliteVersionSupported('22.12.9')).toBe(false);
+    expect(isNodeSqliteVersionSupported('22.13.0')).toBe(true);
+    expect(formatUnsupportedNodeError('18.20.4')).toContain('Node.js >= 20.0.0');
+    expect(formatUnsupportedNodeError('18.20.4')).toContain('v18.20.4');
+    expect(formatUnsupportedNodeError('')).toContain('detected unknown');
   });
 
   it('exposes CLI subcommands (help, ingest figma-api, compile, profile, verify-fast --probes, audit-taro, signoff) and capabilities summary', async () => {
@@ -1210,6 +1441,54 @@ describe('sturdyui MCP server and CLI integration', () => {
     expect(missingMoodRes.exitCode).toBe(1);
     expect(missingMoodRes.stderr).toContain('Moodboard image not found');
 
+    // Mode 3 CLI --url: captures an existing webpage URL and extracts dark visual DNA
+    const refHtmlPath = join(workDir, 'existing-site.html');
+    writeFileSync(
+      refHtmlPath,
+      `<!doctype html><html><body style="margin:0;background:#0B0D12;color:#F8FAFC;padding:40px"><div style="background:#161B26;padding:24px;border-radius:12px"><h1>Reference App</h1><div style="width:180px;height:48px;background:#10B981;border-radius:10px"></div></div></body></html>`,
+      'utf8'
+    );
+    const refPageUrl = pathToFileURL(refHtmlPath).href;
+    const urlCliRes = await runCli([
+      'export-contracts',
+      '--name',
+      'UrlRefApp',
+      '--dialect',
+      'h5-react',
+      '--url',
+      refPageUrl,
+      '--out-dir',
+      join(workDir, 'url-contracts'),
+    ]);
+    expect(urlCliRes.exitCode).toBe(0);
+    const urlCliOut = JSON.parse(urlCliRes.stdout) as {
+      moodboardSeed?: { surfacePolarity: string; sourceImagePath: string };
+    };
+    expect(urlCliOut.moodboardSeed?.surfacePolarity).toBe('dark');
+    expect(urlCliOut.moodboardSeed?.sourceImagePath).toBe(refPageUrl);
+
+    const invalidUrlCliRes = await runCli([
+      'export-contracts',
+      '--name',
+      'BadUrlApp',
+      '--url',
+      'example.com',
+    ]);
+    expect(invalidUrlCliRes.exitCode).toBe(1);
+    expect(invalidUrlCliRes.stderr).toContain('Invalid --url');
+
+    const conflictUrlCliRes = await runCli([
+      'export-contracts',
+      '--name',
+      'BothRefsApp',
+      '--moodboard',
+      moodImgPath,
+      '--url',
+      refPageUrl,
+    ]);
+    expect(conflictUrlCliRes.exitCode).toBe(1);
+    expect(conflictUrlCliRes.stderr).toContain('not both');
+
     // MCP sturdyui_export_design_contracts zero-Figma pathway (brief + dialect + accent)
     const mcpServer = createSturdyUiMcpServer();
     const mcpClient = new Client({
@@ -1269,20 +1548,39 @@ describe('sturdyui MCP server and CLI integration', () => {
       };
       expect(moodMcpOut.moodboardSeed?.sourceImagePath).toBe(moodImgPath);
       expect(moodMcpOut.designMarkdown).toContain('Moodboard Visual DNA');
+
+      const urlMcpRes = await mcpClient.callTool({
+        name: 'sturdyui_export_design_contracts',
+        arguments: {
+          projectName: 'WebRefMcpApp',
+          targetDialect: 'h5-react',
+          referenceUrl: refPageUrl,
+        },
+      });
+      const urlMcpOut = JSON.parse(extractTextResult(urlMcpRes)) as {
+        moodboardSeed?: { sourceImagePath: string; surfacePolarity: string };
+        designMarkdown: string;
+      };
+      expect(urlMcpOut.moodboardSeed?.surfacePolarity).toBe('dark');
+      expect(urlMcpOut.moodboardSeed?.sourceImagePath).toBe(refPageUrl);
+      expect(urlMcpOut.designMarkdown).toContain('Moodboard Visual DNA');
+      expect(urlMcpOut.designMarkdown).toContain('Webpage Structural DNA');
     } finally {
       await mcpClient.close();
       await mcpServer.close();
     }
 
     // Symlinked bin execution check (simulates node_modules/.bin/sturdyui)
-    const builtDistCli = resolve(
-      existsSync(resolve(process.cwd(), 'dist/index.js'))
-        ? resolve(process.cwd(), 'dist/index.js')
-        : resolve(process.cwd(), 'packages/mcp-server/dist/index.js')
+    const builtDistBin = resolve(
+      existsSync(resolve(process.cwd(), 'dist/bin.js'))
+        ? resolve(process.cwd(), 'dist/bin.js')
+        : resolve(process.cwd(), 'packages/mcp-server/dist/bin.js')
     );
-    if (existsSync(builtDistCli)) {
+    if (existsSync(builtDistBin)) {
+      const binSource = readFileSync(builtDistBin, 'utf8');
+      expect(binSource).not.toMatch(/^\s*import\b(?!\s*\()/m);
       const symlinkBin = join(workDir, 'sturdyui-symlink');
-      symlinkSync(builtDistCli, symlinkBin);
+      symlinkSync(builtDistBin, symlinkBin);
       const { stdout } = await execFileAsync(process.execPath, [
         symlinkBin,
         '--help',

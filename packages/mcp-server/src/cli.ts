@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   extractMoodboardVisualSeed,
   ingestDesignSource,
+  isWebpageMoodboardUrl,
 } from '@sturdyui/ingestors';
 import { compileRawToDesignIntent } from '@sturdyui/intent-compiler';
 import {
@@ -44,13 +45,25 @@ import {
   type ProductionGateSummary,
 } from '@sturdyui/protocol';
 import { runFastLoopVerification } from '@sturdyui/verifiers-fast';
-import { MotionInteractionProbeSchema, runSturdyUiCheck } from './check';
+import {
+  formatCheckReport,
+  isCheckDevicePreset,
+  MotionInteractionProbeSchema,
+  runSturdyUiCheck,
+  type CheckDevicePreset,
+} from './check';
 import { formatDoctorReport, runDoctor } from './doctor';
 import {
   collectMotionAuditFilesFromDir,
   collectTaroAuditFilesFromDir,
 } from './file-collectors';
 import { startSturdyUiMcpStdioServer } from './mcp';
+import {
+  formatSetupReport,
+  isSetupClientSelection,
+  runSturdyUiSetup,
+  type SetupClientSelection,
+} from './setup';
 import {
   initSturdyUiSkill,
   isSkillTargetHost,
@@ -147,7 +160,8 @@ function writeOut(outPath: string | undefined, payload: unknown): string {
 const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.1.1
 
 Usage:
-  sturdyui check            <targetUrlOrDir> [--target <urlOrDir>] [--src <sourceDir>] [--design <DESIGN.md>] [--motion <MOTION.md>] [--scenes <scenes.json>] [--probes <probes.json>] [--html <signoffHtmlPath>] [--out <summaryJsonPath>] [--shots-dir <dir>] [--width 375] [--height 812] [--min-score 95] [--strict-warnings]
+  sturdyui setup            [--client auto|all|claude|cursor|antigravity] [--dir <projectDir>] [--force] [--json]
+  sturdyui check            <targetUrlOrDir> [--target <urlOrDir>] [--device mobile|web|both] [--src <sourceDir>] [--design <DESIGN.md>] [--motion <MOTION.md>] [--scenes <scenes.json>] [--probes <probes.json>] [--html <signoffHtmlPath>] [--out <summaryJsonPath>] [--shots-dir <dir>] [--width 375] [--height 812] [--min-score 95] [--strict-warnings] [--json]
   sturdyui doctor           [--json]
   sturdyui init-skill       [--target agents|antigravity|cursor|claude] [--dir <projectDir>] [--out <filePath>] [--force] [--print]
   sturdyui ingest           --source <figma-json|figma-api|lanhu|screenshot> [--input <path>] [--file-key <key> --node-id <id> [--token <tok>]] [--ref <imgPath>] [--assets-dir <dir>] [--icon-db <sqlite>] [--out <json>]
@@ -156,7 +170,7 @@ Usage:
   sturdyui verify-fast      --target <urlOrHtmlPath> [--intent <intentJson>] [--motion <MOTION.md>] [--motion-runtime] [--probes <probes.json>] [--ref-image <pngPath>] [--diff-dir <dir>] [--no-heatmap] [--width 375] [--height 812] [--scenarios BASELINE,LONG_3X_STRESS] [--out <reportJson>]
   sturdyui audit-taro       --dir <generatedDir> [--profile <profileJson>] [--check-virtual-host] [--out <auditJson>]
   sturdyui audit-motion     --dir <sourceDir> [--motion <MOTION.md>] [--max-ms <450>] [--out <auditJson>]
-  sturdyui export-contracts --name <projectName> [--repo <dir>] [--dialect h5-react|h5-vue|weapp-taro|ios-swiftui] [--moodboard <imgPath>] [--archetype wechat-utility|apple-tactile|linear-craft|editorial-warm] [--brief "<app description>"] [--accent <#HEX>] [--profile <profileJson>] [--intents <a.json,b.json>] [--motion-preset standard|wechat|linear|apple] [--out-dir <dir>]
+  sturdyui export-contracts --name <projectName> [--repo <dir>] [--dialect h5-react|h5-vue|weapp-taro|ios-swiftui] [--moodboard <imgPath|https://url>] [--url <https://url>] [--device web|mobile] [--archetype wechat-utility|apple-tactile|linear-craft|editorial-warm] [--brief "<app description>"] [--accent <#HEX>] [--profile <profileJson>] [--intents <a.json,b.json>] [--motion-preset standard|wechat|linear|apple] [--out-dir <dir>]
   sturdyui probe-host       --platform <h5-webkit|ios-simulator> --target <urlOrHtmlPath> --out-dir <dir> [--out <snapshotsJson>]
   sturdyui brief            --input <briefJson> [--out <handoffBriefMd>]
   sturdyui signoff          --title <title> --ref <refImgPath> --snapshots <snapshotsJson> --out <reportHtmlPath> [--fast-report <reportJson>] [--gate <gateJson>] [--violations <reportJson>] (on-demand debug HTML)
@@ -165,7 +179,14 @@ Usage:
 
 export async function runCli(argv: string[]): Promise<CliResult> {
   const [command, ...rest] = argv;
-  if (!command || command === '--help' || command === '-h' || command === 'help') {
+  if (
+    !command ||
+    command === '--help' ||
+    command === '-h' ||
+    command === 'help' ||
+    rest.includes('--help') ||
+    rest.includes('-h')
+  ) {
     return { exitCode: 0, stdout: HELP_TEXT, stderr: '' };
   }
 
@@ -173,6 +194,47 @@ export async function runCli(argv: string[]): Promise<CliResult> {
 
   try {
     switch (command) {
+      case 'setup': {
+        for (const valueFlag of ['client', 'dir'] as const) {
+          if (valuelessFlags.has(valueFlag)) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `setup flag --${valueFlag} requires a value.`,
+            };
+          }
+        }
+        const unknownShortFlag = positionals.find((p) => p.startsWith('-'));
+        if (unknownShortFlag) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: `Unknown flag "${unknownShortFlag}". Run \`sturdyui setup --help\` for supported options.`,
+          };
+        }
+        let clientSelection: SetupClientSelection | undefined;
+        if (flags.client !== undefined) {
+          if (!isSetupClientSelection(flags.client)) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `Invalid --client="${flags.client}": expected auto, all, claude, cursor, or antigravity.`,
+            };
+          }
+          clientSelection = flags.client;
+        }
+        const setupRes = await runSturdyUiSetup({
+          projectDir: flags.dir ?? positionals[0],
+          client: clientSelection,
+          force: flags.force === 'true',
+        });
+        const stdout =
+          flags.json === 'true'
+            ? JSON.stringify(setupRes, null, 2)
+            : formatSetupReport(setupRes);
+        return { exitCode: 0, stdout, stderr: '' };
+      }
+
       case 'check': {
         const target = flags.target ?? positionals[0];
         if (!target) {
@@ -182,9 +244,38 @@ export async function runCli(argv: string[]): Promise<CliResult> {
             stderr: 'check requires <targetUrlOrDir> or --target <urlOrDir>',
           };
         }
+        if (valuelessFlags.has('device')) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: 'check flag --device requires mobile, web, or both.',
+          };
+        }
+        let devicePreset: CheckDevicePreset | undefined;
+        if (flags.device !== undefined) {
+          if (!isCheckDevicePreset(flags.device)) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `Invalid --device="${flags.device}": expected mobile, web, or both.`,
+            };
+          }
+          devicePreset = flags.device;
+        }
         const widthOpt = parseNumericFlag(flags, 'width', 1, 10000);
         const heightOpt = parseNumericFlag(flags, 'height', 1, 10000);
         const minScoreOpt = parseNumericFlag(flags, 'min-score', 0, 100);
+        if (
+          devicePreset === 'both' &&
+          (widthOpt !== undefined || heightOpt !== undefined)
+        ) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr:
+              'Cannot combine --device both with explicit --width/--height (use --device web or --device mobile for a custom viewport).',
+          };
+        }
 
         const result = await runSturdyUiCheck({
           targetUrlOrDir: target,
@@ -196,20 +287,26 @@ export async function runCli(argv: string[]): Promise<CliResult> {
           htmlPath: flags.html,
           outPath: flags.out,
           shotsDir: flags['shots-dir'],
+          device: devicePreset,
           viewportPt:
             widthOpt !== undefined || heightOpt !== undefined
               ? {
-                  width: widthOpt ?? 375,
-                  height: heightOpt ?? 812,
+                  width: widthOpt ?? (devicePreset === 'web' ? 1440 : 375),
+                  height: heightOpt ?? (devicePreset === 'web' ? 900 : 812),
                 }
               : undefined,
           minScore: minScoreOpt,
           strictWarnings: flags['strict-warnings'] === 'true',
         });
 
+        const stdout =
+          flags.json === 'true'
+            ? JSON.stringify(result.summary, null, 2)
+            : formatCheckReport(result.summary);
+
         return {
           exitCode: result.exitCode,
-          stdout: JSON.stringify(result.summary, null, 2),
+          stdout,
           stderr: '',
         };
       }
@@ -628,10 +725,70 @@ export async function runCli(argv: string[]): Promise<CliResult> {
             (t) => t.category === 'color' && Boolean(t.normalizedHex)
           )
         );
+        if (valuelessFlags.has('url')) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: 'export-contracts flag --url requires an http(s):// webpage URL.',
+          };
+        }
+        if (valuelessFlags.has('moodboard')) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: 'export-contracts flag --moodboard requires an image path or http(s):// URL.',
+          };
+        }
+        if (flags.moodboard !== undefined && flags.url !== undefined) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: 'Pass either --moodboard or --url (not both).',
+          };
+        }
+        if (
+          flags.moodboard !== undefined &&
+          flags.moodboard.trim().length === 0
+        ) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr:
+              'export-contracts flag --moodboard requires a non-empty image path or http(s):// URL.',
+          };
+        }
+        if (flags.url !== undefined && !isWebpageMoodboardUrl(flags.url)) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: `Invalid --url="${flags.url}": expected an http(s):// or file:// HTML URL.`,
+          };
+        }
+        if (valuelessFlags.has('device')) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: 'export-contracts flag --device requires web or mobile.',
+          };
+        }
+        let refDevice: 'web' | 'mobile' | undefined;
+        if (flags.device !== undefined) {
+          if (flags.device !== 'web' && flags.device !== 'mobile') {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `Invalid --device="${flags.device}": expected web or mobile.`,
+            };
+          }
+          refDevice = flags.device;
+        }
         let moodboardSeed;
-        if (flags.moodboard) {
+        const moodboardSource = flags.moodboard ?? flags.url;
+        if (moodboardSource) {
           try {
-            moodboardSeed = await extractMoodboardVisualSeed(flags.moodboard);
+            moodboardSeed = await extractMoodboardVisualSeed(moodboardSource, {
+              ...(refDevice ? { device: refDevice } : {}),
+            });
           } catch (err) {
             return {
               exitCode: 1,

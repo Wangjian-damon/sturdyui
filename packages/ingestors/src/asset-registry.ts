@@ -6,7 +6,24 @@ import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
 
 const nodeRequire = createRequire(import.meta.url);
-const { DatabaseSync } = nodeRequire('node:sqlite') as typeof import('node:sqlite');
+let cachedDatabaseSync: (typeof import('node:sqlite'))['DatabaseSync'] | undefined;
+
+function loadDatabaseSync(): (typeof import('node:sqlite'))['DatabaseSync'] {
+  if (cachedDatabaseSync) return cachedDatabaseSync;
+  try {
+    const mod = nodeRequire('node:sqlite') as typeof import('node:sqlite');
+    if (typeof mod.DatabaseSync !== 'function') {
+      throw new Error('node:sqlite loaded without DatabaseSync export');
+    }
+    cachedDatabaseSync = mod.DatabaseSync;
+    return cachedDatabaseSync;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `Built-in node:sqlite requires Node.js >= 22.13.0 (detected v${process.versions.node}). Core Sturdy UI workflows (setup, export-contracts, check, MCP) work on Node 20+, while optional local SQLite icon indexing requires Node >= 22.13.0. (${detail})`
+    );
+  }
+}
 
 export interface IndexedIconRecord {
   id: string;
@@ -141,6 +158,7 @@ export class AssetRegistry {
   private readonly db: NodeDatabaseSync;
 
   constructor(dbPath: string) {
+    const DatabaseSync = loadDatabaseSync();
     if (dbPath !== ':memory:') {
       mkdirSync(dirname(resolve(dbPath)), { recursive: true });
     }

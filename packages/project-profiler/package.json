@@ -21,7 +21,7 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=20.0.0"
   },
   "repository": {
     "type": "git",

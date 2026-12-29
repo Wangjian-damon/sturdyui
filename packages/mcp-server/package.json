@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=20.0.0"
   },
   "files": [
     "dist",
@@ -36,7 +36,7 @@
     "sturdyui"
   ],
   "bin": {
-    "sturdyui": "./dist/index.js"
+    "sturdyui": "./dist/bin.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -47,12 +47,12 @@
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean && node -e \"const fs=require('node:fs');const src='../../skills/sturdyui/SKILL.md';const dst='skills/sturdyui/SKILL.md';if(fs.existsSync(src)){fs.mkdirSync('skills/sturdyui',{recursive:true});fs.copyFileSync(src,dst);}else if(!fs.existsSync(dst)){throw new Error('Missing skills/sturdyui/SKILL.md source');}\"",
+    "build": "tsup src/index.ts --format esm --dts --clean && tsup src/bin.ts --format esm --external ./index.js && node -e \"const fs=require('node:fs');const src='../../skills/sturdyui/SKILL.md';const dst='skills/sturdyui/SKILL.md';if(fs.existsSync(src)){fs.mkdirSync('skills/sturdyui',{recursive:true});fs.copyFileSync(src,dst);}else if(!fs.existsSync(dst)){throw new Error('Missing skills/sturdyui/SKILL.md source');}\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.4",
+    "@modelcontextprotocol/sdk": "^1.13.0",
     "@sturdyui/ingestors": "workspace:*",
     "@sturdyui/intent-compiler": "workspace:*",
     "@sturdyui/probes-host": "workspace:*",

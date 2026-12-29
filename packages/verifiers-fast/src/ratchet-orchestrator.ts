@@ -1,5 +1,4 @@
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import type { DatabaseSync as NodeDatabaseSync } from 'node:sqlite';
 import {
@@ -10,9 +9,7 @@ import {
   type InvariantViolation,
   type RatchetIterationRecord,
 } from '@sturdyui/protocol';
-
-const nodeRequire = createRequire(import.meta.url);
-const { DatabaseSync } = nodeRequire('node:sqlite') as typeof import('node:sqlite');
+import { loadDatabaseSync } from './sqlite-loader';
 
 export interface GeometryEvalOutcome<TMeta = unknown> {
   scenariosTested: ChaosScenario[];
@@ -54,6 +51,7 @@ function persistRatchetHistory(
   dbPath: string,
   records: readonly RatchetIterationRecord[]
 ): void {
+  const DatabaseSync = loadDatabaseSync('ratchet convergence history logging');
   if (dbPath !== ':memory:') {
     mkdirSync(dirname(resolve(dbPath)), { recursive: true });
   }

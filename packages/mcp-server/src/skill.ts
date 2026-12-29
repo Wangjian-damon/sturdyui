@@ -20,6 +20,8 @@ export interface InitSkillOptions {
   outPath?: string;
   /** Overwrite an existing SKILL.md file (default: false) */
   force?: boolean;
+  /** Keep an existing SKILL.md untouched without throwing when force is false */
+  skipIfExists?: boolean;
   /** Return the bundled SKILL.md content without writing to disk */
   printOnly?: boolean;
 }
@@ -109,6 +111,14 @@ export function initSturdyUiSkill(
       );
     }
     if (!options.force) {
+      if (options.skipIfExists) {
+        return {
+          sourcePath,
+          targetPath,
+          written: false,
+          content,
+        };
+      }
       throw new Error(
         `Skill file already exists at ${targetPath}. Pass --force to overwrite.`
       );
