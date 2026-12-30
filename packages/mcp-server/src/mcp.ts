@@ -4,6 +4,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import {
+  compareChoreographyParity,
   extractMoodboardVisualSeed,
   ingestDesignSource,
   isWebpageMoodboardUrl,
@@ -11,6 +12,7 @@ import {
 import { compileRawToDesignIntent } from '@sturdyui/intent-compiler';
 import {
   formatHumanHandoffBriefMarkdown,
+  generateChoreographyParityBoardHtml,
   generateSignoffBoardHtml,
 } from '@sturdyui/probes-host';
 import {
@@ -20,6 +22,7 @@ import {
   getDefaultMotionPresetForArchetype,
   harvestProjectProfile,
   inferDesignArchetypeFromBrief,
+  mergeChoreographyIntoMotionContract,
   parseMotionMarkdown,
   renderDesignMarkdown,
   renderMotionMarkdown,
@@ -94,7 +97,7 @@ export function createSturdyUiMcpServer(): McpServer {
   const server = new McpServer(
     {
       name: 'sturdyui',
-      version: '0.2.0',
+      version: '0.3.0',
     },
     {
       instructions: STURDYUI_MCP_INSTRUCTIONS,
@@ -744,14 +747,23 @@ export function createSturdyUiMcpServer(): McpServer {
                 ? 'apple'
                 : 'standard');
 
+      const extractedChoreo = moodboardSeed?.webpageLayoutDna?.choreographyDna;
       const motionContract = args.motionMdPath
-        ? parseMotionMarkdown(
-            readFileSync(resolve(args.motionMdPath), 'utf8'),
-            resolve(args.motionMdPath)
+        ? mergeChoreographyIntoMotionContract(
+            parseMotionMarkdown(
+              readFileSync(resolve(args.motionMdPath), 'utf8'),
+              resolve(args.motionMdPath)
+            ),
+            extractedChoreo
           )
         : profile?.motionContract && !args.motionPreset
-          ? profile.motionContract
-          : createDefaultMotionContract(defaultPreset);
+          ? mergeChoreographyIntoMotionContract(
+              profile.motionContract,
+              extractedChoreo
+            )
+          : createDefaultMotionContract(defaultPreset, {
+              choreographyDna: extractedChoreo,
+            });
 
       let writeResult:
         | {
@@ -1082,6 +1094,65 @@ export function createSturdyUiMcpServer(): McpServer {
             },
           },
         ],
+      };
+    }
+  );
+
+  server.registerTool(
+    'sturdyui_compare_choreography_parity',
+    {
+      title: 'Compare Webpage Motion & Scroll Choreography Parity',
+      description:
+        'Objectively compares a reference webpage URL against your built target webpage URL across rendering/3D primitives, sticky scroll choreography patterns, 96-frame continuous scroll telemetry (p50/p95 frame ms, CLS, hard-cut jump detection), and an optional offline synchronized key-frame filmstrip HTML report.',
+      inputSchema: {
+        referenceUrl: z
+          .string()
+          .min(1)
+          .describe('Reference webpage http(s):// or file:// HTML URL'),
+        targetUrl: z
+          .string()
+          .min(1)
+          .describe('Built target webpage http(s):// or file:// HTML URL'),
+        device: z.enum(['web', 'mobile']).optional(),
+        includeFilmstrip: z.boolean().optional(),
+        outputHtmlPath: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Optional path to write standalone offline parity & filmstrip HTML board'),
+      },
+    },
+    async (args) => {
+      const report = await compareChoreographyParity(
+        args.referenceUrl,
+        args.targetUrl,
+        {
+          device: args.device ?? 'web',
+          includeFilmstrip: args.includeFilmstrip ?? Boolean(args.outputHtmlPath),
+        }
+      );
+
+      let htmlReportPath: string | undefined;
+      if (args.outputHtmlPath) {
+        htmlReportPath = resolve(args.outputHtmlPath);
+        mkdirSync(dirname(htmlReportPath), { recursive: true });
+        writeFileSync(
+          htmlReportPath,
+          generateChoreographyParityBoardHtml(report),
+          'utf8'
+        );
+      }
+
+      const payload = {
+        ...report,
+        filmstripFrames: report.filmstripFrames.map((f) => ({
+          progressPct: f.progressPct,
+          label: f.label,
+        })),
+        ...(htmlReportPath ? { htmlReportPath } : {}),
+      };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
       };
     }
   );

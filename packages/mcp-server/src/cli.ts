@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { z } from 'zod';
 import {
+  compareChoreographyParity,
   extractMoodboardVisualSeed,
   ingestDesignSource,
   isWebpageMoodboardUrl,
@@ -9,6 +10,7 @@ import {
 import { compileRawToDesignIntent } from '@sturdyui/intent-compiler';
 import {
   formatHumanHandoffBriefMarkdown,
+  generateChoreographyParityBoardHtml,
   generateSignoffBoardHtml,
   H5WebKitProbe,
   IosSimulatorProbe,
@@ -21,6 +23,7 @@ import {
   getDefaultMotionPresetForArchetype,
   harvestProjectProfile,
   inferDesignArchetypeFromBrief,
+  mergeChoreographyIntoMotionContract,
   parseMotionMarkdown,
   renderDesignMarkdown,
   renderMotionMarkdown,
@@ -81,6 +84,7 @@ const BOOLEAN_FLAGS = new Set([
   'strict-warnings',
   'json',
   'no-heatmap',
+  'no-filmstrip',
   'strict-wcag-aa',
   'respect-design-intent-contrast',
   'motion-runtime',
@@ -157,7 +161,7 @@ function writeOut(outPath: string | undefined, payload: unknown): string {
   return json;
 }
 
-const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.2.0
+const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.3.0
 
 Usage:
   sturdyui setup            [--client auto|all|claude|cursor|antigravity] [--dir <projectDir>] [--force] [--json]
@@ -171,6 +175,7 @@ Usage:
   sturdyui audit-taro       --dir <generatedDir> [--profile <profileJson>] [--check-virtual-host] [--out <auditJson>]
   sturdyui audit-motion     --dir <sourceDir> [--motion <MOTION.md>] [--max-ms <450>] [--out <auditJson>]
   sturdyui export-contracts --name <projectName> [--repo <dir>] [--dialect h5-react|h5-vue|weapp-taro|ios-swiftui] [--moodboard <imgPath|https://url>] [--url <https://url>] [--device web|mobile] [--archetype wechat-utility|apple-tactile|linear-craft|editorial-warm] [--brief "<app description>"] [--accent <#HEX>] [--profile <profileJson>] [--intents <a.json,b.json>] [--motion-preset standard|wechat|linear|apple] [--out-dir <dir>]
+  sturdyui parity           --ref <refUrl> --target <targetUrl> [--device web|mobile] [--html <parityHtmlPath>] [--no-filmstrip] [--out <jsonPath>] [--json]
   sturdyui probe-host       --platform <h5-webkit|ios-simulator> --target <urlOrHtmlPath> --out-dir <dir> [--out <snapshotsJson>]
   sturdyui brief            --input <briefJson> [--out <handoffBriefMd>]
   sturdyui signoff          --title <title> --ref <refImgPath> --snapshots <snapshotsJson> --out <reportHtmlPath> [--fast-report <reportJson>] [--gate <gateJson>] [--violations <reportJson>] (on-demand debug HTML)
@@ -861,14 +866,23 @@ export async function runCli(argv: string[]): Promise<CliResult> {
             stderr: err instanceof Error ? err.message : String(err),
           };
         }
+        const extractedChoreo = moodboardSeed?.webpageLayoutDna?.choreographyDna;
         const motionContract = flags.motion
-          ? parseMotionMarkdown(
-              readFileSync(resolve(flags.motion), 'utf8'),
-              resolve(flags.motion)
+          ? mergeChoreographyIntoMotionContract(
+              parseMotionMarkdown(
+                readFileSync(resolve(flags.motion), 'utf8'),
+                resolve(flags.motion)
+              ),
+              extractedChoreo
             )
           : profile?.motionContract && rawPreset === undefined
-            ? profile.motionContract
-            : createDefaultMotionContract(preset);
+            ? mergeChoreographyIntoMotionContract(
+                profile.motionContract,
+                extractedChoreo
+              )
+            : createDefaultMotionContract(preset, {
+                choreographyDna: extractedChoreo,
+              });
 
         if (flags['out-dir']) {
           const written = writeProjectDesignContracts({
@@ -1034,6 +1048,128 @@ export async function runCli(argv: string[]): Promise<CliResult> {
         return {
           exitCode: 0,
           stdout: JSON.stringify({ outputHtmlPath: outPath }, null, 2),
+          stderr: '',
+        };
+      }
+
+      case 'parity': {
+        for (const valueFlag of ['ref', 'target', 'device', 'html', 'out']) {
+          if (valuelessFlags.has(valueFlag)) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `Flag --${valueFlag} requires a value.`,
+            };
+          }
+        }
+        const refUrl = flags.ref ?? positionals[0];
+        const targetUrl = flags.target ?? positionals[1];
+        if (!refUrl || !targetUrl) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr:
+              'parity requires --ref <referenceUrl> and --target <targetUrl> (or two positional http(s):// URLs).',
+          };
+        }
+        const deviceRaw = flags.device;
+        if (deviceRaw !== undefined && deviceRaw !== 'web' && deviceRaw !== 'mobile') {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: `Invalid --device="${deviceRaw}": expected web or mobile.`,
+          };
+        }
+        const includeFilmstrip = flags['no-filmstrip'] !== 'true';
+        let report;
+        try {
+          report = await compareChoreographyParity(refUrl, targetUrl, {
+            device: deviceRaw ?? 'web',
+            includeFilmstrip,
+          });
+        } catch (err) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: err instanceof Error ? err.message : String(err),
+          };
+        }
+
+        let htmlPath: string | undefined;
+        if (flags.html) {
+          htmlPath = resolve(flags.html);
+          mkdirSync(dirname(htmlPath), { recursive: true });
+          writeFileSync(htmlPath, generateChoreographyParityBoardHtml(report), 'utf8');
+        }
+
+        const compactReport = {
+          ...report,
+          filmstripFrames: report.filmstripFrames.map((f) => ({
+            progressPct: f.progressPct,
+            label: f.label,
+            hasRefImage: Boolean(f.refDataUrl),
+            hasTargetImage: Boolean(f.targetDataUrl),
+          })),
+          ...(htmlPath ? { htmlReportPath: htmlPath } : {}),
+        };
+
+        if (flags.out) {
+          const outAbs = resolve(flags.out);
+          mkdirSync(dirname(outAbs), { recursive: true });
+          writeFileSync(outAbs, JSON.stringify(compactReport, null, 2), 'utf8');
+        }
+
+        if (flags.json === 'true') {
+          return {
+            exitCode: report.status === 'FAIL' ? 1 : 0,
+            stdout: JSON.stringify(compactReport, null, 2),
+            stderr: '',
+          };
+        }
+
+        const lines = [
+          `Sturdy UI Choreography Parity — ${report.status} (${report.overallCoverageScore}/100)`,
+          `Ref:    ${report.referenceUrl}`,
+          `Target: ${report.targetUrl} (${report.viewportPt.width}×${report.viewportPt.height})`,
+          `Primitives: ${report.primitiveCoverage.coveragePct}% (${report.primitiveCoverage.covered.length}/${report.primitiveCoverage.covered.length + report.primitiveCoverage.missing.length})`,
+          `Sticky Patterns: ${report.trackParity.patternCoveragePct}% (Ref ${report.trackParity.referenceTrackCount} tracks -> Target ${report.trackParity.targetTrackCount} tracks)`,
+          ...(report.interactiveParity
+            ? [
+                `Interactive States: ${report.interactiveParity.coveragePct}% (Ref ${report.interactiveParity.referenceStateCount} -> Target ${report.interactiveParity.targetStateCount}; covered: ${report.interactiveParity.coveredKinds.join(', ') || 'none'})`,
+              ]
+            : []),
+          ...(report.gpuParity &&
+          (report.gpuParity.referenceShaderCount > 0 ||
+            report.gpuParity.targetShaderCount > 0 ||
+            report.gpuParity.referenceExternal3dAssets.length > 0)
+            ? [
+                `Runtime GPU / 3D: shaders=${report.gpuParity.targetShaderCount}/${report.gpuParity.referenceShaderCount}, uniforms=${report.gpuParity.targetUniformCount}/${report.gpuParity.referenceUniformCount}, 3dAssets=${report.gpuParity.targetExternal3dAssets.length}/${report.gpuParity.referenceExternal3dAssets.length} (${report.gpuParity.gpuMatched ? 'MATCHED' : 'GAP'})`,
+              ]
+            : []),
+          ...(report.microCraftParity
+            ? [
+                `Micro-Craft: ${report.microCraftParity.coveragePct}% (font=${report.microCraftParity.fontFullnessMatched ? 'OK' : 'GAP'}, superellipse=${report.microCraftParity.superellipseCurvatureMatched ? 'OK' : 'GAP'}, delicacy=${report.microCraftParity.motionDelicacyMatched ? 'OK' : 'GAP'})`,
+              ]
+            : []),
+          ...(report.ambientDensityParity
+            ? [
+                `Ambient Density: ${report.ambientDensityParity.coveragePct}% (svgPaths=${report.ambientDensityParity.targetAnimatedSvgPaths}/${report.ambientDensityParity.referenceAnimatedSvgPaths}, accentFlow=${report.ambientDensityParity.accentFlowMatched ? 'OK' : 'GAP'}, organicClip=${report.ambientDensityParity.organicClipMatched ? 'OK' : 'GAP'}, density=${report.ambientDensityParity.targetDensityScore}/${report.ambientDensityParity.referenceDensityScore})`,
+              ]
+            : []),
+          `Scroll Telemetry: p50=${report.continuityTelemetry.p50FrameMs}ms, p95=${report.continuityTelemetry.p95FrameMs}ms, >33ms=${report.continuityTelemetry.framesOver33ms}/${report.continuityTelemetry.framesSampled}, CLS=${report.continuityTelemetry.cls}, hardJumps=${report.continuityTelemetry.hardJumpCount}`,
+        ];
+        if (report.gaps.length > 0) {
+          lines.push('Gaps:');
+          for (const g of report.gaps) lines.push(`  - ${g}`);
+        } else {
+          lines.push('Gaps: none');
+        }
+        if (htmlPath) {
+          lines.push(`HTML Filmstrip Report: ${htmlPath}`);
+        }
+        return {
+          exitCode: report.status === 'FAIL' ? 1 : 0,
+          stdout: lines.join('\n'),
           stderr: '',
         };
       }

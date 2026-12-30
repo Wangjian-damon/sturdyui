@@ -16,7 +16,7 @@ export * from './skill';
 export function getSturdyUiCapabilitiesSummary() {
   return {
     name: 'sturdyui',
-    version: '0.2.0',
+    version: '0.3.0',
     schemas: Object.keys(exportProtocolJsonSchemas()),
     mcpTools: [
       'sturdyui_audit_taro_static',
@@ -29,6 +29,7 @@ export function getSturdyUiCapabilitiesSummary() {
       'sturdyui_verify_fast_loop',
       'sturdyui_generate_signoff_board',
       'sturdyui_format_handoff_brief',
+      'sturdyui_compare_choreography_parity',
     ],
     mcpPrompts: [
       'build_from_webpage',
@@ -48,6 +49,7 @@ export function getSturdyUiCapabilitiesSummary() {
       'audit-taro',
       'audit-motion',
       'export-contracts',
+      'parity',
       'probe-host',
       'brief',
       'signoff',

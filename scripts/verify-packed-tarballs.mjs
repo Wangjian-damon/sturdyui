@@ -242,7 +242,8 @@ async function main() {
     });
     if (
       !helpRes.stdout.includes('Sturdy UI (sturdyui) CLI') ||
-      !helpRes.stdout.includes('export-contracts')
+      !helpRes.stdout.includes('export-contracts') ||
+      !helpRes.stdout.includes('parity')
     ) {
       throw new Error(
         `Unexpected sturdyui --help output:\n${helpRes.stdout}`
@@ -272,8 +273,8 @@ async function main() {
         "import { getSturdyUiCapabilitiesSummary } from 'sturdyui';",
         'const summary = getSturdyUiCapabilitiesSummary();',
         "if (summary.name !== 'sturdyui') throw new Error(`Unexpected name: ${summary.name}`);",
-        'if (summary.mcpTools.length !== 10) throw new Error(`Expected 10 MCP tools, got ${summary.mcpTools.length}`);',
-        'if (summary.cliCommands.length !== 15) throw new Error(`Expected 15 CLI commands, got ${summary.cliCommands.length}`);',
+        'if (summary.mcpTools.length !== 11) throw new Error(`Expected 11 MCP tools, got ${summary.mcpTools.length}`);',
+        'if (summary.cliCommands.length !== 16) throw new Error(`Expected 16 CLI commands, got ${summary.cliCommands.length}`);',
         'if (summary.mcpPrompts.length !== 4) throw new Error(`Expected 4 MCP prompts, got ${summary.mcpPrompts.length}`);',
         'if (summary.schemas.length === 0) throw new Error("Expected exported protocol schemas");',
         'console.log(JSON.stringify(summary));',

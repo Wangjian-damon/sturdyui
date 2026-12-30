@@ -156,7 +156,7 @@ body { background: #F7F8FA; color: #18181B; font-family: -apple-system, BlinkMac
 }
 
 describe('sturdyui MCP server and CLI integration', () => {
-  it('executes the complete Sturdy UI pipeline through all 10 MCP tools over InMemoryTransport', async () => {
+  it('executes the complete Sturdy UI pipeline through all 11 MCP tools over InMemoryTransport', async () => {
     const fixturesDir = resolveFixturesDir();
     const workDir = createTempDir('sturdyui-e2e-mcp-');
 
@@ -176,6 +176,7 @@ describe('sturdyui MCP server and CLI integration', () => {
         'sturdyui_audit_motion_craft',
         'sturdyui_audit_taro_static',
         'sturdyui_check',
+        'sturdyui_compare_choreography_parity',
         'sturdyui_compile_design_to_ir',
         'sturdyui_export_design_contracts',
         'sturdyui_format_handoff_brief',
@@ -1023,17 +1024,19 @@ describe('sturdyui MCP server and CLI integration', () => {
 
     const summary = getSturdyUiCapabilitiesSummary();
     expect(summary.name).toBe('sturdyui');
-    expect(summary.mcpTools).toHaveLength(10);
+    expect(summary.mcpTools).toHaveLength(11);
     expect(summary.mcpTools).toContain('sturdyui_check');
     expect(summary.mcpTools).toContain('sturdyui_audit_taro_static');
     expect(summary.mcpTools).toContain('sturdyui_audit_motion_craft');
     expect(summary.mcpTools).toContain('sturdyui_export_design_contracts');
     expect(summary.mcpTools).toContain('sturdyui_format_handoff_brief');
+    expect(summary.mcpTools).toContain('sturdyui_compare_choreography_parity');
     expect(summary.cliCommands).toContain('check');
     expect(summary.cliCommands).toContain('doctor');
     expect(summary.cliCommands).toContain('audit-taro');
     expect(summary.cliCommands).toContain('audit-motion');
     expect(summary.cliCommands).toContain('export-contracts');
+    expect(summary.cliCommands).toContain('parity');
     expect(summary.cliCommands).toContain('brief');
     expect(summary.cliCommands).toContain('signoff');
 
@@ -1617,5 +1620,198 @@ describe('sturdyui MCP server and CLI integration', () => {
     expect(relPaths).toContain('page.vue');
     expect(relPaths).not.toContain('huge.less');
     expect(relPaths).not.toContain('broken-link.tsx');
+  });
+
+  it('exercises sturdyui_compare_choreography_parity MCP tool end-to-end', async () => {
+    const workDir = createTempDir('sturdyui-parity-mcp-');
+    const bareMotionHtml = join(workDir, 'parity-bare.html');
+    writeFileSync(
+      bareMotionHtml,
+      `<!doctype html><html><body><div>Bare</div></body></html>`,
+      'utf8'
+    );
+    const bareUrl = pathToFileURL(bareMotionHtml).href;
+
+    const server = createSturdyUiMcpServer();
+    const client = new Client({ name: 'sturdyui-parity-mcp-client', version: '0.3.0' });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await Promise.all([
+      server.connect(serverTransport),
+      client.connect(clientTransport),
+    ]);
+    try {
+      const mcpParityHtml = join(workDir, 'mcp-parity-board.html');
+      const parityRes = await client.callTool({
+        name: 'sturdyui_compare_choreography_parity',
+        arguments: {
+          referenceUrl: bareUrl,
+          targetUrl: bareUrl,
+          device: 'web',
+          includeFilmstrip: false,
+          outputHtmlPath: mcpParityHtml,
+        },
+      });
+      const parityParsed = JSON.parse(extractTextResult(parityRes)) as {
+        status: 'PASS' | 'PASS_WITH_GAPS' | 'FAIL';
+        overallCoverageScore: number;
+        gaps: string[];
+        htmlReportPath?: string;
+      };
+      expect(
+        parityParsed.gaps.filter((g) => !g.includes('scroll frames exceeded 33ms'))
+      ).toEqual([]);
+      expect(['PASS', 'PASS_WITH_GAPS']).toContain(parityParsed.status);
+      expect(parityParsed.overallCoverageScore).toBeGreaterThanOrEqual(85);
+      expect(parityParsed.htmlReportPath).toBe(mcpParityHtml);
+      expect(existsSync(mcpParityHtml)).toBe(true);
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  });
+
+  it('exercises sturdyui parity CLI validation, self-parity, and FAIL exit codes', async () => {
+    const workDir = createTempDir('sturdyui-parity-cli-');
+    const richMotionHtml = join(workDir, 'parity-rich.html');
+    const bareMotionHtml = join(workDir, 'parity-bare.html');
+    writeFileSync(
+      richMotionHtml,
+      `<!doctype html><html><head><style>
+        @property --a { syntax: '<color>'; inherits: true; initial-value: #059669; }
+        :root { color-scheme: light dark; --bg: light-dark(#fff, #111); }
+        .card { corner-shape: superellipse(1.5); perspective: 1800px; transform-style: preserve-3d; clip-path: circle(50% at 50% 50%); }
+      </style></head><body><div class="card">Rich</div><script>
+        const c = document.createElement('canvas').getContext('2d');
+        if (c) { c.bezierCurveTo(0,0,10,10,20,20); c.setLineDash([4,4]); }
+        Math.exp(-0.1);
+      </script></body></html>`,
+      'utf8'
+    );
+    writeFileSync(
+      bareMotionHtml,
+      `<!doctype html><html><body><div>Bare</div></body></html>`,
+      'utf8'
+    );
+    const richUrl = pathToFileURL(richMotionHtml).href;
+    const bareUrl = pathToFileURL(bareMotionHtml).href;
+
+    const parityValueless = await runCli([
+      'parity',
+      '--ref',
+      richUrl,
+      '--target',
+      richUrl,
+      '--html',
+    ]);
+    expect(parityValueless.exitCode).toBe(1);
+    expect(parityValueless.stderr).toContain('--html requires a value');
+
+    const parityHtmlPath = join(workDir, 'cli-parity-board.html');
+    const parityOutJson = join(workDir, 'cli-parity-report.json');
+    const parityPositionalRes = await runCli([
+      'parity',
+      '--no-filmstrip',
+      '--json',
+      '--html',
+      parityHtmlPath,
+      '--out',
+      parityOutJson,
+      bareUrl,
+      bareUrl,
+    ]);
+    expect(parityPositionalRes.exitCode).toBe(0);
+    const parityCliPayload = JSON.parse(parityPositionalRes.stdout) as {
+      status: string;
+      overallCoverageScore: number;
+      gaps: string[];
+      filmstripFrames: unknown[];
+      htmlReportPath?: string;
+    };
+    expect(
+      parityCliPayload.gaps.filter((g) => !g.includes('scroll frames exceeded 33ms'))
+    ).toEqual([]);
+    expect(['PASS', 'PASS_WITH_GAPS']).toContain(parityCliPayload.status);
+    expect(parityCliPayload.overallCoverageScore).toBeGreaterThanOrEqual(85);
+    expect(parityCliPayload.filmstripFrames).toHaveLength(0);
+    expect(parityCliPayload.htmlReportPath).toBe(parityHtmlPath);
+    expect(existsSync(parityHtmlPath)).toBe(true);
+    expect(existsSync(parityOutJson)).toBe(true);
+
+    const parityFailRes = await runCli([
+      'parity',
+      '--ref',
+      richUrl,
+      '--target',
+      bareUrl,
+      '--no-filmstrip',
+      '--json',
+    ]);
+    expect(parityFailRes.exitCode).toBe(1);
+    const parityFailPayload = JSON.parse(parityFailRes.stdout) as {
+      status: string;
+      gaps: string[];
+    };
+    expect(parityFailPayload.status).toBe('FAIL');
+    expect(parityFailPayload.gaps.length).toBeGreaterThan(0);
+  });
+
+  it('prints human-readable GPU, interactive state, micro-craft, and ambient density lines from sturdyui parity CLI', async () => {
+    const workDir = createTempDir('sturdyui-parity-human-');
+    const bareMotionHtml = join(workDir, 'parity-bare.html');
+    const gpuInteractiveHtml = join(workDir, 'parity-gpu-interactive.html');
+    writeFileSync(
+      bareMotionHtml,
+      `<!doctype html><html><body><div>Bare</div></body></html>`,
+      'utf8'
+    );
+    writeFileSync(
+      gpuInteractiveHtml,
+      `<!doctype html><html data-accent="emerald"><head><style>
+        body { margin: 0; height: 2200px; corner-shape: superellipse(1.2); }
+        header { position: fixed; top: 0; left: 0; right: 0; height: 44px; }
+        h1 { font-weight: 700; font-variation-settings: "ROND" 100; }
+      </style></head><body>
+        <header id="hdr" data-accent="emerald">Bar</header>
+        <h1>GPU Interactive Demo</h1>
+        <svg viewBox="0 0 1000 40"><path id="w" d="M0 20 Q500 0 1000 20"/></svg>
+        <canvas id="gl" width="64" height="64"></canvas>
+        <button type="button" role="tab" id="t1" aria-selected="true">A</button>
+        <button type="button" role="tab" id="t2" aria-selected="false">B</button>
+        <script>
+          const gl = document.getElementById('gl').getContext('webgl2') || document.getElementById('gl').getContext('webgl');
+          if (gl) {
+            const fs = gl.createShader(gl.FRAGMENT_SHADER);
+            gl.shaderSource(fs, 'precision mediump float; uniform float u_t; void main(){ gl_FragColor = vec4(u_t,0.0,0.0,1.0); }');
+            gl.compileShader(fs);
+          }
+          document.getElementById('t2').addEventListener('click', () => {
+            document.getElementById('t1').setAttribute('aria-selected', 'false');
+            document.getElementById('t2').setAttribute('aria-selected', 'true');
+          });
+          window.addEventListener('scroll', () => {
+            const y = Math.round(window.scrollY);
+            document.getElementById('hdr').setAttribute('data-accent', y > 400 ? 'cobalt' : 'emerald');
+            document.getElementById('w').setAttribute('d', 'M0 20 Q500 ' + (y % 30) + ' 1000 20');
+          }, { passive: true });
+        </script>
+      </body></html>`,
+      'utf8'
+    );
+    const ambientBoardPath = join(workDir, 'cli-ambient-board.html');
+    const humanParityRes = await runCli([
+      'parity',
+      '--ref',
+      pathToFileURL(gpuInteractiveHtml).href,
+      '--target',
+      pathToFileURL(bareMotionHtml).href,
+      '--html',
+      ambientBoardPath,
+      '--no-filmstrip',
+    ]);
+    expect(humanParityRes.stdout).toContain('Interactive States:');
+    expect(humanParityRes.stdout).toContain('Runtime GPU / 3D:');
+    expect(humanParityRes.stdout).toContain('Micro-Craft:');
+    expect(humanParityRes.stdout).toContain('Ambient Density:');
+    expect(readFileSync(ambientBoardPath, 'utf8')).toContain('Ambient Background Density');
   });
 });
