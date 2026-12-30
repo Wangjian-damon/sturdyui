@@ -1,160 +1,224 @@
-[English](./README.md) | 简体中文
+<div align="center">
 
-# Sturdy UI
+<a href="https://wangjian-damon.github.io/sturdyui/?lang=zh">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-hero-dark-zh.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme-hero-light-zh.png" />
+    <img src="./docs/assets/readme-hero-light-zh.png" width="100%" alt="Sturdy UI — AI 生成的界面，经得起真实内容考验" />
+  </picture>
+</a>
 
-### 不懂前端，也能把 Figma、网页、截图或一句话，变成真正能用的网页、小程序或 App。
+<br />
 
-[![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
-[![CI](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml/badge.svg)](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml)
-[![Official Site](https://img.shields.io/badge/Official%20Site-Live%20Website-0F9D6E.svg)](https://wangjian-damon.github.io/sturdyui/)
-[![Live Demo](https://img.shields.io/badge/Demo%20Gallery-Try%204%20Apps-0F172A.svg)](https://wangjian-damon.github.io/sturdyui/gallery/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
+<h3>把 Figma、网页 URL、截图或一句话，迅速还原为稳过 G = 100 门禁的真实网页与微信小程序。</h3>
 
-如果你正在用 **Claude Code**、**Cursor** 或 **Antigravity** 做产品——哪怕你是产品经理、设计师、独立创作者或后端工程师——大概率遇到过同样的问题：直接让 AI 写界面，做出来要么像千篇一律的模板，要么按钮被挡住、文字挤成一团，自己又不懂前端，根本不知道怎么向 AI 描述怎么改。
-
-**Sturdy UI** 一行命令接入你的 AI 编程工具。把手头已有的任意参考（Figma 设计稿、一个喜欢的网页、一张截图，或者只有一句话）丢给 AI，Sturdy UI 会帮 AI 稳稳还原你想要的风格与手感，并在后台用真实浏览器**自动检查、自动把错位和遮挡修好**，再把能直接打开用的成品交给你。
-
-<p align="center">
-  <img src="./docs/assets/hero-chaos-demo.gif" width="100%" alt="Sturdy UI 演示：给一份 Figma、一个已有网页、一张截图或一句话，用大白话告诉 AI，直接做出可交互的网页、小程序与 App，并在后台自动修好布局缺陷" />
+<p>
+  <a href="https://www.npmjs.com/package/sturdyui"><img src="https://img.shields.io/npm/v/sturdyui?style=flat-square&color=0F9D6E&label=npm" alt="npm version" /></a>
+  <a href="https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Wangjian-damon/sturdyui/ci.yml?style=flat-square&label=CI" alt="CI status" /></a>
+  <a href="https://wangjian-damon.github.io/sturdyui/?lang=zh"><img src="https://img.shields.io/badge/%E5%AE%98%E7%BD%91%E4%BD%93%E9%AA%8C-120fps%20%E5%9C%A8%E7%BA%BF-0F9D6E?style=flat-square" alt="Sturdy UI 官网" /></a>
+  <a href="https://wangjian-damon.github.io/sturdyui/gallery/"><img src="https://img.shields.io/badge/%E7%9C%9F%E5%BA%94%E7%94%A8%E7%94%BB%E5%BB%8A-4%20%E5%A5%97%E8%AF%95%E7%8E%A9-0F172A?style=flat-square" alt="4 套真应用画廊" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1E293B?style=flat-square" alt="MIT 开源协议" /></a>
 </p>
+
+<p>
+  <a href="https://wangjian-damon.github.io/sturdyui/?lang=zh"><strong>120fps 在线官网</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://wangjian-damon.github.io/sturdyui/gallery/"><strong>4 套真应用画廊</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#30-%E7%A7%92%E4%B8%8A%E6%89%8B"><strong>30 秒上手</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#%E9%98%B2%E9%9C%87%E8%8D%A1%E6%A3%98%E8%BD%AE%E5%B7%A5%E4%BD%9C%E5%8E%9F%E7%90%86"><strong>门禁架构</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="./README.md">English</a> / <strong>简体中文</strong>
+</p>
+
+</div>
 
 ---
 
-## 30 秒上手（只需两步 · 零手工改配置）
+| `G = 100` 混沌几何验证 | `15` 条动效与 rAF AST | `11` 项 MCP 工具 + `4` 模板 | `100%` 本地运行 · MIT |
+| :---: | :---: | :---: | :---: |
+| 5 态真实浏览器压测（`320pt`–`1440px`） | 拦截布局重排、硬切弹窗与缺失降敏 | 一键接入 Claude Code、Cursor 与 Antigravity | 零云端账号、零 C++ 原生编译依赖 |
 
-### 第一步 — 在你的项目文件夹里运行一行命令
+> **为什么需要 Sturdy UI？** 直接让 AI 写界面，运气好截一张图看着还行，一遇到超长文案、空数据或小屏手机就会按钮重叠、文字裁断、动效掉帧。**Sturdy UI** 一行命令接入你的 AI 编程工具：把你手头的任意参考（Figma、网页 URL、截图或一句话）编译为锁定的 `DESIGN.md` + `MOTION.md` 契约，在后台用真实浏览器跑完 4 层自动化门禁，按精确 `文件:行号` 驱动 AI 自愈到 `G = 100` 再交付。
+
+---
+
+## 30 秒上手
+
+### 1. 一行命令自动配好主流 AI 编辑器（零手工改 JSON）
 
 ```bash
 npx sturdyui setup
 ```
 
-它会自动帮你配好 **Claude Code**、**Cursor** 和 **Antigravity** —— 不用手工编辑任何 JSON 配置文件，只要电脑上有 Chrome 或 Edge 就直接可用（兼容 [Node.js 20+ LTS](https://nodejs.org/)）。
+自动写入 **Claude Code**、**Cursor** 与 **Antigravity** 配置，检测 [Node.js 20+ LTS](https://nodejs.org/)，并自动复用本机已有的 Chrome 或 Edge 浏览器。
 
-### 第二步 — 重新打开 AI 编辑器，像平时聊天一样说一句话
-
-不需要记命令，也不用懂任何 CSS 术语，直接说你的想法（或直接选用内置的 4 个 MCP 引导模板）：
+### 2. 重新打开编辑器，像聊天一样说出你的想法
 
 ```text
-· 照着喜欢的网页做： "用 Sturdy UI 参考 https://example.com 的风格，帮我做一个工作室财务看板。"
-· 照着一张截图做：   "用 Sturdy UI 提取 ./ref.png 的风格，帮我做一个播客 App。"
-· 照着 Figma 还原：  "用 Sturdy UI 把这份 Figma 设计稿做成一个能直接用的网页或微信小程序。"
-· 只有一句话想法：   "用 Sturdy UI 从零设计并做一个极简清新的个人订阅账单管家。"
+· 参考网页 URL 还原： "用 Sturdy UI 反解析 https://example.com 的风格与动效，做我的工作室财务看板。"
+· 参考一张截图还原：  "用 Sturdy UI 提取 ./ref.png 的视觉与节奏，做一个播客 App。"
+· 参考 Figma 还原：   "用 Sturdy UI 把这份 Figma 设计稿做成一个能直接用的网页或微信小程序。"
+· 一句话零稿成稿：    "用 Sturdy UI 从零设计并做一个极简清新的个人订阅账单管家。"
 ```
 
-接下来你的 AI 会自动锁定视觉风格、生成可运行的应用、自己在真实浏览器里检查长文字/小屏幕有没有错位或遮挡、自动修好，最后告诉你怎么点开预览。
+*（也可以在编辑器里直接选用 4 个内置 MCP 引导模板：`build_from_webpage`、`build_from_screenshot`、`build_from_figma`、`build_from_idea`。）*
 
 ---
 
-## 四种起点，随手就能开始
+## 任意参考输入 → 真实可玩成品（点击体验）
 
-| 你手头有什么 | 丢给 AI 什么 | 你最终拿到什么 |
-| :--- | :--- | :--- |
-| **一份 Figma 设计稿** | Figma 链接或导出的设计文件 | 高还原度、可直接点击使用的网页、微信小程序或移动端界面 |
-| **一个喜欢的网页** | 任意 `https://...` 网址 | 自动提取该网站的**布局骨架、字体层级、圆角与配色气质**，做出你自己的原创应用 |
-| **任意参考截图** | 本地 `.png` / `.jpg` 灵感图或截图 | 自动提取色板、对比度与版式节奏，拒绝廉价 AI 模板感 |
-| **只有一句话想法** | 一句大白话功能描述 | 自动匹配精选视觉与动效风格，从零做出完整可交互应用 |
+以下 5 个展示全部是**可以直接交互体验的真实线上产物**，不是静态效果图。
 
----
+### 网页参考 URL（`--url`）→ 120fps 一镜到底官网（`sturdyui parity 100/100`）
 
-## 用 Sturdy UI 做出来的真实可玩成品（点击体验）
+<div align="center">
+  <a href="https://wangjian-damon.github.io/sturdyui/?lang=zh">
+    <img src="./docs/assets/official-site-strip-zh.png" width="100%" alt="Sturdy UI 120fps 官网实景三联：Gate Pulse 首屏、6 轴精密六边形雷达 HUD、4 套参考还原真应用" />
+  </a>
+</div>
 
-下面这 4 个全部是**可以直接点着玩的真实应用**，不是静态效果图。访问 **[Sturdy UI 动效官网](https://wangjian-damon.github.io/sturdyui/)**（由 Sturdy UI 自举构建），或直接点进 **[4 大应用在线演示画廊](https://wangjian-damon.github.io/sturdyui/gallery/)** 亲自体验：
+<br />
 
-### 1. MintLedger · 深色工作室分账与财务面板（桌面端 + 移动端）
-> **[在线试玩](https://wangjian-damon.github.io/sturdyui/mintledger/)** · [`查看源码`](./examples/mintledger-dashboard/README.md) · *基于深色金融风参考生成*
+### 设计参考 · 截图参考 · 高密度图 · 一句话零稿 → 4 套实测真应用（`G = 100`）
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. MintLedger</strong> &nbsp;<code>设计参考还原</code> &nbsp;<code>G = 100</code><br />
+      <sub>暗黑金融分账与财务面板 · 桌面 + 移动双端 · React 19</sub><br /><br />
+      <a href="https://wangjian-damon.github.io/sturdyui/mintledger/">
+        <img src="./docs/assets/showcase/mintledger-overview.png" width="100%" alt="MintLedger 暗黑金融桌面看板" />
+      </a><br /><br />
+      <a href="https://wangjian-damon.github.io/sturdyui/mintledger/"><strong>打开真应用试玩 →</strong></a> &nbsp;&middot;&nbsp;
+      <a href="./examples/mintledger-dashboard/README.md">查看源码</a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. EchoPod</strong> &nbsp;<code>截图参考还原</code> &nbsp;<code>G = 100</code><br />
+      <sub>暖色编辑风播客队列、章节播放器与时间戳笔记 · Vue 3 SFC</sub><br /><br />
+      <p align="center">
+        <a href="https://wangjian-damon.github.io/sturdyui/echopod/">
+          <img src="./docs/assets/showcase/echopod-discover.png" width="31%" alt="EchoPod Discover" />
+          <img src="./docs/assets/showcase/echopod-player.png" width="31%" alt="EchoPod Chapter Player" />
+          <img src="./docs/assets/showcase/echopod-clips.png" width="31%" alt="EchoPod Clip Notes" />
+        </a>
+      </p>
+      <a href="https://wangjian-damon.github.io/sturdyui/echopod/"><strong>打开真应用试玩 →</strong></a> &nbsp;&middot;&nbsp;
+      <a href="./examples/echopod-moodboard/README.md">查看源码</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. VoltGrid</strong> &nbsp;<code>高密度图还原</code> &nbsp;<code>G = 100</code><br />
+      <sub>电动汽车超充站与实时遥测 · 320pt 极端窄屏零溢出 · Vue 3 SFC</sub><br /><br />
+      <p align="center">
+        <a href="https://wangjian-damon.github.io/sturdyui/voltgrid/">
+          <img src="./docs/assets/showcase/voltgrid-stations.png" width="31%" alt="VoltGrid Stations" />
+          <img src="./docs/assets/showcase/voltgrid-charge.png" width="31%" alt="VoltGrid Live Charge" />
+          <img src="./docs/assets/showcase/voltgrid-history.png" width="31%" alt="VoltGrid Energy History" />
+        </a>
+      </p>
+      <a href="https://wangjian-damon.github.io/sturdyui/voltgrid/"><strong>打开真应用试玩 →</strong></a> &nbsp;&middot;&nbsp;
+      <a href="./examples/voltgrid-moodboard/README.md">查看源码</a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. PulseBill</strong> &nbsp;<code>一句话零稿成稿</code> &nbsp;<code>G = 100</code><br />
+      <sub>零 Figma 极简订阅与账单管家 · Apple Tactile · Vue 3 SFC</sub><br /><br />
+      <p align="center">
+        <a href="https://wangjian-damon.github.io/sturdyui/pulsebill/">
+          <img src="./docs/assets/showcase/pulsebill-overview.png" width="31%" alt="PulseBill Overview" />
+          <img src="./docs/assets/showcase/pulsebill-sheet.png" width="31%" alt="PulseBill Sheet" />
+          <img src="./docs/assets/showcase/pulsebill-insights.png" width="31%" alt="PulseBill Insights" />
+        </a>
+      </p>
+      <a href="https://wangjian-damon.github.io/sturdyui/pulsebill/"><strong>打开真应用试玩 →</strong></a> &nbsp;&middot;&nbsp;
+      <a href="./examples/pulsebill-zero-figma/README.md">查看源码</a>
+    </td>
+  </tr>
+</table>
+
+> **原创声明**：参考风格模式仅提取**视觉 Token 与动效语法**（配色极性、字阶、圆角与编排节奏），落地为完全原创的产品、文案、代码与程序化生成插画（`examples/*/scripts/render-*.mjs`），不二次分发任何第三方参考原图。
+
+<details>
+<summary><strong>观看真实浏览器 Before → After 混沌压测自动自愈演示（GIF）</strong></summary>
+
+<br />
 
 <p align="center">
-  <img src="./docs/assets/showcase/mintledger-overview.png" width="100%" alt="MintLedger 深色财务分账面板总览" />
+  <img src="./docs/assets/hero-chaos-demo.gif" width="100%" alt="Sturdy UI 真实浏览器混沌压测与自动修好错位/遮挡演示" />
 </p>
 
-### 2. EchoPod · 播客队列、章节播放器与时间戳笔记
-> **[在线试玩](https://wangjian-damon.github.io/sturdyui/echopod/)** · [`查看源码`](./examples/echopod-moodboard/README.md) · *基于浅色杂志风参考截图生成*
-
-| Discover 发现与队列 | Chapter Player 章节播放器 | Clip Notes 时间戳笔记 |
-| :---: | :---: | :---: |
-| <img src="./docs/assets/showcase/echopod-discover.png" width="240" alt="EchoPod Discover" /> | <img src="./docs/assets/showcase/echopod-player.png" width="240" alt="EchoPod Chapter Player" /> | <img src="./docs/assets/showcase/echopod-clips.png" width="240" alt="EchoPod Clip Notes" /> |
-
-### 3. VoltGrid · 电动汽车超充站与实时充电管理
-> **[在线试玩](https://wangjian-damon.github.io/sturdyui/voltgrid/)** · [`查看源码`](./examples/voltgrid-moodboard/README.md) · *基于清爽工具风参考截图生成*
-
-| Stations 超充站列表 | Live Charge 实时充电遥测 | Energy History 充电记录 |
-| :---: | :---: | :---: |
-| <img src="./docs/assets/showcase/voltgrid-stations.png" width="240" alt="VoltGrid Stations" /> | <img src="./docs/assets/showcase/voltgrid-charge.png" width="240" alt="VoltGrid Live Charge" /> | <img src="./docs/assets/showcase/voltgrid-history.png" width="240" alt="VoltGrid Energy History" /> |
-
-### 4. PulseBill · 轻订账单
-> **[在线试玩](https://wangjian-damon.github.io/sturdyui/pulsebill/)** · [`查看源码`](./examples/pulsebill-zero-figma/README.md) · *零设计稿，仅凭一句话想法生成*
-
-| Overview 账单总览 | Bottom Sheet 记账抽屉 | Insights 预算统计 |
-| :---: | :---: | :---: |
-| <img src="./docs/assets/showcase/pulsebill-overview.png" width="240" alt="PulseBill Overview" /> | <img src="./docs/assets/showcase/pulsebill-sheet.png" width="240" alt="PulseBill Sheet" /> | <img src="./docs/assets/showcase/pulsebill-insights.png" width="240" alt="PulseBill Insights" /> |
-
-> **原创声明**：参考风格模式仅提取**视觉风格**（配色、明暗极性、圆角与动效节奏），落地为完全原创的产品、文案、代码与示例脚本 `examples/*/scripts/render-*.mjs` 程序化生成的插画，不二次分发任何第三方参考原图。
+</details>
 
 ---
 
-## 为什么非前端用户也能直接上手用好？
+## 防震荡棘轮工作原理
 
-- **不用懂 CSS 或设计术语** —— 不用苦恼“怎么形容页面哪里别扭”，Sturdy UI 会把你的参考转成 AI 听得懂的精确规范。
-- **不用自己拿肉眼找界面 Bug** —— 交付给你之前，Sturdy UI 会在后台自动打开真实浏览器，用超长文字、空列表、小屏手机替你测一遍，发现重叠、截断、遮挡直接让 AI 自己修完。
-- **内置 4 个开箱即用的引导模板** —— 在 Claude Code、Cursor 或 Antigravity 里可以直接选用内置 MCP 提示词模板（`build_from_webpage`、`build_from_screenshot`、`build_from_figma`、`build_from_idea`），填个网址或一句话就能跑。
-- **100% 本地免费，不上传隐私** —— MIT 开源，全部在你自己电脑上运行，无需注册账号，无需云端付费订阅。
+确定性计算几何与动效门禁**永远优先于主观视觉微调**；任何导致几何得分回退（`G_new < G_prev`）或新增阻塞违规的补丁都会自动回滚，锁定上一版最优产物。
+
+```mermaid
+flowchart LR
+  A["4 类参考输入<br/>Figma · 网页 URL · 截图 · 一句话"] --> B["契约编译器<br/>DESIGN.md + MOTION.md<br/>64-bit dHash (node:sqlite)"]
+  B --> C["AI 编辑器生成应用<br/>Claude Code · Cursor · Antigravity"]
+  C --> D["4 层浏览器门禁<br/>L1 WCAG · L1.5 15 条 AST<br/>L2 5 态混沌 · L3 SSIM"]
+  D -->|"G < 95 或有 Blocker"| E["定位 data-sturdy-loc<br/>精确修补并重验"]
+  E --> D
+  D -->|"视觉微调导致几何退步"| F["棘轮自动回滚<br/>锁定最优几何版本"]
+  F --> G["交付 G = 100 真应用 +<br/>零 CDN 离线签收看板"]
+  D -->|"G = 100 · 0 Blocker"| G
+```
 
 ---
 
-## 谁适合用？不同角色的能力边界与 AI 模型搭配
+## 谁适合用？真实能力边界与 AI 模型搭配
 
 为了避免“万能工具”的过度承诺，这里直接写明 4 类典型用户今天能稳稳做到什么程度、当前真实边界在哪里，以及对 AI 模型强弱的依赖度：
 
 | 角色 / 起点 | 今天能稳稳做到 | 当前真实边界 | 推荐起点 |
 | :--- | :--- | :--- | :--- |
-| **AI Vibe Coding 者**<br>*(意向图 / 网页 / 一句话)* | **85%–95% 成品感**：自动锁死配色、排版、超椭圆与动效契约，`--device both` 5 态混沌自动修到 `G=100`，消除廉价 AI 模板味与崩版 | 单图之外的多页面信息架构与业务规则仍由 AI 推断（见《推断清单》），需作者拍板；定制品牌插画/3D 资产无法凭糊图凭空变出 | `npx sturdyui export-contracts --name MyApp --moodboard ./ref.png --out-dir .` |
-| **传统前端工程师**<br>*(设计稿 & 存量/新增项目)* | **85%–90% 还原 + 存量护栏**：先扫描老项目已有组件与 CSS/LESS/Tailwind Token；纯截图走 64-bit dHash 防手写畸形 SVG；配 L3 SSIM 热图、Taro 静态审计与网页动效 `parity` | 专注视觉还原、动效合规与几何稳健，不管复杂业务状态机、鉴权联调或地图/K 线画布；Web/H5 Chromium 闭环最成熟，微信真机与 iOS 深度探针在路线图推进中 | `npx sturdyui check ./dist --src ./src --device both --html signoff.html` |
-| **后端工程师**<br>*(懂一点前端 · 单人交付)* | **80%–90% 专业前端水准**：把前端隐性审美翻译成后端熟悉的「强契约 Schema → 自动化单测门禁 → 按行号修到全绿」闭环，单人稳出中后台、工具站、H5 与官网 | 只审计界面与动效产出；若遇复杂构建插件冲突、SSR 水合报错或原生 SDK 桥接，仍需基础工程排障 | `npx sturdyui setup && npx sturdyui check ./dist --device both` |
-| **产品经理 / UI 设计师**<br>*(高保真原型 & 看图签收)* | **原型 & 签收已可用**：30 秒配好后用 4 套内置大白话引导模板产出可点击、带滚动动效的高保真原型；直接双击离线 HTML 看板对照像素热图、逐帧对比图与《推断清单》拍板 | 目前仍需 Node 20+ 与 AI 编辑器/终端环境，微调像素尚不能像 Figma 鼠标拖拽；零命令行可视化侧栏（v0.4 Sturdy UI Studio MCP App）正在规划中 | `npx sturdyui setup` + 离线签收看板 |
+| **AI Vibe Coding 者**<br>*(意向图 / 网页 / 一句话)* | **85%–95% 成品感**：自动锁死配色、排版、圆角与动效契约，`--device both` 5 态混沌自动修到 `G = 100`，消除廉价 AI 模板味与崩版 | 单图之外的多页面信息架构与业务规则仍由 AI 推断（见《推断清单》），需作者拍板；定制品牌插画/3D 资产无法凭糊图凭空变出 | `npx sturdyui export-contracts --name MyApp --moodboard ./ref.png --out-dir .` |
+| **传统前端工程师**<br>*(设计稿 & 存量/新增项目)* | **85%–90% 还原 + 存量护栏**：先扫描老项目已有组件与 CSS/LESS/Tailwind Token；纯截图走 64-bit `dHash` 禁止 LLM 手写畸形 SVG；配 L3 SSIM 热图、Taro 静态审计与网页动效 `parity` | 专注视觉还原、动效合规与几何稳健，不管复杂业务状态机、鉴权联调或地图/K 线画布；Web/H5 Chromium 闭环最成熟，微信真机与 iOS 深度探针在路线图推进中 | `npx sturdyui check ./dist --src ./src --device both --html signoff.html` |
+| **后端工程师**<br>*(懂一点前端 · 单人交付)* | **80%–90% 专业前端水准**：把前端隐性审美翻译成后端熟悉的「强契约 Schema → 自动化单测门禁 → 按精确行号修到全绿」闭环，单人稳出中后台、工具站、H5 与官网 | 只审计界面与动效产出；若遇复杂构建插件冲突、SSR 水合报错或原生 SDK 桥接，仍需基础工程排障 | `npx sturdyui setup && npx sturdyui check ./dist --device both` |
+| **产品经理 / UI 设计师**<br>*(高保真原型 & 看图签收)* | **原型 & 签收已可用**：30 秒配好后用 4 套内置大白话模板产出可点击、带滚动动效的高保真原型；直接双击离线 HTML 看板对照热图、逐帧对比与《推断清单》拍板 | 目前仍需 Node 20+ 与 AI 编辑器/终端环境，微调像素尚不能像 Figma 鼠标拖拽；零命令行可视化侧栏（v0.4 Sturdy UI Studio MCP App）正在规划中 | `npx sturdyui setup` + 离线签收看板 |
 
 ### 对 AI 模型强弱的要求高不高？
 
-**结论：Sturdy UI 相当于给模型穿上一层「确定性外骨骼」，显著降低日常界面开发对超强旗舰模型的依赖。**
+**结论：Sturdy UI 相当于给模型穿上一层「确定性外骨骼」，显著降低日常界面开发对昂贵旗舰模型的依赖。**
 
-- **中 / 轻量代码模型（Flash / Sonnet / 开源代码模型）+ Sturdy UI → 日常业务主力（稳跑 `G=100`）**：色板、字号、dHash 图标、Shader/动效提取与 4 层门禁全在本地确定性执行（0 消耗模型猜品味），门禁精确给出 `文件:行号 + 期望约束`，中轻模型只需按工单修复，既快又省 Token，且防震荡棘轮保证改歪自动回退。
-- **旗舰强推理模型（Pro / Opus）+ Sturdy UI → 复杂创意天花板（2–3 轮到位）**：对于全站多章节 120fps 一镜到底动效官网、复杂 Canvas/WebGL 数学复刻或零设计稿从 0 到 1 原创架构，用强模型搭骨架、配 Sturdy UI 做契约反解析与客观 `parity` 验收，上限最高。
-
----
-
-## 常见问题
-
-- **完全不会 React / Vue / CSS 能用吗？**
-  完全可以。运行一次 `npx sturdyui setup` 后，全程用中文或英文大白话跟 Claude Code / Cursor / Antigravity 对话即可。
-- **支持哪些 AI 工具？**
-  **Claude Code**、**Cursor** 和 **Antigravity**（`npx sturdyui setup` 会自动全部配好）。
-- **电脑上需要提前装什么？**
-  只需要 [Node.js 20+（LTS）](https://nodejs.org/) 和常见的 Chrome 或 Edge 浏览器（会自动复用你电脑里已有的浏览器；Node 22.13+ 可进一步开启可选的本地 SQLite 图标库与历史基线比对）。
-- **除了网页，真的能做微信小程序吗？**
-  可以，在对话里直接说要“微信小程序”即可。完整范例见 [`examples/figma-h5-taro-paradigm`](./examples/figma-h5-taro-paradigm/README.md)。
+- **中 / 轻量代码模型（Flash / Sonnet / 开源代码模型）+ Sturdy UI → 日常业务主力（稳跑 `G = 100`）**：色板、字号、dHash 图标、Shader/动效提取与 4 层门禁全在本地确定性执行，门禁精确给出 `文件:行号 + 期望约束`，中轻模型只需按工单修补，既快又省 Token，且防震荡棘轮保证改歪自动回退。
+- **旗舰强推理模型（Pro / Opus）+ Sturdy UI → 复杂创意天花板（2–3 轮到位）**：对于多章节 120fps 一镜到底动效官网、复杂 Canvas/WebGL 数学复刻或零设计稿从 0 到 1 原创架构，强模型配 Sturdy UI 契约反解析与客观 `parity` 验收上限最高。
 
 ---
 
 ## 对比一览
 
-| 普通创作者最关心的点 | **Sturdy UI** | 直接问 AI | Figma MCP | v0 / Bolt |
+| 创作者最关心的点 | **Sturdy UI** | 直接问 AI | Figma MCP | v0 / Bolt |
 | :--- | :---: | :---: | :---: | :---: |
 | **支持 Figma / 网页链接 / 截图 / 一句话** | **全部 4 种** | 无结构化提取 | 仅 Figma | 提示词 / 截图 |
-| **一行命令自动配好主流 AI 编辑器** | **支持**（`npx sturdyui setup`） | 不适用 | 需手改 JSON | 云端网页版 |
-| **保持风格一致、拒绝 AI 模板感** | **支持** | 极易跑偏 | 仅读节点树 | 偏通用模板 |
-| **自动在后台修好重叠与遮挡再交付** | **支持**（自动浏览器闭环） | 需靠人眼反复催改 | 不支持 | 需反复改词 |
-| **同时支持网页与微信小程序** | **支持** | 不稳定 | 需手工适配 | 仅网页 |
+| **一行命令配好主流 AI 编辑器** | **支持**（`npx sturdyui setup`） | 不适用 | 需手改 JSON | 云端网页版 |
+| **锁定视觉与 120fps 动效契约** | **支持**（`DESIGN.md` + `MOTION.md`） | 极易跑偏成模板 | 仅读节点树 | 偏通用模板 |
+| **5 态混沌几何压测 + 防震荡自动回滚** | **支持**（真实浏览器闭环） | 需肉眼反复催改 | 不支持 | 需反复改词 |
+| **同时支持网页与微信小程序（Taro）** | **支持** | 不稳定 | 需手工适配 | 仅网页 |
 | **100% 本地免费（MIT）** | **支持** | 取决于工具 | 部分 | 付费云端 SaaS |
+
+---
+
+## 常见问题
+
+- **完全不会 React / Vue / CSS 能用吗？** 可以，运行一次 `npx sturdyui setup` 后全程用中文或英文大白话和 Claude Code / Cursor / Antigravity 对话即可。
+- **电脑上需要提前装什么？** 只需要 [Node.js 20+（LTS）](https://nodejs.org/) 和常见的 Chrome 或 Edge（自动复用；Node 22.13+ 可进一步开启零 C++ 编译的内置 `node:sqlite` 图标库与历史基线）。
+- **除了网页，真的能做微信小程序吗？** 可以，直接说明做微信小程序（Taro）即可，完整范例见 [`examples/figma-h5-taro-paradigm`](./examples/figma-h5-taro-paradigm/README.md)。
+- **我的代码和设计稿会上传云端吗？** 不会，100% 本地运行，MIT 协议开源免费。
 
 ---
 
 ## 面向开发者与进阶用户
 
 <details>
-<summary><strong>手工 MCP 配置、命令行直接调用与内置提示词列表</strong></summary>
+<summary><strong>手工 MCP 配置、命令行快捷用法、11 项工具与 4 项模板</strong></summary>
 
 ### 手工注册 MCP Server
-
-如果你不想用 `npx sturdyui setup`，也可以手动把以下配置加入对应工具：
 
 - **Claude Code：** `claude mcp add sturdyui -- npx -y sturdyui mcp`（或项目根目录 `.mcp.json`）
 - **Cursor：** `.cursor/mcp.json`
@@ -202,7 +266,7 @@ npx sturdyui init-skill --target cursor
 </details>
 
 <details>
-<summary><strong>技术架构：4 层质量门禁、防震荡棘轮、原生 <code>node:sqlite</code> 与严格单向 DAG</strong></summary>
+<summary><strong>技术架构：4 层质量门禁、内置 <code>node:sqlite</code> 与严格单向 DAG</strong></summary>
 
 1. **4 层自动化生产质量门禁（`@sturdyui/verifiers-fast`）**
    - **Gate L1 · 意图对齐 + WCAG 2.1 + 运行时卫生**：校验节点完备度、CIEDE2000 色差、字号/圆角偏移、WCAG 2.1 对比度、零 `console.error` / `pageerror` / HTTP 报错、CLS（`<= 0.05`）、破图检测与 `IMAGE_CONTAINER_CLIP`。
@@ -218,7 +282,7 @@ npx sturdyui init-skill --target cursor
 </details>
 
 <details>
-<summary><strong>功能成熟度、参与贡献与工程文档</strong></summary>
+<summary><strong>功能成熟度、本地开发与工程文档</strong></summary>
 
 | 成熟度 | 涵盖能力 | 说明与前置条件 |
 | :--- | :--- | :--- |

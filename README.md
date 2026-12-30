@@ -1,136 +1,193 @@
-English | [简体中文](./README.zh-CN.md)
+<div align="center">
 
-# Sturdy UI
+<a href="https://wangjian-damon.github.io/sturdyui/?lang=en">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme-hero-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/readme-hero-light.png" />
+    <img src="./docs/assets/readme-hero-light.png" width="100%" alt="Sturdy UI — AI-generated UI that survives real content" />
+  </picture>
+</a>
 
-### Turn any Figma, webpage, screenshot, or idea into a real app — no frontend skills needed.
+<br />
 
-[![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
-[![CI](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml/badge.svg)](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml)
-[![Official Site](https://img.shields.io/badge/Official%20Site-Live%20Website-0F9D6E.svg)](https://wangjian-damon.github.io/sturdyui/)
-[![Live Demo](https://img.shields.io/badge/Demo%20Gallery-Try%204%20Apps-0F172A.svg)](https://wangjian-damon.github.io/sturdyui/gallery/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
+<h3>Turn any Figma, webpage URL, screenshot, or 1 sentence into a G = 100 verified Web App or Mini Program.</h3>
 
-If you use **Claude Code**, **Cursor**, or **Antigravity** to build apps — even as a PM, designer, founder, or backend developer — you've probably seen AI produce generic layouts or broken buttons you don't know how to describe or fix.
-
-**Sturdy UI** plugs into your AI editor in one command. Give your AI any reference you already have (a Figma design, an existing website, a screenshot, or one sentence) and Sturdy UI makes sure the finished **Web App, Mini Program, or Mobile UI** actually matches your vision — automatically checking and fixing visual glitches in a real browser behind the scenes before showing it to you.
-
-<p align="center">
-  <img src="./docs/assets/hero-chaos-demo.gif" width="100%" alt="Sturdy UI overview: start from Figma, an existing webpage URL, any screenshot, or one sentence — tell your AI what you want, get real interactive Web Apps and Mini Programs that auto-fix broken layouts behind the scenes" />
+<p>
+  <a href="https://www.npmjs.com/package/sturdyui"><img src="https://img.shields.io/npm/v/sturdyui?style=flat-square&color=0F9D6E&label=npm" alt="npm version" /></a>
+  <a href="https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Wangjian-damon/sturdyui/ci.yml?style=flat-square&label=CI" alt="CI status" /></a>
+  <a href="https://wangjian-damon.github.io/sturdyui/?lang=en"><img src="https://img.shields.io/badge/Official%20Site-120fps%20Live-0F9D6E?style=flat-square" alt="Official Site" /></a>
+  <a href="https://wangjian-damon.github.io/sturdyui/gallery/"><img src="https://img.shields.io/badge/Live%20Gallery-Try%204%20Apps-0F172A?style=flat-square" alt="Interactive Demo Gallery" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1E293B?style=flat-square" alt="License: MIT" /></a>
 </p>
+
+<p>
+  <a href="https://wangjian-damon.github.io/sturdyui/?lang=en"><strong>Live 120fps Website</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://wangjian-damon.github.io/sturdyui/gallery/"><strong>4-App Gallery</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#start-in-30-seconds"><strong>30s Quick Start</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#how-the-anti-oscillation-ratchet-works"><strong>Architecture</strong></a>
+  &nbsp;&middot;&nbsp;
+  <strong>English</strong> / <a href="./README.zh-CN.md">简体中文</a>
+</p>
+
+</div>
 
 ---
 
-## Start in 30 Seconds (2 Steps · Zero Manual Config)
+| `G = 100` Chaos Geometry | `15` Motion & rAF AST Rules | `11` MCP Tools + `4` Prompts | `100%` Local · MIT |
+| :---: | :---: | :---: | :---: |
+| 5-state live browser stress sandbox (`320pt`–`1440px`) | Blocks layout reflow, hard cuts & missing `reduced-motion` | Native stdio MCP for Claude Code, Cursor & Antigravity | Zero cloud accounts, zero C++ native DB compile |
 
-### Step 1 — Run one command in your project folder
+> **Why Sturdy UI?** AI coding agents generate layouts that look fine in a lucky screenshot, then shatter under long text, narrow mobile screens, or real interaction. **Sturdy UI** plugs into your AI editor in one command: it compiles your reference (Figma, webpage URL, screenshot, or 1 sentence) into locked `DESIGN.md` + `MOTION.md` contracts, runs a real headless browser behind the scenes to catch overlaps, clipping, contrast failures, and janky animations, and guides your AI to fix exact `file:line` pointers until `G = 100`.
+
+---
+
+## Start in 30 Seconds
+
+### 1. Wire up your AI editor with one command (zero manual JSON)
 
 ```bash
 npx sturdyui setup
 ```
 
-That's it. It automatically wires up **Claude Code**, **Cursor**, and **Antigravity** for you — no JSON files to edit, no extra downloads needed if you already have Chrome or Edge (works on [Node.js 20+ LTS](https://nodejs.org/)).
+Automatically configures **Claude Code**, **Cursor**, and **Antigravity**, checks [Node.js 20+ LTS](https://nodejs.org/), and reuses your local Chrome or Edge automatically.
 
-### Step 2 — Reopen your AI editor and type one plain sentence
-
-No commands or CSS terms to memorize — just say what you want (or pick one of the 4 built-in MCP starter prompts):
+### 2. Reopen your editor and describe what you want in plain language
 
 ```text
-• Copy a website's style:   "Use Sturdy UI to match https://example.com and build my studio dashboard."
-• Copy a screenshot's look: "Use Sturdy UI to extract the style from ./ref.png and build my podcast app."
-• Build from Figma:         "Use Sturdy UI to build this Figma design as a working web app or Mini Program."
-• Start from 1 sentence:    "Use Sturdy UI to design and build a calm personal bill-tracker app."
+• From a webpage URL:   "Use Sturdy UI to extract https://example.com and build my studio dashboard."
+• From a screenshot:    "Use Sturdy UI to extract the style from ./ref.png and build my podcast app."
+• From Figma:           "Use Sturdy UI to build this Figma design as a real Web App or Mini Program."
+• From 1 sentence:      "Use Sturdy UI to design and build a calm personal bill-tracker app."
 ```
 
-Your AI will lock the visual style, build the real runnable app, open it in a browser to catch overlapping text or cut-off buttons automatically, fix them on its own, and tell you how to preview your finished app.
+*(You can also trigger the 4 built-in MCP prompts directly: `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`.)*
 
 ---
 
-## Four Ways to Start
+## Any Reference → Real Verified Apps (Click to Try)
 
-| What You Have | What You Hand to Your AI | What You Get Back |
-| :--- | :--- | :--- |
-| **A Figma Design** | A Figma link or exported design file | A real, clickable Web App, WeChat Mini Program, or mobile screen matching your design 1:1 |
-| **An Existing Website** | Any `https://...` URL you like the look of | Automatically captures the site's layout skeleton, typography, corner radius & colors, then builds your own original app in that style |
-| **Any Screenshot** | A `.png` / `.jpg` screenshot or moodboard | Extracts the palette, contrast & layout rhythm into an original, polished app (zero ugly AI templates) |
-| **Just One Sentence** | Plain description of your app idea | Picks a crafted visual & animation style automatically and builds a complete, working app from scratch |
+Every showcase below is a **real, clickable interactive product** built and verified with Sturdy UI — not a static mockup.
 
----
+### Webpage URL Reference (`--url`) → 120fps Official Website (`parity 100/100`)
 
-## Real Apps Built With Sturdy UI (Click to Try)
+<div align="center">
+  <a href="https://wangjian-damon.github.io/sturdyui/?lang=en">
+    <img src="./docs/assets/official-site-strip-en.png" width="100%" alt="Sturdy UI 120fps Official Website live triptych: Hero Gate Pulse, 6-Axis Hexagonal Radar HUD, and 4-App Organic Wavefront Showcase" />
+  </a>
+</div>
 
-All four apps below are **real, interactive apps** — not static mockups. Explore the dogfooded **[Sturdy UI Official Website](https://wangjian-damon.github.io/sturdyui/)** or launch all four apps in the **[Interactive Demo Gallery](https://wangjian-damon.github.io/sturdyui/gallery/)**:
+<br />
 
-### 1. MintLedger — Dark-Mode Studio Payout Dashboard *(Desktop + Mobile)*
-> **[Try Live Demo](https://wangjian-damon.github.io/sturdyui/mintledger/)** · [`Source`](./examples/mintledger-dashboard/README.md) · *Built from a dark fintech visual reference*
+### Design Ref · Screenshot Ref · Dense UI Ref · 1-Sentence Brief → 4 Live Apps (`G = 100`)
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>1. MintLedger</strong> &nbsp;<code>Design Ref</code> &nbsp;<code>G = 100</code><br />
+      <sub>Dark fintech payout dashboard · Desktop Web + Mobile H5 · React 19</sub><br /><br />
+      <a href="https://wangjian-damon.github.io/sturdyui/mintledger/">
+        <img src="./docs/assets/showcase/mintledger-overview.png" width="100%" alt="MintLedger live desktop dashboard" />
+      </a><br /><br />
+      <a href="https://wangjian-damon.github.io/sturdyui/mintledger/"><strong>Open Live App →</strong></a> &nbsp;&middot;&nbsp;
+      <a href="./examples/mintledger-dashboard/README.md">Source</a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>2. EchoPod</strong> &nbsp;<code>Screenshot Ref</code> &nbsp;<code>G = 100</code><br />
+      <sub>Warm editorial podcast queue, player & clip notes · Vue 3 SFC</sub><br /><br />
+      <p align="center">
+        <a href="https://wangjian-damon.github.io/sturdyui/echopod/">
+          <img src="./docs/assets/showcase/echopod-discover.png" width="31%" alt="EchoPod Discover" />
+          <img src="./docs/assets/showcase/echopod-player.png" width="31%" alt="EchoPod Player" />
+          <img src="./docs/assets/showcase/echopod-clips.png" width="31%" alt="EchoPod Clips" />
+        </a>
+      </p>
+      <a href="https://wangjian-damon.github.io/sturdyui/echopod/"><strong>Open Live App →</strong></a> &nbsp;&middot;&nbsp;
+      <a href="./examples/echopod-moodboard/README.md">Source</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>3. VoltGrid</strong> &nbsp;<code>Dense UI Ref</code> &nbsp;<code>G = 100</code><br />
+      <sub>High-density EV fast-charging hub · 320pt narrow-safe · Vue 3 SFC</sub><br /><br />
+      <p align="center">
+        <a href="https://wangjian-damon.github.io/sturdyui/voltgrid/">
+          <img src="./docs/assets/showcase/voltgrid-stations.png" width="31%" alt="VoltGrid Stations" />
+          <img src="./docs/assets/showcase/voltgrid-charge.png" width="31%" alt="VoltGrid Live Charge" />
+          <img src="./docs/assets/showcase/voltgrid-history.png" width="31%" alt="VoltGrid Energy History" />
+        </a>
+      </p>
+      <a href="https://wangjian-damon.github.io/sturdyui/voltgrid/"><strong>Open Live App →</strong></a> &nbsp;&middot;&nbsp;
+      <a href="./examples/voltgrid-moodboard/README.md">Source</a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>4. PulseBill</strong> &nbsp;<code>1-Sentence Brief</code> &nbsp;<code>G = 100</code><br />
+      <sub>Zero-Figma subscription & bill tracker · Apple Tactile · Vue 3 SFC</sub><br /><br />
+      <p align="center">
+        <a href="https://wangjian-damon.github.io/sturdyui/pulsebill/">
+          <img src="./docs/assets/showcase/pulsebill-overview.png" width="31%" alt="PulseBill Overview" />
+          <img src="./docs/assets/showcase/pulsebill-sheet.png" width="31%" alt="PulseBill Sheet" />
+          <img src="./docs/assets/showcase/pulsebill-insights.png" width="31%" alt="PulseBill Insights" />
+        </a>
+      </p>
+      <a href="https://wangjian-damon.github.io/sturdyui/pulsebill/"><strong>Open Live App →</strong></a> &nbsp;&middot;&nbsp;
+      <a href="./examples/pulsebill-zero-figma/README.md">Source</a>
+    </td>
+  </tr>
+</table>
+
+> **Originality Notice:** Reference modes extract **visual tokens & motion grammar only** (color polarity, typography scale, radii, choreography) into completely original products, code, and procedurally generated illustrations (`examples/*/scripts/render-*.mjs`). No third-party reference assets are redistributed.
+
+<details>
+<summary><strong>Watch the Real Automated Before → After Chaos Self-Healing Loop (GIF)</strong></summary>
+
+<br />
 
 <p align="center">
-  <img src="./docs/assets/showcase/mintledger-overview.png" width="100%" alt="MintLedger dark-mode fintech dashboard overview" />
+  <img src="./docs/assets/hero-chaos-demo.gif" width="100%" alt="Sturdy UI automated before and after chaos geometry verification and self-healing demo" />
 </p>
 
-### 2. EchoPod — Podcast Queue, Chapter Player & Clip Notes
-> **[Try Live Demo](https://wangjian-damon.github.io/sturdyui/echopod/)** · [`Source`](./examples/echopod-moodboard/README.md) · *Built from a light editorial screenshot*
-
-| Discover | Chapter Player | Clip Notes |
-| :---: | :---: | :---: |
-| <img src="./docs/assets/showcase/echopod-discover.png" width="240" alt="EchoPod Discover" /> | <img src="./docs/assets/showcase/echopod-player.png" width="240" alt="EchoPod Chapter Player" /> | <img src="./docs/assets/showcase/echopod-clips.png" width="240" alt="EchoPod Clip Notes" /> |
-
-### 3. VoltGrid — EV Fast-Charging Hub & Live Session Manager
-> **[Try Live Demo](https://wangjian-damon.github.io/sturdyui/voltgrid/)** · [`Source`](./examples/voltgrid-moodboard/README.md) · *Built from a clean utility screenshot*
-
-| Stations | Live Charge | Energy History |
-| :---: | :---: | :---: |
-| <img src="./docs/assets/showcase/voltgrid-stations.png" width="240" alt="VoltGrid Stations" /> | <img src="./docs/assets/showcase/voltgrid-charge.png" width="240" alt="VoltGrid Live Charge" /> | <img src="./docs/assets/showcase/voltgrid-history.png" width="240" alt="VoltGrid Energy History" /> |
-
-### 4. PulseBill — Minimal Subscription & Bill Tracker
-> **[Try Live Demo](https://wangjian-damon.github.io/sturdyui/pulsebill/)** · [`Source`](./examples/pulsebill-zero-figma/README.md) · *Built from one sentence — zero Figma files*
-
-| Overview | Quick-Add Sheet | Insights & Budget |
-| :---: | :---: | :---: |
-| <img src="./docs/assets/showcase/pulsebill-overview.png" width="240" alt="PulseBill Overview" /> | <img src="./docs/assets/showcase/pulsebill-sheet.png" width="240" alt="PulseBill Sheet" /> | <img src="./docs/assets/showcase/pulsebill-insights.png" width="240" alt="PulseBill Insights" /> |
-
-> **Originality Notice:** Reference-style mode extracts **visual style only** (colors, dark/light polarity, corner radius, and motion feel) into completely original products, copy, code, and procedurally generated illustrations (`examples/*/scripts/render-*.mjs`). No third-party reference images are redistributed.
+</details>
 
 ---
 
-## Why Non-Frontend Builders Use Sturdy UI
+## How the Anti-Oscillation Ratchet Works
 
-- **No CSS or design vocabulary needed** — Instead of struggling to explain *"why does this look off?"*, Sturdy UI turns your reference into exact rules your AI actually follows.
-- **No need to manually hunt for UI bugs** — Before handing the app back to you, Sturdy UI automatically opens it in a real browser, tests long text, empty lists, and tiny phone screens, and guides your AI to fix overlapping text, cut-off buttons, and clunky popups on its own.
-- **4 built-in starter prompts** — Inside Claude Code, Cursor, or Antigravity, you can also select the built-in MCP prompts (`build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`) and just fill in your link or sentence.
-- **100% local, private, and free** — Runs completely on your own computer under the MIT license. No account, no cloud upload, no subscription.
+Deterministic geometry & motion gates **always outrank subjective visual tweaks**. Any polish patch that drops geometry score (`G_new < G_prev`) or introduces a blocker is automatically rolled back.
+
+```mermaid
+flowchart LR
+  A["4 Reference Inputs<br/>Figma · URL · Screenshot · 1 Sentence"] --> B["Contract Compiler<br/>DESIGN.md + MOTION.md<br/>64-bit dHash (node:sqlite)"]
+  B --> C["AI Editor Builds App<br/>Claude Code · Cursor · Antigravity"]
+  C --> D["4-Tier Browser Gate<br/>L1 WCAG · L1.5 15 AST<br/>L2 5-State Chaos · L3 SSIM"]
+  D -->|"G < 95 or Blocker"| E["Pinpoint data-sturdy-loc<br/>Auto-Patch & Re-Verify"]
+  E --> D
+  D -->|"Visual Tweak Regresses"| F["Ratchet Auto-Rollback<br/>Lock Best Geometry State"]
+  F --> G["Ship G = 100 App +<br/>Zero-CDN HTML Signoff"]
+  D -->|"G = 100 · 0 Blockers"| G
+```
 
 ---
 
-## Who Is Sturdy UI For? Real Boundaries & AI Model Guide
+## Who Is Sturdy UI For? Honest Boundaries & AI Model Guide
 
-No "magic silver bullet" hype—here is transparently how far 4 typical builder profiles can get today, where real boundaries still sit, and how much AI model strength you actually need:
+No silver-bullet hype — here is transparently what works out of the box today, where real boundaries sit, and how much AI model strength you actually need:
 
 | Role / Starting Point | What Works Out of the Box Today | Current Honest Boundaries | Recommended Entry |
 | :--- | :--- | :--- | :--- |
-| **AI Vibe Coders**<br>*(Moodboard / URL / 1 Sentence)* | **85%–95% ship-ready**: locks palette, typography, superellipse, and motion contracts automatically; `--device both` runs 5-state chaos checks and self-heals to `G=100`, eliminating generic AI slop and broken layouts | Multi-page IA and business rules absent from a single reference image remain AI-inferred (surfaced in the Inference Ledger for your sign-off); bespoke illustrations/3D models cannot be conjured from a blurry crop | `npx sturdyui export-contracts --name MyApp --moodboard ./ref.png --out-dir .` |
-| **Frontend Engineers**<br>*(Figma/Lanhu & Brownfield Repos)* | **85%–90% fidelity + guardrails**: harvests existing component manifests & CSS/LESS/Tailwind tokens so AI reuses repo primitives; routes screenshot icons through 64-bit dHash + alpha matting; adds L3 SSIM heatmaps, Taro static audits, and live `parity` | Focused on visual fidelity, motion craft, and layout resilience—not complex state machines, auth/API wiring, or custom map/chart canvases. Web/H5 Chromium is mature; native WeChat DevTools & deep iOS probes are on the roadmap | `npx sturdyui check ./dist --src ./src --device both --html signoff.html` |
-| **Backend Developers**<br>*(Basic Frontend · Solo Shipping)* | **80%–90% pro frontend bar**: turns frontend craft into a backend-native loop—strict contracts (`DESIGN.md` / `MOTION.md`) -> automated CI-style gates (`sturdyui check`) -> fix exact line numbers to green for dashboards, tools, H5, and sites | Audits UI output and motion hygiene rather than build tooling; complex Vite/Webpack conflicts, SSR hydration bugs, or native SDK bridges still need standard engineering debugging | `npx sturdyui setup && npx sturdyui check ./dist --device both` |
-| **PMs & UI Designers**<br>*(Interactive Prototypes & Sign-Off)* | **Prototypes & visual sign-off ready**: after a 30s setup, 4 plain-language prompts build clickable, animated prototypes; reviewers open the offline HTML board directly to inspect heatmaps, filmstrips, and the Inference Ledger | Still requires Node 20+ inside an AI editor/CLI today, and fine pixel tweaks happen via prompt/code rather than Figma drag handles; a zero-CLI interactive side-pane (v0.4 Sturdy UI Studio MCP App) is next on the roadmap | `npx sturdyui setup` + Offline Signoff HTML |
+| **AI Vibe Coders**<br>*(Moodboard / URL / 1 Sentence)* | **85%–95% ship-ready**: locks palette, typography, radii & motion contracts automatically; `--device both` runs 5-state chaos checks and self-heals to `G = 100` | Multi-page IA and business rules absent from a single reference remain AI-inferred (logged in the Inference Ledger); bespoke illustrations/3D models can't be conjured from a blurry crop | `npx sturdyui export-contracts --name MyApp --moodboard ./ref.png --out-dir .` |
+| **Frontend Engineers**<br>*(Figma/Lanhu & Brownfield Repos)* | **85%–90% fidelity + guardrails**: harvests existing components & CSS/LESS/Tailwind tokens; routes icons via 64-bit `dHash` (banning LLM hand-coded SVG paths); L3 SSIM heatmaps, Taro audits & live `parity` | Focused on visual fidelity, motion craft & layout resilience — not complex state machines, auth/API wiring, or custom map/chart canvases. Chromium Web/H5 is mature; deep native WeChat & iOS probes are on the roadmap | `npx sturdyui check ./dist --src ./src --device both --html signoff.html` |
+| **Backend Developers**<br>*(Basic Frontend · Solo Shipping)* | **80%–90% pro frontend bar**: turns UI craft into a backend-native loop — strict contracts → automated CI-style gates → fix exact `file:line` diagnostics to green | Audits UI & motion hygiene rather than build tooling; complex Vite/Webpack conflicts, SSR hydration bugs, or native SDK bridges still need standard debugging | `npx sturdyui setup && npx sturdyui check ./dist --device both` |
+| **PMs & UI Designers**<br>*(Prototypes & Visual Sign-Off)* | **Prototypes & sign-off ready**: 4 built-in plain-language prompts build clickable animated prototypes; inspect heatmaps, filmstrips & Inference Ledger in a single offline HTML file | Requires Node 20+ inside an AI editor/CLI today; pixel tweaks happen via prompt/code rather than Figma drag handles (v0.4 Sturdy UI Studio visual side-pane is next on the roadmap) | `npx sturdyui setup` + Offline Signoff HTML |
 
-### Do You Need a Frontier AI Model?
+### Do You Need an Expensive Frontier Model?
 
-**Short answer: Sturdy UI acts as a deterministic exoskeleton that dramatically lowers reliance on expensive frontier models for daily UI work.**
+**Short answer: No — Sturdy UI works as a deterministic exoskeleton that lowers reliance on frontier models for daily UI work.**
 
-- **Mid / Fast Coding Models (Flash / Sonnet / Strong Open Models) + Sturdy UI → Daily Workhorse (`G=100`)**: Asset extraction (colors, typography, dHash icons, shaders, choreography DNA) and all 4 verification gates run 100% deterministically locally. Models don't have to "guess taste" or spot bugs visually—they fix exact `file:line` gate diagnostics while the anti-oscillation Ratchet rolls back regressions automatically.
-- **Frontier Reasoning Models (Pro / Opus) + Sturdy UI → Peak Creative Ceiling**: For multi-chapter 120fps scroll-choreography sites, complex Canvas/WebGL math replication, or zero-Figma architecture from scratch, pairing a strong reasoning model with Sturdy UI's contract compiler and objective `parity` gates achieves the highest ceiling in fewer iterations.
-
----
-
-## Quick FAQ
-
-- **Do I need to know React, Vue, or CSS?**
-  No. Just run `npx sturdyui setup` once and talk to Claude Code, Cursor, or Antigravity in plain English or Chinese.
-- **Which AI editors does it work with?**
-  **Claude Code**, **Cursor**, and **Antigravity** (all configured automatically by `npx sturdyui setup`).
-- **What do I need on my computer first?**
-  [Node.js 20+ (LTS)](https://nodejs.org/) and a regular browser like Google Chrome or Microsoft Edge (Sturdy UI reuses your existing Chrome/Edge automatically if Playwright isn't installed; Node 22.13+ enables optional local SQLite icon/baseline persistence).
-- **Can it build WeChat Mini Programs as well as Web Apps?**
-  Yes — just tell your AI you want a WeChat Mini Program (Taro) or a Web App. See [`examples/figma-h5-taro-paradigm`](./examples/figma-h5-taro-paradigm/README.md) for a full Figma-to-Mini-Program example.
+- **Fast / Mid Coding Models (Flash / Sonnet / Strong Open Models) → Daily Workhorse (`G = 100`)**: Token extraction, `dHash` icon routing, WebGL/choreography capture, and all 4 gates run deterministically locally. Models fix exact `file:line` diagnostics instead of guessing aesthetics, while the Ratchet blocks regressions.
+- **Frontier Reasoning Models (Pro / Opus) → Creative Ceiling**: For multi-chapter 120fps scroll-choreography sites, complex Canvas/WebGL replication, or zero-Figma architecture from scratch, pairing a strong reasoning model with Sturdy UI's objective `parity` gates hits the highest fidelity in 2–3 iterations.
 
 ---
 
@@ -139,22 +196,29 @@ No "magic silver bullet" hype—here is transparently how far 4 typical builder 
 | What Matters to Builders | **Sturdy UI** | Plain AI Prompts | Figma MCP | v0 / Bolt |
 | :--- | :---: | :---: | :---: | :---: |
 | **Start from Figma, Webpage URL, Screenshot, or 1 Sentence** | **All 4** | Unstructured | Figma only | Prompt / image |
-| **One-Command Setup for Claude Code, Cursor & Antigravity** | **Yes** (`npx sturdyui setup`) | N/A | Manual JSON | Cloud web UI |
-| **Keeps Style & Smooth Animations Consistent** | **Yes** | Drifts into boilerplate | Reads tree only | Generic templates |
-| **Auto-Checks & Fixes Broken Layouts Before You See Them** | **Yes** (automatic browser loop) | You spot & re-prompt | No | Manual re-prompts |
-| **Web Apps + WeChat Mini Programs** | **Yes** | Hit-or-miss | Manual | Web only |
+| **One-Command Setup (Claude Code, Cursor & Antigravity)** | **Yes** (`npx sturdyui setup`) | N/A | Manual JSON | Cloud web UI |
+| **Locked Visual & 120fps Motion Contracts** | **Yes** (`DESIGN.md` + `MOTION.md`) | Drifts into boilerplate | Reads tree only | Generic templates |
+| **5-State Chaos Geometry + Auto-Rollback Ratchet** | **Yes** (real browser loop) | Manual spot & re-prompt | No | Manual re-prompts |
+| **Web Apps + WeChat Mini Programs (Taro)** | **Yes** | Hit-or-miss | Manual | Web only |
 | **100% Local & Free (MIT)** | **Yes** | Depends on IDE | Partial | Paid cloud SaaS |
 
 ---
 
-## For Developers & Power Users
+## Quick FAQ
+
+- **Do I need to know React, Vue, or CSS?** No — run `npx sturdyui setup` once and talk to Claude Code, Cursor, or Antigravity in plain English or Chinese.
+- **What prerequisites do I need?** [Node.js 20+ (LTS)](https://nodejs.org/) and Chrome or Edge (automatically reused; Node 22.13+ enables built-in `node:sqlite` icon/baseline persistence with zero C++ compilation).
+- **Can it build WeChat Mini Programs as well as Web Apps?** Yes — ask for a WeChat Mini Program (Taro) directly. See [`examples/figma-h5-taro-paradigm`](./examples/figma-h5-taro-paradigm/README.md).
+- **Does my code or design leave my machine?** Never. Everything runs 100% locally under the MIT license.
+
+---
+
+## Developers, CLI & Technical Architecture
 
 <details>
-<summary><strong>Manual MCP Config, Direct CLI Commands &amp; Built-In Prompts</strong></summary>
+<summary><strong>Manual MCP Config, CLI Commands, 11 MCP Tools &amp; 4 Prompts</strong></summary>
 
 ### Manual MCP Registration
-
-If you prefer registering the MCP server yourself instead of running `npx sturdyui setup`:
 
 - **Claude Code:** `claude mcp add sturdyui -- npx -y sturdyui mcp` (or `.mcp.json`)
 - **Cursor:** `.cursor/mcp.json`
@@ -174,18 +238,18 @@ If you prefer registering the MCP server yourself instead of running `npx sturdy
 ### Direct CLI Commands
 
 ```bash
-# Auto-configure Claude Code, Cursor & Antigravity + check local readiness
+# Auto-configure Claude Code, Cursor & Antigravity + verify local readiness
 npx sturdyui setup
 
 # Verify Node >= 20, optional built-in node:sqlite (>= 22.13), and Chromium / system Chrome
 npx sturdyui doctor
 
 # Export locked DESIGN.md + MOTION.md contracts from a webpage URL, screenshot, or brief
-npx sturdyui export-contracts --name MyApp --dialect h5-react --url https://example.com --brief "My studio dashboard" --out-dir ./my-app
-npx sturdyui export-contracts --name MyApp --dialect h5-vue --moodboard ./ref.png --brief "My podcast player" --out-dir ./my-app
+npx sturdyui export-contracts --name MyApp --dialect h5-react --url https://example.com --brief "Studio dashboard" --out-dir ./my-app
+npx sturdyui export-contracts --name MyApp --dialect h5-vue --moodboard ./ref.png --brief "Podcast player" --out-dir ./my-app
 npx sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype apple-tactile --brief "Calm bill tracker" --out-dir ./my-app
 
-# Run the 4-tier verification gate on Desktop + Mobile in one command (+ offline HTML report)
+# Run the 4-tier verification gate on Desktop + Mobile in one command (+ offline HTML board)
 npx sturdyui check ./dist --device both --src ./src --html ./.sturdyui-out/signoff-board.html
 
 # Compare scroll choreography, GPU shaders, interactive states, micro-craft & ambient density against a reference URL
@@ -202,7 +266,7 @@ npx sturdyui init-skill --target cursor
 </details>
 
 <details>
-<summary><strong>Technical Architecture: 4-Tier Gate, Anti-Oscillation Ratchet, Built-in <code>node:sqlite</code> &amp; Strict DAG</strong></summary>
+<summary><strong>4-Tier Quality Gate, Built-In <code>node:sqlite</code> &amp; Strict Unidirectional DAG</strong></summary>
 
 1. **4-Tier Production Quality Gate (`@sturdyui/verifiers-fast`)**
    - **Gate L1 · Intent Alignment + WCAG 2.1 + Runtime Hygiene**: Audits node completeness, CIEDE2000 color drift, typography/radius drift, WCAG 2.1 contrast, zero `console.error` / `pageerror` / failed HTTP assets, CLS (`<= 0.05`), broken `<img>`, and `IMAGE_CONTAINER_CLIP`.
@@ -218,7 +282,7 @@ npx sturdyui init-skill --target cursor
 </details>
 
 <details>
-<summary><strong>Feature Maturity, Contributing &amp; Engineering Docs</strong></summary>
+<summary><strong>Feature Maturity, Local Development &amp; Engineering Docs</strong></summary>
 
 | Maturity | Capabilities | Notes |
 | :--- | :--- | :--- |
