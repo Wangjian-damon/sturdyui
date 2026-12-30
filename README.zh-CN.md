@@ -6,7 +6,8 @@
 
 [![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
 [![CI](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml/badge.svg)](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demos-Try%204%20Apps-0F172A.svg)](https://wangjian-damon.github.io/sturdyui/)
+[![Official Site](https://img.shields.io/badge/Official%20Site-Live%20Website-0F9D6E.svg)](https://wangjian-damon.github.io/sturdyui/)
+[![Live Demo](https://img.shields.io/badge/Demo%20Gallery-Try%204%20Apps-0F172A.svg)](https://wangjian-damon.github.io/sturdyui/gallery/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
 
 如果你正在用 **Claude Code**、**Cursor** 或 **Antigravity** 做产品——哪怕你是产品经理、设计师、独立创作者或后端工程师——大概率遇到过同样的问题：直接让 AI 写界面，做出来要么像千篇一律的模板，要么按钮被挡住、文字挤成一团，自己又不懂前端，根本不知道怎么向 AI 描述怎么改。
@@ -57,7 +58,7 @@ npx sturdyui setup
 
 ## 用 Sturdy UI 做出来的真实可玩成品（点击体验）
 
-下面这 4 个全部是**可以直接点着玩的真实应用**，不是静态效果图。点进 **[在线演示画廊](https://wangjian-damon.github.io/sturdyui/)** 亲自体验：
+下面这 4 个全部是**可以直接点着玩的真实应用**，不是静态效果图。访问 **[Sturdy UI 动效官网](https://wangjian-damon.github.io/sturdyui/)**（由 Sturdy UI 自举构建），或直接点进 **[4 大应用在线演示画廊](https://wangjian-damon.github.io/sturdyui/gallery/)** 亲自体验：
 
 ### 1. MintLedger · 深色工作室分账与财务面板（桌面端 + 移动端）
 > **[在线试玩](https://wangjian-damon.github.io/sturdyui/mintledger/)** · [`查看源码`](./examples/mintledger-dashboard/README.md) · *基于深色金融风参考生成*
@@ -97,6 +98,26 @@ npx sturdyui setup
 - **不用自己拿肉眼找界面 Bug** —— 交付给你之前，Sturdy UI 会在后台自动打开真实浏览器，用超长文字、空列表、小屏手机替你测一遍，发现重叠、截断、遮挡直接让 AI 自己修完。
 - **内置 4 个开箱即用的引导模板** —— 在 Claude Code、Cursor 或 Antigravity 里可以直接选用内置 MCP 提示词模板（`build_from_webpage`、`build_from_screenshot`、`build_from_figma`、`build_from_idea`），填个网址或一句话就能跑。
 - **100% 本地免费，不上传隐私** —— MIT 开源，全部在你自己电脑上运行，无需注册账号，无需云端付费订阅。
+
+---
+
+## 谁适合用？不同角色的能力边界与 AI 模型搭配
+
+为了避免“万能工具”的过度承诺，这里直接写明 4 类典型用户今天能稳稳做到什么程度、当前真实边界在哪里，以及对 AI 模型强弱的依赖度：
+
+| 角色 / 起点 | 今天能稳稳做到 | 当前真实边界 | 推荐起点 |
+| :--- | :--- | :--- | :--- |
+| **AI Vibe Coding 者**<br>*(意向图 / 网页 / 一句话)* | **85%–95% 成品感**：自动锁死配色、排版、超椭圆与动效契约，`--device both` 5 态混沌自动修到 `G=100`，消除廉价 AI 模板味与崩版 | 单图之外的多页面信息架构与业务规则仍由 AI 推断（见《推断清单》），需作者拍板；定制品牌插画/3D 资产无法凭糊图凭空变出 | `npx sturdyui export-contracts --name MyApp --moodboard ./ref.png --out-dir .` |
+| **传统前端工程师**<br>*(设计稿 & 存量/新增项目)* | **85%–90% 还原 + 存量护栏**：先扫描老项目已有组件与 CSS/LESS/Tailwind Token；纯截图走 64-bit dHash 防手写畸形 SVG；配 L3 SSIM 热图、Taro 静态审计与网页动效 `parity` | 专注视觉还原、动效合规与几何稳健，不管复杂业务状态机、鉴权联调或地图/K 线画布；Web/H5 Chromium 闭环最成熟，微信真机与 iOS 深度探针在路线图推进中 | `npx sturdyui check ./dist --src ./src --device both --html signoff.html` |
+| **后端工程师**<br>*(懂一点前端 · 单人交付)* | **80%–90% 专业前端水准**：把前端隐性审美翻译成后端熟悉的「强契约 Schema → 自动化单测门禁 → 按行号修到全绿」闭环，单人稳出中后台、工具站、H5 与官网 | 只审计界面与动效产出；若遇复杂构建插件冲突、SSR 水合报错或原生 SDK 桥接，仍需基础工程排障 | `npx sturdyui setup && npx sturdyui check ./dist --device both` |
+| **产品经理 / UI 设计师**<br>*(高保真原型 & 看图签收)* | **原型 & 签收已可用**：30 秒配好后用 4 套内置大白话引导模板产出可点击、带滚动动效的高保真原型；直接双击离线 HTML 看板对照像素热图、逐帧对比图与《推断清单》拍板 | 目前仍需 Node 20+ 与 AI 编辑器/终端环境，微调像素尚不能像 Figma 鼠标拖拽；零命令行可视化侧栏（v0.4 Sturdy UI Studio MCP App）正在规划中 | `npx sturdyui setup` + 离线签收看板 |
+
+### 对 AI 模型强弱的要求高不高？
+
+**结论：Sturdy UI 相当于给模型穿上一层「确定性外骨骼」，显著降低日常界面开发对超强旗舰模型的依赖。**
+
+- **中 / 轻量代码模型（Flash / Sonnet / 开源代码模型）+ Sturdy UI → 日常业务主力（稳跑 `G=100`）**：色板、字号、dHash 图标、Shader/动效提取与 4 层门禁全在本地确定性执行（0 消耗模型猜品味），门禁精确给出 `文件:行号 + 期望约束`，中轻模型只需按工单修复，既快又省 Token，且防震荡棘轮保证改歪自动回退。
+- **旗舰强推理模型（Pro / Opus）+ Sturdy UI → 复杂创意天花板（2–3 轮到位）**：对于全站多章节 120fps 一镜到底动效官网、复杂 Canvas/WebGL 数学复刻或零设计稿从 0 到 1 原创架构，用强模型搭骨架、配 Sturdy UI 做契约反解析与客观 `parity` 验收，上限最高。
 
 ---
 
@@ -167,11 +188,14 @@ npx sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype appl
 # 一条命令同时验桌面 Web + 手机移动端，并生成单文件离线可视化报告
 npx sturdyui check ./dist --device both --src ./src --html ./.sturdyui-out/signoff-board.html
 
+# 客观对比目标页与参考网站的滚动编排、Shader/3D、交互状态、微工艺与背景动态密度（输出离线逐帧看板）
+npx sturdyui parity --ref https://example.com --target http://127.0.0.1:4173 --device web --html ./.sturdyui-out/parity-report.html
+
 # 单独导出内置 Agent Skill 到指定项目（零克隆）
 npx sturdyui init-skill --target cursor
 ```
 
-**内置 10 项 MCP 工具**：`sturdyui_check`、`sturdyui_export_design_contracts`、`sturdyui_compile_design_to_ir`、`sturdyui_harvest_project_profile`、`sturdyui_generate_target_code`、`sturdyui_verify_fast_loop`、`sturdyui_audit_motion_craft`、`sturdyui_audit_taro_static`、`sturdyui_generate_signoff_board`、`sturdyui_format_handoff_brief`。
+**内置 11 项 MCP 工具**：`sturdyui_check`、`sturdyui_export_design_contracts`、`sturdyui_compile_design_to_ir`、`sturdyui_harvest_project_profile`、`sturdyui_generate_target_code`、`sturdyui_verify_fast_loop`、`sturdyui_audit_motion_craft`、`sturdyui_audit_taro_static`、`sturdyui_generate_signoff_board`、`sturdyui_format_handoff_brief`、`sturdyui_compare_choreography_parity`。
 
 **内置 4 项 MCP 引导模板**：`build_from_webpage`、`build_from_screenshot`、`build_from_figma`、`build_from_idea`。
 
@@ -182,7 +206,7 @@ npx sturdyui init-skill --target cursor
 
 1. **4 层自动化生产质量门禁（`@sturdyui/verifiers-fast`）**
    - **Gate L1 · 意图对齐 + WCAG 2.1 + 运行时卫生**：校验节点完备度、CIEDE2000 色差、字号/圆角偏移、WCAG 2.1 对比度、零 `console.error` / `pageerror` / HTTP 报错、CLS（`<= 0.05`）、破图检测与 `IMAGE_CONTAINER_CLIP`。
-   - **Gate L1.5 · 静动结合 `MOTION.md` 物理门禁**：执行 13 项静态 AST/CSS 规则（拦截 `transition: all`、布局属性过渡、`scale(0)`、`linear` UI 动效、裸 `:hover`、缺失 `prefers-reduced-motion`、超长动效、`no-hard-cut-overlay` 裸 `v-if` 遮罩硬切、小程序 `touchmove` 内 `setData`），叠加运行时 `<16px` 输入框检测与隔离标签页点击探针。
+   - **Gate L1.5 · 静动结合 `MOTION.md` 物理门禁**：执行 15 项静态 AST/CSS 规则（拦截 `transition: all`、布局属性过渡、`scale(0)`、`linear` UI 动效、裸 `:hover`、缺失 `prefers-reduced-motion`、超长动效、`no-hard-cut-overlay` 裸 `v-if` 遮罩硬切、`no-raf-layout-thrash` / `no-raf-layout-write` 及小程序 `touchmove` 内 `setData`），叠加运行时 `<16px` 输入框检测与隔离标签页点击探针。
    - **Gate L2 · 5 态混沌压测 + 防震荡棘轮**：在 `BASELINE`、`EMPTY_STATE`、`SHORT_2CHAR`、`LONG_3X_STRESS`、`NARROW_320PT` 下断言 7 项几何不变量，标注 `data-sturdy-loc` 精确行号，任何导致几何退步的视觉补丁自动回滚。
    - **Gate L3 · 感知像素对比 + 零 CDN 签收看板**：计算 `8×8` Wang-Bovik SSIM、文本遮罩结构 SSIM、`8×8×8` RGB 直方图相似度、局部媒体区 SSIM 与热力图，导出单文件离线 `sturdyui-signoff-report.html`。
 2. **零 C++ 原生编译依赖**：本地持久化（64-bit 图标 `dHash` 索引库、存量页面基线快照）全部基于 Node.js `>= 22.13.0` 内置免参数 `node:sqlite`。
@@ -198,9 +222,9 @@ npx sturdyui init-skill --target cursor
 
 | 成熟度 | 涵盖能力 | 说明与前置条件 |
 | :--- | :--- | :--- |
-| **Stable（稳定可用）** | `sturdyui` 与 `@sturdyui/*` npm 包、`npx sturdyui setup`、Figma JSON/API + W3C DTCG + 截图 + 已有网页 URL 风格提取、`DESIGN.md` / `MOTION.md` 合成、动效与 Taro 审计、Playwright Chromium 4 层门禁、`check` / `doctor` / `init-skill`、H5 WebKit 探针、离线签收看板、MCP 服务（10 工具 + 4 引导模板） | 100% 离线确定性单测覆盖 |
+| **Stable（稳定可用）** | `sturdyui` 与 `@sturdyui/*` npm 包、`npx sturdyui setup`、Figma JSON/API + W3C DTCG + 截图 + 已有网页 URL 风格与动效 DNA 提取、`DESIGN.md` / `MOTION.md` 合成、动效与 Taro 审计、Playwright Chromium 4 层门禁、`check` / `parity` / `doctor` / `init-skill`、H5 WebKit 探针、离线签收与对标看板、MCP 服务（11 工具 + 4 引导模板） | 100% 离线确定性单测覆盖 |
 | **Experimental（实验阶段）** | 纯截图布局分割 + `dHash`/`vtracer` 资产提取、微信小程序探针、iOS 模拟器探针、可选 LLM 语义增强通道（`STURDYUI_LLM_API_KEY`） | 微信小程序探针需微信开发者工具或自定义驱动；iOS 模拟器探针仅限 macOS（`xcrun simctl` + `idb`） |
-| **Planned（规划中）** | **Sturdy UI Studio**（交互式 MCP App，SEP-1865，v0.2）、Next.js + Tailwind 示例、PR 门禁自动评论 GitHub Action | 进展详见 [`ROADMAP.md`](./ROADMAP.md) |
+| **Planned（规划中）** | **Sturdy UI Studio**（交互式 MCP App，SEP-1865，v0.4）、Next.js + Tailwind 示例、PR 门禁自动评论 GitHub Action | 进展详见 [`ROADMAP.md`](./ROADMAP.md) |
 
 ```bash
 git clone https://github.com/Wangjian-damon/sturdyui.git

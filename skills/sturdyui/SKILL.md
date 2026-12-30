@@ -184,3 +184,4 @@ Repeat until **every scene passes with `G = 100`, `0 blockers`, `0 warnings`, an
 | `sturdyui_check` | One-shot multi-scene verification pipeline (ephemeral server + static audit + gates + HTML board) |
 | `sturdyui_generate_signoff_board` | Render zero-CDN standalone `sturdyui-signoff-report.html` |
 | `sturdyui_format_handoff_brief` | Emit a concise human-by-exception Markdown delivery brief |
+| `sturdyui_compare_choreography_parity` | Compare scroll choreography, runtime GPU shaders, interactive states, micro-craft, and ambient density across two URLs (`npx sturdyui parity`) |

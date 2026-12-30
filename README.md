@@ -6,7 +6,8 @@ English | [简体中文](./README.zh-CN.md)
 
 [![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
 [![CI](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml/badge.svg)](https://github.com/Wangjian-damon/sturdyui/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demos-Try%204%20Apps-0F172A.svg)](https://wangjian-damon.github.io/sturdyui/)
+[![Official Site](https://img.shields.io/badge/Official%20Site-Live%20Website-0F9D6E.svg)](https://wangjian-damon.github.io/sturdyui/)
+[![Live Demo](https://img.shields.io/badge/Demo%20Gallery-Try%204%20Apps-0F172A.svg)](https://wangjian-damon.github.io/sturdyui/gallery/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
 
 If you use **Claude Code**, **Cursor**, or **Antigravity** to build apps — even as a PM, designer, founder, or backend developer — you've probably seen AI produce generic layouts or broken buttons you don't know how to describe or fix.
@@ -57,7 +58,7 @@ Your AI will lock the visual style, build the real runnable app, open it in a br
 
 ## Real Apps Built With Sturdy UI (Click to Try)
 
-All four apps below are **real, interactive apps** — not static mockups. Click any link to try them live in the **[Interactive Demo Gallery](https://wangjian-damon.github.io/sturdyui/)**:
+All four apps below are **real, interactive apps** — not static mockups. Explore the dogfooded **[Sturdy UI Official Website](https://wangjian-damon.github.io/sturdyui/)** or launch all four apps in the **[Interactive Demo Gallery](https://wangjian-damon.github.io/sturdyui/gallery/)**:
 
 ### 1. MintLedger — Dark-Mode Studio Payout Dashboard *(Desktop + Mobile)*
 > **[Try Live Demo](https://wangjian-damon.github.io/sturdyui/mintledger/)** · [`Source`](./examples/mintledger-dashboard/README.md) · *Built from a dark fintech visual reference*
@@ -97,6 +98,26 @@ All four apps below are **real, interactive apps** — not static mockups. Click
 - **No need to manually hunt for UI bugs** — Before handing the app back to you, Sturdy UI automatically opens it in a real browser, tests long text, empty lists, and tiny phone screens, and guides your AI to fix overlapping text, cut-off buttons, and clunky popups on its own.
 - **4 built-in starter prompts** — Inside Claude Code, Cursor, or Antigravity, you can also select the built-in MCP prompts (`build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`) and just fill in your link or sentence.
 - **100% local, private, and free** — Runs completely on your own computer under the MIT license. No account, no cloud upload, no subscription.
+
+---
+
+## Who Is Sturdy UI For? Real Boundaries & AI Model Guide
+
+No "magic silver bullet" hype—here is transparently how far 4 typical builder profiles can get today, where real boundaries still sit, and how much AI model strength you actually need:
+
+| Role / Starting Point | What Works Out of the Box Today | Current Honest Boundaries | Recommended Entry |
+| :--- | :--- | :--- | :--- |
+| **AI Vibe Coders**<br>*(Moodboard / URL / 1 Sentence)* | **85%–95% ship-ready**: locks palette, typography, superellipse, and motion contracts automatically; `--device both` runs 5-state chaos checks and self-heals to `G=100`, eliminating generic AI slop and broken layouts | Multi-page IA and business rules absent from a single reference image remain AI-inferred (surfaced in the Inference Ledger for your sign-off); bespoke illustrations/3D models cannot be conjured from a blurry crop | `npx sturdyui export-contracts --name MyApp --moodboard ./ref.png --out-dir .` |
+| **Frontend Engineers**<br>*(Figma/Lanhu & Brownfield Repos)* | **85%–90% fidelity + guardrails**: harvests existing component manifests & CSS/LESS/Tailwind tokens so AI reuses repo primitives; routes screenshot icons through 64-bit dHash + alpha matting; adds L3 SSIM heatmaps, Taro static audits, and live `parity` | Focused on visual fidelity, motion craft, and layout resilience—not complex state machines, auth/API wiring, or custom map/chart canvases. Web/H5 Chromium is mature; native WeChat DevTools & deep iOS probes are on the roadmap | `npx sturdyui check ./dist --src ./src --device both --html signoff.html` |
+| **Backend Developers**<br>*(Basic Frontend · Solo Shipping)* | **80%–90% pro frontend bar**: turns frontend craft into a backend-native loop—strict contracts (`DESIGN.md` / `MOTION.md`) -> automated CI-style gates (`sturdyui check`) -> fix exact line numbers to green for dashboards, tools, H5, and sites | Audits UI output and motion hygiene rather than build tooling; complex Vite/Webpack conflicts, SSR hydration bugs, or native SDK bridges still need standard engineering debugging | `npx sturdyui setup && npx sturdyui check ./dist --device both` |
+| **PMs & UI Designers**<br>*(Interactive Prototypes & Sign-Off)* | **Prototypes & visual sign-off ready**: after a 30s setup, 4 plain-language prompts build clickable, animated prototypes; reviewers open the offline HTML board directly to inspect heatmaps, filmstrips, and the Inference Ledger | Still requires Node 20+ inside an AI editor/CLI today, and fine pixel tweaks happen via prompt/code rather than Figma drag handles; a zero-CLI interactive side-pane (v0.4 Sturdy UI Studio MCP App) is next on the roadmap | `npx sturdyui setup` + Offline Signoff HTML |
+
+### Do You Need a Frontier AI Model?
+
+**Short answer: Sturdy UI acts as a deterministic exoskeleton that dramatically lowers reliance on expensive frontier models for daily UI work.**
+
+- **Mid / Fast Coding Models (Flash / Sonnet / Strong Open Models) + Sturdy UI → Daily Workhorse (`G=100`)**: Asset extraction (colors, typography, dHash icons, shaders, choreography DNA) and all 4 verification gates run 100% deterministically locally. Models don't have to "guess taste" or spot bugs visually—they fix exact `file:line` gate diagnostics while the anti-oscillation Ratchet rolls back regressions automatically.
+- **Frontier Reasoning Models (Pro / Opus) + Sturdy UI → Peak Creative Ceiling**: For multi-chapter 120fps scroll-choreography sites, complex Canvas/WebGL math replication, or zero-Figma architecture from scratch, pairing a strong reasoning model with Sturdy UI's contract compiler and objective `parity` gates achieves the highest ceiling in fewer iterations.
 
 ---
 
@@ -167,11 +188,14 @@ npx sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype appl
 # Run the 4-tier verification gate on Desktop + Mobile in one command (+ offline HTML report)
 npx sturdyui check ./dist --device both --src ./src --html ./.sturdyui-out/signoff-board.html
 
+# Compare scroll choreography, GPU shaders, interactive states, micro-craft & ambient density against a reference URL
+npx sturdyui parity --ref https://example.com --target http://127.0.0.1:4173 --device web --html ./.sturdyui-out/parity-report.html
+
 # Export bundled SKILL.md into any repo (zero git clone)
 npx sturdyui init-skill --target cursor
 ```
 
-**10 Exposed MCP Tools:** `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, and `sturdyui_format_handoff_brief`.
+**11 Exposed MCP Tools:** `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`, and `sturdyui_compare_choreography_parity`.
 
 **4 Built-In MCP Prompts:** `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, and `build_from_idea`.
 
@@ -182,7 +206,7 @@ npx sturdyui init-skill --target cursor
 
 1. **4-Tier Production Quality Gate (`@sturdyui/verifiers-fast`)**
    - **Gate L1 · Intent Alignment + WCAG 2.1 + Runtime Hygiene**: Audits node completeness, CIEDE2000 color drift, typography/radius drift, WCAG 2.1 contrast, zero `console.error` / `pageerror` / failed HTTP assets, CLS (`<= 0.05`), broken `<img>`, and `IMAGE_CONTAINER_CLIP`.
-   - **Gate L1.5 · Static & Runtime `MOTION.md` Physics Gate**: Runs 13 static AST/CSS rules (blocking `transition: all`, layout-property transitions, `scale(0)`, `linear` UI motion, unscoped `:hover`, missing `prefers-reduced-motion`, excessive durations, `no-hard-cut-overlay` bare `v-if` cuts, and Mini Program `touchmove` `setData`), plus runtime `<16px` mobile input checks and isolated click transition probes.
+   - **Gate L1.5 · Static & Runtime `MOTION.md` Physics Gate**: Runs 15 static AST/CSS rules (blocking `transition: all`, layout-property transitions, `scale(0)`, `linear` UI motion, unscoped `:hover`, missing `prefers-reduced-motion`, excessive durations, `no-hard-cut-overlay` bare `v-if` cuts, `no-raf-layout-thrash` / `no-raf-layout-write`, and Mini Program `touchmove` `setData`), plus runtime `<16px` mobile input checks and isolated click transition probes.
    - **Gate L2 · 5-State Chaos Geometry + Anti-Oscillation Ratchet**: Mutates live pages across `BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, and `NARROW_320PT`, asserting 7 geometric invariants with exact `data-sturdy-loc` source pointers and automatic rollback if any visual tweak drops geometry score.
    - **Gate L3 · Perceptual Pixel Audit + Zero-CDN Signoff Board**: Computes `8×8` Wang-Bovik SSIM, text-masked structural SSIM, `8×8×8` RGB histogram similarity, local media-region SSIM, diff heatmaps, and single-file `sturdyui-signoff-report.html`.
 2. **Zero Native C++ Compilation**: Local persistence (64-bit icon `dHash` registry and brownfield baseline snapshots) uses Node.js `>= 22.13.0` built-in unflagged `node:sqlite` (`DatabaseSync`).
@@ -198,9 +222,9 @@ npx sturdyui init-skill --target cursor
 
 | Maturity | Capabilities | Notes |
 | :--- | :--- | :--- |
-| **Stable** | `sturdyui` & `@sturdyui/*` npm packages, `npx sturdyui setup`, Figma JSON/API + W3C DTCG + screenshot + live webpage URL style extraction, `DESIGN.md` / `MOTION.md` synthesis, static motion & Taro auditors, Playwright Chromium 4-Tier Gate, `sturdyui check` & `doctor` & `init-skill`, H5 WebKit probe, zero-CDN HTML signoff board, MCP stdio server (10 tools + 4 prompts) | 100% deterministic offline test coverage |
+| **Stable** | `sturdyui` & `@sturdyui/*` npm packages, `npx sturdyui setup`, Figma JSON/API + W3C DTCG + screenshot + live webpage URL style & choreography DNA extraction, `DESIGN.md` / `MOTION.md` synthesis, static motion & Taro auditors, Playwright Chromium 4-Tier Gate, `sturdyui check` & `parity` & `doctor` & `init-skill`, H5 WebKit probe, zero-CDN HTML signoff & parity boards, MCP stdio server (11 tools + 4 prompts) | 100% deterministic offline test coverage |
 | **Experimental** | Pure screenshot layout segmentation + `dHash`/`vtracer` icon extraction, WeChat Mini Program probe, iOS Simulator probe, optional LLM semantic pass (`STURDYUI_LLM_API_KEY`) | WeChat probe requires WeChat DevTools or a custom driver; iOS Simulator probe is macOS-only (`xcrun simctl` + `idb`) |
-| **Planned** | **Sturdy UI Studio** (Interactive MCP App, SEP-1865, v0.2), Next.js + Tailwind showcase, PR Gate GitHub Action | Tracked in [`ROADMAP.md`](./ROADMAP.md) |
+| **Planned** | **Sturdy UI Studio** (Interactive MCP App, SEP-1865, v0.4), Next.js + Tailwind showcase, PR Gate GitHub Action | Tracked in [`ROADMAP.md`](./ROADMAP.md) |
 
 ```bash
 git clone https://github.com/Wangjian-damon/sturdyui.git

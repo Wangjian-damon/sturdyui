@@ -15,7 +15,7 @@ Requires **Node.js `>= 20.0.0`**.
 Grounds AI code generation in your real codebase and locked design/motion contracts:
 - Harvests existing React/Vue/Taro components (`ts-morph`) and CSS/LESS/SCSS/Tailwind tokens with CIELAB perceptual snapping.
 - Synthesizes and parses `DESIGN.md` + `MOTION.md` contracts across Figma, Zero-Figma Brief (`apple-tactile`, `wechat-utility`, `linear-craft`, `editorial-warm`), and Moodboard DNA workflows.
-- Audits source code offline against 13 `MOTION.md` craft rules and Taro Mini Program static compatibility rules.
+- Audits source code offline against 15 `MOTION.md` craft rules (including `no-raf-layout-thrash` and `no-raf-layout-write`) and Taro Mini Program static compatibility rules.
 
 ## Key Exports
 

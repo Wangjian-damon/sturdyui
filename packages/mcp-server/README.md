@@ -5,14 +5,16 @@
 [![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
 [![Node >= 20.0.0](https://img.shields.io/badge/Node-%3E%3D20.0.0%20%28LTS%29-339933.svg)](#requirements)
-[![MCP Ready](https://img.shields.io/badge/MCP-10%20Tools%20%2B%204%20Prompts%20%2B%2015%20CLI-2563EB.svg)](#mcp-server-setup)
-[![Live Demo](https://img.shields.io/badge/Demo-Interactive%20Gallery-0EA5E9.svg)](https://wangjian-damon.github.io/sturdyui/)
+[![MCP Ready](https://img.shields.io/badge/MCP-11%20Tools%20%2B%204%20Prompts%20%2B%2016%20CLI-2563EB.svg)](#mcp-server-setup)
+[![Official Site](https://img.shields.io/badge/Official%20Site-One--Take%20Showcase-0F9D6E.svg)](https://wangjian-damon.github.io/sturdyui/)
+[![Live Demo](https://img.shields.io/badge/Demo-Interactive%20Gallery-0EA5E9.svg)](https://wangjian-damon.github.io/sturdyui/gallery/)
 
 **Sturdy UI (`sturdyui`)** is the CLI and Model Context Protocol (MCP) server for a project-agnostic **design/motion contract compiler** and **4-tier Playwright chaos-geometry verification harness**.
 
 Static "screenshot-to-code" breaks the moment real content hits production: long titles clip or collide with badges, empty states collapse, sticky footers cover the last action, `v-if` modals hard-cut without motion, and mobile inputs trigger iOS viewport zoom. `sturdyui` compiles any starting point (Figma, a one-sentence brief, or a moodboard reference) into locked `DESIGN.md` + `MOTION.md` contracts and verifies layout, motion, WCAG contrast, and perceptual fidelity in headless Chromium before code ships.
 
-- **Interactive Showcase & Live Reports:** https://wangjian-damon.github.io/sturdyui/
+- **Official One-Take Website:** https://wangjian-damon.github.io/sturdyui/
+- **4-App Interactive Gallery & Live Reports:** https://wangjian-damon.github.io/sturdyui/gallery/
 - **GitHub Repository & Docs:** https://github.com/Wangjian-damon/sturdyui
 
 ---
@@ -76,13 +78,16 @@ npx sturdyui export-contracts \
 
 # 5. Static MOTION.md craft audit (0–100 score + exact file:line diagnostics)
 npx sturdyui audit-motion --dir ./src --motion ./MOTION.md
+
+# 6. Live choreography, GPU shader, micro-craft & ambient density parity (+ offline filmstrip HTML)
+npx sturdyui parity --ref https://example.com --target http://127.0.0.1:4173 --device web --html ./.sturdyui-out/parity-report.html
 ```
 
 ---
 
 ## MCP Server Setup
 
-Run `sturdyui` as a stdio MCP server exposing **10 tools + 4 built-in starter prompts** directly inside Claude Code, Cursor, or Antigravity:
+Run `sturdyui` as a stdio MCP server exposing **11 tools + 4 built-in starter prompts** directly inside Claude Code, Cursor, or Antigravity:
 
 ### Claude Code
 
@@ -136,7 +141,7 @@ Or add to `.mcp.json` in your repository root:
 | Gate | Checks Enforced |
 | :--- | :--- |
 | **L1 · Intent, WCAG & Runtime Hygiene** | Design-intent node completeness, CIEDE2000 color drift, WCAG 2.1 contrast, zero `console.error` / `pageerror` / HTTP `>= 400`, CLS `<= 0.05`, broken `<img>`, and `IMAGE_CONTAINER_CLIP`. |
-| **L1.5 · `MOTION.md` Static & Runtime** | 13 static AST/CSS rules (blocking `transition: all`, layout transitions, `scale(0)`, bare `v-if` modal hard-cuts, unscoped `:hover`, missing `prefers-reduced-motion`) + runtime mobile `<input>` `>= 16px` check and isolated click/gesture probes. |
+| **L1.5 · `MOTION.md` Static & Runtime** | 15 static AST/CSS rules (blocking `transition: all`, layout transitions, `scale(0)`, bare `v-if` modal hard-cuts, `no-raf-layout-thrash` / `no-raf-layout-write`, unscoped `:hover`, missing `prefers-reduced-motion`) + runtime mobile `<input>` `>= 16px` check and isolated click/gesture probes. |
 | **L2 · 5-State Chaos Geometry + Ratchet** | Mutates live pages across `BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, and `NARROW_320PT`, checking 7 geometric invariants with `data-sturdy-loc` source pointers and automatic rollback on geometry regression. |
 | **L3 · Perceptual Pixel Audit & Signoff** | `8×8` Wang-Bovik SSIM, text-masked structural SSIM, local media-region SSIM, diff heatmaps, and zero-CDN single-file `sturdyui-signoff-report.html`. |
 
@@ -144,8 +149,8 @@ Or add to `.mcp.json` in your repository root:
 
 ## Exposed CLI Commands, MCP Tools & Prompts
 
-- **15 CLI commands:** `setup`, `check`, `doctor`, `init-skill`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
-- **10 MCP tools:** `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`
+- **16 CLI commands:** `setup`, `check`, `parity`, `doctor`, `init-skill`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
+- **11 MCP tools:** `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`, `sturdyui_compare_choreography_parity`
 - **4 Built-in MCP prompts:** `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`
 
 ---
@@ -190,7 +195,8 @@ Sturdy UI is also published as modular, strictly unidirectional packages:
 
 ## Links & License
 
-- **Live Demo:** https://wangjian-damon.github.io/sturdyui/
+- **Official Website:** https://wangjian-damon.github.io/sturdyui/
+- **Demo Gallery:** https://wangjian-damon.github.io/sturdyui/gallery/
 - **GitHub:** https://github.com/Wangjian-damon/sturdyui
 - **Issues:** https://github.com/Wangjian-damon/sturdyui/issues
 - **License:** [MIT](./LICENSE)
