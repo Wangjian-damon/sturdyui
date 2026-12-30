@@ -1,0 +1,566 @@
+// ==========================================================================
+// Chapter 2: Ratchet Core — One-Take Continuous Canvas 2D Engine
+// - Zero getBoundingClientRect() inside rAF (all coordinates cached in resize)
+// - Shared white scalloped core seamlessly travels & morphs across A -> B -> C
+// - Continuous scrubbed overlay opacity/transform (zero boolean pop cuts)
+// ==========================================================================
+
+import {
+  clamp,
+  lerp,
+  damp,
+  smoothstep,
+  easeOutCubic,
+  easeInOutCubic,
+  prefersReducedMotion,
+  FLOW_ROUTES,
+  PERF_DATA,
+} from './shared.js';
+import { getShapePoints, morphShapePoints, tracePointsCanvas } from './shapes.js';
+
+function splitCubicBezier(p0, p1, p2, p3, t) {
+  const u = clamp(t, 0, 1);
+  const lp = (a, b) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u) });
+  const q0 = lp(p0, p1);
+  const q1 = lp(p1, p2);
+  const q2 = lp(p2, p3);
+  const r0 = lp(q0, q1);
+  const r1 = lp(q1, q2);
+  const s = lp(r0, r1);
+  return [p0, q0, r0, s];
+}
+
+function evalCubicBezier(p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  const tt = t * t;
+  const uu = u * u;
+  return {
+    x: uu * u * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + tt * t * p3.x,
+    y: uu * u * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + tt * t * p3.y,
+  };
+}
+
+// Interpolate uniform polar contour smoothly for Stage B Hub -> Stage C Polar Radar morph
+function sampleRadarPoints(values, samples = 96) {
+  const n = values.length;
+  const out = new Array(samples);
+  for (let i = 0; i < samples; i++) {
+    const frac = (i / samples) * n;
+    const i0 = Math.floor(frac) % n;
+    const i1 = (i0 + 1) % n;
+    const f = frac - Math.floor(frac);
+    // Smooth cosine interpolation between the 6 radar vertices
+    const smoothF = (1 - Math.cos(f * Math.PI)) * 0.5;
+    const r = lerp(values[i0], values[i1], smoothF);
+    const ang = (i / samples) * Math.PI * 2 - Math.PI / 2;
+    out[i] = { x: Math.cos(ang) * r, y: Math.sin(ang) * r };
+  }
+  return out;
+}
+
+export function createCoreEngine() {
+  const canvas = document.getElementById('core-canvas');
+  const stickyEl = document.getElementById('core-sticky');
+  if (!canvas || !stickyEl) return { update() {}, resize() {}, setLocale() {} };
+
+  const ctx = canvas.getContext('2d');
+  const layerA = document.getElementById('core-layer-a');
+  const layerB = document.getElementById('core-layer-b');
+  const layerC = document.getElementById('core-layer-c');
+  const stageNav = stickyEl.querySelector('.core-stage-nav');
+  const stageBtns = [...document.querySelectorAll('.core-stage-btn')];
+  const srcNodes = [...document.querySelectorAll('[data-flow-src]')];
+  const dstNodes = [...document.querySelectorAll('[data-flow-dst]')];
+  const flowCenterSlot = document.getElementById('flow-center-slot');
+  const coreTagEl = document.getElementById('flow-core-tag');
+  const ruleTextEl = document.getElementById('flow-rule-text');
+  const polarAnchor = document.getElementById('perf-polar-anchor');
+
+  // Cached layout geometry — ONLY updated in resize(), NEVER queried inside rAF!
+  let width = 1280;
+  let height = 800;
+  let dpr = 1;
+  let cachedSrcAnchors = [];
+  let cachedDstAnchors = [];
+  let cachedHub = { x: 640, y: 400, r: 62 };
+  let cachedPolar = { x: 960, y: 420, r: 155 };
+
+  let activeRoute = 0;
+  let routeTimer = 0;
+  let userLockedRoute = false;
+  let pointerTargetX = 0;
+  let pointerTargetY = 0;
+  let pointerX = 0;
+  let pointerY = 0;
+
+  if (window.matchMedia('(hover: hover)').matches) {
+    stickyEl.addEventListener(
+      'pointermove',
+      (e) => {
+        if (prefersReducedMotion()) return;
+        pointerTargetX = clamp((e.clientX / Math.max(1, width) - 0.5) * 2, -1, 1);
+        pointerTargetY = clamp((e.clientY / Math.max(1, height) - 0.5) * 2, -1, 1);
+      },
+      { passive: true }
+    );
+    stickyEl.addEventListener(
+      'pointerleave',
+      () => {
+        pointerTargetX = 0;
+        pointerTargetY = 0;
+      },
+      { passive: true }
+    );
+  }
+
+  let activeMetric = 'score';
+  let activeDialect = 'all';
+  let curSturdy = [...PERF_DATA.score.dialects.all.sturdy];
+  let curBase = [...PERF_DATA.score.dialects.all.baseline];
+  let lang = 'zh';
+  let lastStageIdx = -1;
+  let reducedStageP = 0.04;
+
+  function setActiveRoute(idx, fromUser = false) {
+    activeRoute = idx % FLOW_ROUTES.length;
+    if (fromUser) {
+      userLockedRoute = true;
+      routeTimer = 0;
+    }
+    const route = FLOW_ROUTES[activeRoute];
+    srcNodes.forEach((n, i) => n.classList.toggle('is-active', i === route.srcIndex));
+    dstNodes.forEach((n, i) => n.classList.toggle('is-active', i === route.dstIndex));
+    if (coreTagEl) coreTagEl.textContent = route.coreTag;
+    if (ruleTextEl) ruleTextEl.textContent = route.rule;
+  }
+
+  srcNodes.forEach((btn, i) => btn.addEventListener('click', () => setActiveRoute(i, true)));
+  dstNodes.forEach((btn, i) => btn.addEventListener('click', () => setActiveRoute(i, true)));
+  setActiveRoute(0, false);
+
+  const metricBtns = [...document.querySelectorAll('[data-perf-metric]')];
+  const dialectBtns = [...document.querySelectorAll('[data-perf-dialect]')];
+  const perfBigNum = document.getElementById('perf-big-num');
+  const perfDeltaNote = document.getElementById('perf-delta-note');
+
+  function syncPerfText() {
+    const metricObj = PERF_DATA[activeMetric];
+    const dialectObj = metricObj.dialects[activeDialect];
+    if (perfBigNum) perfBigNum.textContent = dialectObj.value;
+    if (perfDeltaNote) perfDeltaNote.textContent = lang === 'en' ? dialectObj.noteEn : dialectObj.noteZh;
+    metricBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.perfMetric === activeMetric));
+    dialectBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.perfDialect === activeDialect));
+  }
+
+  metricBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      activeMetric = btn.dataset.perfMetric;
+      syncPerfText();
+    })
+  );
+  dialectBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      activeDialect = btn.dataset.perfDialect;
+      syncPerfText();
+    })
+  );
+  syncPerfText();
+
+  stageBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetProgress = parseFloat(btn.dataset.coreJump || '0');
+      if (prefersReducedMotion()) {
+        reducedStageP = targetProgress;
+        update(reducedStageP, 0.016, performance.now() / 1000);
+        return;
+      }
+      const sec = document.getElementById('core');
+      const hero = document.getElementById('top');
+      if (!sec) return;
+      const vh = window.innerHeight;
+      const portalEnd = hero ? Math.max(0, hero.offsetHeight - vh) : vh;
+      const coreSpan = Math.max(1, sec.offsetHeight - vh - portalEnd);
+      window.scrollTo({
+        top: sec.offsetTop + portalEnd + coreSpan * targetProgress,
+        behavior: 'smooth',
+      });
+    });
+  });
+
+  // Measure all node anchors outside rAF so per-frame drawing has ZERO layout reflow
+  function resize() {
+    const hostRect = stickyEl.getBoundingClientRect();
+    width = Math.max(320, hostRect.width);
+    height = Math.max(520, hostRect.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Temporarily clear transforms on layers during resize measurement for exact rest coords
+    const saved = [layerB, layerC].map((el) => (el ? el.style.transform : ''));
+    if (layerB) layerB.style.transform = 'none';
+    if (layerC) layerC.style.transform = 'none';
+
+    cachedSrcAnchors = srcNodes.map((n) => {
+      const r = n.getBoundingClientRect();
+      return {
+        x: r.right - hostRect.left + 4,
+        y: r.top - hostRect.top + r.height * 0.5,
+      };
+    });
+
+    cachedDstAnchors = dstNodes.map((n) => {
+      const r = n.getBoundingClientRect();
+      return {
+        x: r.left - hostRect.left - 4,
+        y: r.top - hostRect.top + r.height * 0.5,
+      };
+    });
+
+    if (flowCenterSlot) {
+      const cr = flowCenterSlot.getBoundingClientRect();
+      cachedHub = {
+        x: cr.left - hostRect.left + cr.width * 0.5,
+        y: cr.top - hostRect.top + cr.height * 0.5,
+        r: width <= 899 ? 42 : 62,
+      };
+    }
+
+    if (polarAnchor) {
+      const pr = polarAnchor.getBoundingClientRect();
+      cachedPolar = {
+        x: pr.left - hostRect.left + pr.width * 0.5,
+        y: pr.top - hostRect.top + pr.height * 0.5,
+        r: Math.min(pr.width, pr.height) * 0.4,
+      };
+    }
+
+    if (layerB) layerB.style.transform = saved[0];
+    if (layerC) layerC.style.transform = saved[1];
+  }
+
+  function applyScrubbedLayer(el, alpha, shiftY, portalOpen = true) {
+    if (!el) return;
+    const vis = alpha > 0.03;
+    const interactive = portalOpen && alpha > 0.45;
+    el.style.opacity = alpha.toFixed(3);
+    el.style.visibility = vis ? 'visible' : 'hidden';
+    el.style.pointerEvents = interactive ? 'auto' : 'none';
+    el.inert = !interactive;
+    if (vis) {
+      el.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`;
+    }
+  }
+
+  function update(rawProgress, dt, time, portalOpen = true) {
+    ctx.clearRect(0, 0, width, height);
+    const reduced = prefersReducedMotion();
+    const progress = reduced ? reducedStageP : rawProgress;
+    pointerX = reduced ? 0 : damp(pointerX, pointerTargetX, 8, dt);
+    pointerY = reduced ? 0 : damp(pointerY, pointerTargetY, 8, dt);
+
+    // Auto-cycle Stage B active route gently
+    if (progress >= 0.28 && progress <= 0.72 && !reduced) {
+      routeTimer += dt;
+      const interval = userLockedRoute ? 6.0 : 2.6;
+      if (routeTimer > interval) {
+        routeTimer = 0;
+        userLockedRoute = false;
+        setActiveRoute(activeRoute + 1, false);
+      }
+    }
+
+    // Canvas continuous crossfade envelopes (shared white anchor stays 100% continuous!)
+    const alphaA = 1 - smoothstep(0.24, 0.36, progress);
+    const alphaB = smoothstep(0.26, 0.38, progress) * (1 - smoothstep(0.62, 0.73, progress));
+    const alphaC = smoothstep(0.64, 0.76, progress);
+
+    // Non-colliding text overlay envelopes so Stage A caption never collides beneath Stage B on mobile
+    const textAlphaA = 1 - smoothstep(0.20, 0.29, progress);
+    const textAlphaB = smoothstep(0.30, 0.39, progress) * (1 - smoothstep(0.61, 0.69, progress));
+    const textAlphaC = smoothstep(0.69, 0.77, progress);
+
+    const pA = clamp(progress / 0.34, 0, 1);
+    const pB = clamp((progress - 0.28) / 0.40, 0, 1);
+    const pC = clamp((progress - 0.64) / 0.36, 0, 1);
+
+    // Continuously scrub DOM overlays in lockstep with Canvas
+    if (stageNav) stageNav.inert = !portalOpen;
+    applyScrubbedLayer(layerA, textAlphaA, reduced ? 0 : -pA * 34, portalOpen);
+    applyScrubbedLayer(
+      layerB,
+      textAlphaB,
+      reduced ? 0 : lerp(24, 0, smoothstep(0.30, 0.39, progress)) - smoothstep(0.61, 0.69, progress) * 24,
+      portalOpen
+    );
+    applyScrubbedLayer(
+      layerC,
+      textAlphaC,
+      reduced ? 0 : lerp(26, 0, smoothstep(0.69, 0.77, progress)),
+      portalOpen
+    );
+
+    const stageIdx = progress < 0.33 ? 0 : progress < 0.67 ? 1 : 2;
+    if (stageIdx !== lastStageIdx) {
+      lastStageIdx = stageIdx;
+      stageBtns.forEach((b, i) => b.classList.toggle('is-active', i === stageIdx));
+    }
+
+    // ------------------------------------------------------------------
+    // 1. Stage A Background: Giant "Ratchet" Wordmark + Concentric Rings
+    // ------------------------------------------------------------------
+    const centerX = width * 0.5 + pointerX * 14;
+    const centerY = height * 0.45 + pointerY * 10;
+    const baseR = Math.min(width, height) * 0.24;
+
+    if (alphaA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = alphaA;
+
+      const zoom = reduced ? 1 : 1 + Math.pow(smoothstep(0.35, 1, pA), 2.0) * 5.2;
+      ctx.translate(centerX, centerY);
+      ctx.scale(zoom, zoom);
+
+      const cycle = reduced ? 0 : (time * 0.22) % 4;
+      const ringShapes = ['cookie12', 'clover4', 'sunny10', 'softBurst12'];
+      const i0 = Math.floor(cycle) % 4;
+      const i1 = (i0 + 1) % 4;
+      const morphed = morphShapePoints(ringShapes[i0], ringShapes[i1], easeOutCubic(cycle - Math.floor(cycle)));
+
+      const rings = [
+        { r: baseR * 1.44, a: 0.10, rot: time * 0.10 },
+        { r: baseR * 1.06, a: 0.16, rot: -time * 0.15 },
+      ];
+      rings.forEach((ring) => {
+        tracePointsCanvas(ctx, morphed, 0, 0, ring.r, reduced ? 0 : ring.rot);
+        ctx.fillStyle = `rgba(255, 255, 255, ${ring.a})`;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.2 / Math.max(1, zoom * 0.45);
+        ctx.stroke();
+      });
+
+      const fontSize = clamp(width * 0.165, 64, 216);
+      ctx.font = `700 ${fontSize}px 'Google Sans Flex', system-ui, -apple-system, sans-serif`;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '-0.055em';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('Ratchet', 0, 0);
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 2. Stage B Background: 5->5 de Casteljau 3-Lane Bezier Wires
+    // ------------------------------------------------------------------
+    if (alphaB > 0.01 && cachedSrcAnchors.length > 0 && cachedDstAnchors.length > 0) {
+      ctx.save();
+      ctx.globalAlpha = alphaB;
+      const drawT = reduced ? 1 : easeOutCubic(smoothstep(0.0, 0.32, pB));
+      const route = FLOW_ROUTES[activeRoute];
+      const lanes = [-9, 0, 9];
+      const isMobile = width <= 899;
+
+      cachedSrcAnchors.forEach((p0, idx) => {
+        const isAct = idx === route.srcIndex;
+        const p3 = {
+          x: isMobile ? cachedHub.x - 18 : cachedHub.x - cachedHub.r * 0.85,
+          y: cachedHub.y + (idx - 2) * (isMobile ? 4 : 9),
+        };
+        const dx = Math.abs(p3.x - p0.x) * 0.52;
+
+        lanes.forEach((offset, lIdx) => {
+          if (!isAct && lIdx !== 1) return;
+          const p1 = { x: p0.x + dx, y: p0.y + offset };
+          const p2 = { x: p3.x - dx * 0.7, y: p3.y + offset * 0.6 };
+          const seg = splitCubicBezier(p0, p1, p2, p3, drawT);
+
+          ctx.beginPath();
+          ctx.moveTo(seg[0].x, seg[0].y);
+          ctx.bezierCurveTo(seg[1].x, seg[1].y, seg[2].x, seg[2].y, seg[3].x, seg[3].y);
+
+          if (isAct && lIdx === 1) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 10]);
+            ctx.lineDashOffset = reduced ? 0 : -time * 56;
+          } else if (isAct) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 9]);
+            ctx.lineDashOffset = reduced ? 0 : -time * 40;
+          } else {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([]);
+          }
+          ctx.stroke();
+
+          if (isAct && lIdx === 1 && drawT > 0.7 && !reduced) {
+            const pt = evalCubicBezier(p0, p1, p2, p3, (time * 0.62) % 1);
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+          }
+        });
+      });
+
+      cachedDstAnchors.forEach((p3, idx) => {
+        const isAct = idx === route.dstIndex;
+        const p0 = {
+          x: isMobile ? cachedHub.x + 18 : cachedHub.x + cachedHub.r * 0.85,
+          y: cachedHub.y + (idx - 2) * (isMobile ? 4 : 9),
+        };
+        const dx = Math.abs(p3.x - p0.x) * 0.52;
+
+        lanes.forEach((offset, lIdx) => {
+          if (!isAct && lIdx !== 1) return;
+          const p1 = { x: p0.x + dx * 0.7, y: p0.y + offset * 0.6 };
+          const p2 = { x: p3.x - dx, y: p3.y + offset };
+          const seg = splitCubicBezier(p0, p1, p2, p3, drawT);
+
+          ctx.beginPath();
+          ctx.moveTo(seg[0].x, seg[0].y);
+          ctx.bezierCurveTo(seg[1].x, seg[1].y, seg[2].x, seg[2].y, seg[3].x, seg[3].y);
+
+          if (isAct && lIdx === 1) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 10]);
+            ctx.lineDashOffset = reduced ? 0 : -time * 56;
+          } else if (isAct) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 9]);
+            ctx.lineDashOffset = reduced ? 0 : -time * 40;
+          } else {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([]);
+          }
+          ctx.stroke();
+
+          if (isAct && lIdx === 1 && drawT > 0.7 && !reduced) {
+            const pt = evalCubicBezier(p0, p1, p2, p3, ((time * 0.62) + 0.5) % 1);
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+          }
+        });
+      });
+
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 3. Stage C Guides: Polar Axes & Baseline Raw LLM Comparison Contour
+    // ------------------------------------------------------------------
+    const metricObj = PERF_DATA[activeMetric];
+    const target = metricObj.dialects[activeDialect];
+    for (let i = 0; i < 6; i++) {
+      curSturdy[i] = reduced ? target.sturdy[i] : damp(curSturdy[i], target.sturdy[i], 10, dt);
+      curBase[i] = reduced ? target.baseline[i] : damp(curBase[i], target.baseline[i], 10, dt);
+    }
+
+    if (alphaC > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = alphaC;
+      const { x: px, y: py, r: maxR } = cachedPolar;
+      const axes = lang === 'en' ? metricObj.axesEn : metricObj.axesZh;
+
+      const bgShape = morphShapePoints('cookie12', 'sunny10', 0.5);
+      tracePointsCanvas(ctx, bgShape, px, py, maxR * 1.18, reduced ? 0 : time * 0.08);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+      ctx.fill();
+
+      [0.35, 0.68, 1].forEach((scale) => {
+        ctx.beginPath();
+        ctx.arc(px, py, maxR * scale, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash(scale < 1 ? [3, 5] : []);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + Math.cos(ang) * maxR, py + Math.sin(ang) * maxR);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.stroke();
+
+        ctx.font = `600 12px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(axes[i], px + Math.cos(ang) * (maxR + 22), py + Math.sin(ang) * (maxR + 18));
+      }
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 4. SHARED HERO ANCHOR: Single Continuous White Scalloped Core
+    //    Stage A halo -> morphs & settles into Stage B Hub -> glides & morphs
+    //    vertex-by-vertex into Stage C Sturdy UI Polar Radar Contour!
+    // ------------------------------------------------------------------
+    const aToB = easeInOutCubic(smoothstep(0.20, 0.36, progress));
+    const bToC = easeInOutCubic(smoothstep(0.60, 0.78, progress));
+
+    const anchorX = lerp(lerp(centerX, cachedHub.x, aToB), cachedPolar.x, bToC);
+    const anchorY = lerp(lerp(centerY, cachedHub.y, aToB), cachedPolar.y, bToC);
+    const anchorR = lerp(lerp(baseR * 0.68, cachedHub.r, aToB), cachedPolar.r, bToC);
+    const anchorAlpha = lerp(0.22, 0.96, Math.max(aToB, bToC));
+    const anchorRot = reduced ? 0 : (1 - bToC) * time * 0.32;
+
+    const cookiePts = getShapePoints('cookie12');
+    const radarPts = sampleRadarPoints(curSturdy, cookiePts.length);
+    const sharedPts = new Array(cookiePts.length);
+    for (let i = 0; i < cookiePts.length; i++) {
+      sharedPts[i] = {
+        x: lerp(cookiePts[i].x, radarPts[i].x, bToC),
+        y: lerp(cookiePts[i].y, radarPts[i].y, bToC),
+      };
+    }
+
+    ctx.save();
+    tracePointsCanvas(ctx, sharedPts, anchorX, anchorY, anchorR, anchorRot);
+    ctx.fillStyle = `rgba(255, 255, 255, ${anchorAlpha.toFixed(3)})`;
+    ctx.fill();
+    ctx.restore();
+
+    // Draw Baseline Raw LLM dashed overlay ON TOP of white radar contour in Stage C
+    if (alphaC > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = alphaC;
+      const basePts = sampleRadarPoints(curBase, 96);
+      tracePointsCanvas(ctx, basePts, cachedPolar.x, cachedPolar.y, cachedPolar.r, 0);
+      ctx.fillStyle = 'rgba(8, 18, 14, 0.24)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+
+  function setLocale(nextLang) {
+    lang = nextLang;
+    syncPerfText();
+  }
+
+  resize();
+  // Pre-warm Stage A & Canvas 2D under clip-path: circle(0%) so portal opening has 0 hardJump & 0 cold-start jank
+  update(0, 0.016, 0, prefersReducedMotion());
+  return { update, resize, setLocale };
+}

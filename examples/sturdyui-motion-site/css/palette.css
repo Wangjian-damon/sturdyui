@@ -1,0 +1,289 @@
+/* ==========================================================================
+   Sturdy UI One-Take Motion Showcase — Dynamic Tonal Palette & @property
+   8 Expressive Accents × 4 Styles × 3 Appearance Modes (System / Light / Dark)
+   ========================================================================== */
+
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #f4f7f5; }
+@property --surface { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --surface-2 { syntax: '<color>'; inherits: true; initial-value: #eef3f0; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #111c17; }
+@property --ink-2 { syntax: '<color>'; inherits: true; initial-value: #465850; }
+@property --ink-3 { syntax: '<color>'; inherits: true; initial-value: #6d7f77; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #0f9d6e; }
+@property --accent-2 { syntax: '<color>'; inherits: true; initial-value: #097a55; }
+@property --accent-soft { syntax: '<color>'; inherits: true; initial-value: #c7f2df; }
+@property --wash { syntax: '<color>'; inherits: true; initial-value: #dff7ec; }
+@property --wash-2 { syntax: '<color>'; inherits: true; initial-value: #b8ebd5; }
+@property --field-bg { syntax: '<color>'; inherits: true; initial-value: #0f9d6e; }
+@property --on-accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: rgba(17, 28, 23, 0.09); }
+@property --deep { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Default Launch Seed: Emerald (翠绿) */
+  --seed: #0f9d6e;
+  --seed-dark: #34d399;
+  --seed-deep: #065f46;
+  --chroma-wash: 20%;
+  --chroma-bg: 5%;
+
+  --bg: light-dark(
+    color-mix(in oklch, #f7f8f7 95%, var(--seed) var(--chroma-bg)),
+    color-mix(in oklch, #0d1210 94%, var(--seed) 6%)
+  );
+  --surface: light-dark(
+    color-mix(in oklch, #ffffff 98%, var(--seed) 2%),
+    color-mix(in oklch, #161d1a 93%, var(--seed) 7%)
+  );
+  --surface-2: light-dark(
+    color-mix(in oklch, #f1f4f2 93%, var(--seed) 7%),
+    color-mix(in oklch, #1d2623 88%, var(--seed) 12%)
+  );
+  --ink: light-dark(
+    color-mix(in oklch, #121815 92%, var(--seed) 8%),
+    color-mix(in oklch, #f2f7f4 94%, var(--seed) 6%)
+  );
+  --ink-2: light-dark(
+    color-mix(in oklch, #46524c 90%, var(--seed) 10%),
+    color-mix(in oklch, #a8b8b0 90%, var(--seed) 10%)
+  );
+  --ink-3: light-dark(
+    color-mix(in oklch, #6b7871 88%, var(--seed) 12%),
+    color-mix(in oklch, #7e8f87 88%, var(--seed) 12%)
+  );
+  --accent: light-dark(var(--seed), var(--seed-dark));
+  --accent-2: light-dark(
+    color-mix(in oklch, var(--seed) 82%, #000000 18%),
+    color-mix(in oklch, var(--seed-dark) 82%, #ffffff 18%)
+  );
+  --accent-soft: light-dark(
+    color-mix(in oklch, #ffffff 74%, var(--seed) 26%),
+    color-mix(in oklch, #111815 68%, var(--seed-dark) 32%)
+  );
+  --wash: light-dark(
+    color-mix(in oklch, #ffffff 80%, var(--seed) var(--chroma-wash)),
+    color-mix(in oklch, #121916 78%, var(--seed-dark) 22%)
+  );
+  --wash-2: light-dark(
+    color-mix(in oklch, #ffffff 64%, var(--seed) 36%),
+    color-mix(in oklch, #16211d 64%, var(--seed-dark) 36%)
+  );
+  --field-bg: light-dark(var(--seed), color-mix(in oklch, var(--seed) 76%, #07110d 24%));
+  --field-deep: light-dark(var(--seed-deep), color-mix(in oklch, var(--seed-deep) 85%, #000000 15%));
+  --on-accent: light-dark(#ffffff, #06130e);
+  --on-field: #ffffff;
+  --line: light-dark(rgba(15, 23, 20, 0.09), rgba(240, 248, 244, 0.12));
+  --line-strong: light-dark(rgba(15, 23, 20, 0.16), rgba(240, 248, 244, 0.22));
+  --shadow-soft: light-dark(
+    0 20px 48px -18px color-mix(in srgb, var(--seed) 22%, rgba(15, 23, 20, 0.18)),
+    0 24px 56px -16px rgba(0, 0, 0, 0.58)
+  );
+  --shadow-card: light-dark(
+    0 10px 30px -12px rgba(15, 23, 20, 0.12),
+    0 14px 36px -12px rgba(0, 0, 0, 0.5)
+  );
+  --glass-bg: light-dark(
+    color-mix(in srgb, var(--surface) 80%, transparent),
+    color-mix(in srgb, var(--surface) 78%, transparent)
+  );
+
+  /* Section-local wash tokens so wavy seams stay seamless across light/dark/mono */
+  --craft-wash: light-dark(#edf2ff, #111829);
+  --amber-wash: light-dark(#fff6e5, #1f170c);
+
+  transition:
+    --bg 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --surface 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --surface-2 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --ink 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    --ink-2 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent-2 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent-soft 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --wash 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --wash-2 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --field-bg 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 8 Expressive Accents (re-derive local tonal tokens on any scoped layer!) ---------- */
+[data-accent="emerald"] { --seed: #0f9d6e; --seed-dark: #34d399; --seed-deep: #065f46; }
+[data-accent="cobalt"]  { --seed: #1d63ed; --seed-dark: #60a5fa; --seed-deep: #1e3a8a; }
+[data-accent="indigo"]  { --seed: #6d4aff; --seed-dark: #a78bfa; --seed-deep: #4328b8; }
+[data-accent="amber"]   { --seed: #d97706; --seed-dark: #fbbf24; --seed-deep: #92400e; --on-accent: light-dark(#ffffff, #1b1002); }
+[data-accent="rose"]    { --seed: #e13b5c; --seed-dark: #fb7185; --seed-deep: #9f1239; }
+[data-accent="cyan"]    { --seed: #0891b2; --seed-dark: #22d3ee; --seed-deep: #155e75; }
+[data-accent="coral"]   { --seed: #e2583e; --seed-dark: #fb923c; --seed-deep: #9a3412; }
+[data-accent="slate"]   { --seed: #475569; --seed-dark: #94a3b8; --seed-deep: #1e293b; }
+
+/* Scoped tonal re-derivation for multi-skin Theme layers & scroll-synced fixed chrome */
+:root:not([data-style="mono"]) [data-accent]:not(html) {
+  --bg: light-dark(
+    color-mix(in oklch, #f7f8f7 95%, var(--seed) var(--chroma-bg)),
+    color-mix(in oklch, #0d1210 94%, var(--seed) 6%)
+  );
+  --surface: light-dark(
+    color-mix(in oklch, #ffffff 98%, var(--seed) 2%),
+    color-mix(in oklch, #161d1a 93%, var(--seed) 7%)
+  );
+  --surface-2: light-dark(
+    color-mix(in oklch, #f1f4f2 93%, var(--seed) 7%),
+    color-mix(in oklch, #1d2623 88%, var(--seed) 12%)
+  );
+  --accent: light-dark(var(--seed), var(--seed-dark));
+  --accent-2: light-dark(
+    color-mix(in oklch, var(--seed) 82%, #000000 18%),
+    color-mix(in oklch, var(--seed-dark) 82%, #ffffff 18%)
+  );
+  --accent-soft: light-dark(
+    color-mix(in oklch, #ffffff 74%, var(--seed) 26%),
+    color-mix(in oklch, #111815 68%, var(--seed-dark) 32%)
+  );
+  --wash: light-dark(
+    color-mix(in oklch, #ffffff 80%, var(--seed) var(--chroma-wash)),
+    color-mix(in oklch, #121916 78%, var(--seed-dark) 22%)
+  );
+  --wash-2: light-dark(
+    color-mix(in oklch, #ffffff 64%, var(--seed) 36%),
+    color-mix(in oklch, #16211d 64%, var(--seed-dark) 36%)
+  );
+  --glass-bg: light-dark(
+    color-mix(in srgb, var(--surface) 82%, transparent),
+    color-mix(in srgb, var(--surface) 78%, transparent)
+  );
+}
+
+/* Preserve ambient & soft style tonal overrides inside scoped [data-accent] layers (Studio skins + fixed chrome) */
+:root[data-style="ambient"] [data-accent]:not(html) {
+  --bg: light-dark(
+    color-mix(in oklch, #f5f7f6 88%, var(--seed) 12%),
+    color-mix(in oklch, #0c1210 85%, var(--seed) 15%)
+  );
+  --surface: light-dark(
+    color-mix(in oklch, #ffffff 92%, var(--seed) 8%),
+    color-mix(in oklch, #141d1a 86%, var(--seed) 14%)
+  );
+}
+
+:root[data-style="soft"] [data-accent]:not(html) {
+  --accent: light-dark(
+    color-mix(in oklch, var(--seed) 76%, #64748b 24%),
+    color-mix(in oklch, var(--seed-dark) 78%, #cbd5e1 22%)
+  );
+  --accent-2: light-dark(
+    color-mix(in oklch, var(--seed) 66%, #334155 34%),
+    color-mix(in oklch, var(--seed-dark) 72%, #e2e8f0 28%)
+  );
+  --accent-soft: light-dark(
+    color-mix(in oklch, #ffffff 78%, color-mix(in oklch, var(--seed) 73%, #64748b 27%) 22%),
+    color-mix(in oklch, #12171b 74%, color-mix(in oklch, var(--seed-dark) 77%, #94a3b8 23%) 26%)
+  );
+}
+
+#top-bar,
+.rail {
+  transition:
+    --accent 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent-2 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --accent-soft 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --surface 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    --wash 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 4 Tonal Styles ---------- */
+:root[data-style="vivid"] {
+  --chroma-wash: 22%;
+  --chroma-bg: 5%;
+}
+
+:root[data-style="ambient"] {
+  --chroma-wash: 30%;
+  --chroma-bg: 11%;
+  --bg: light-dark(
+    color-mix(in oklch, #f5f7f6 88%, var(--seed) 12%),
+    color-mix(in oklch, #0c1210 85%, var(--seed) 15%)
+  );
+  --surface: light-dark(
+    color-mix(in oklch, #ffffff 92%, var(--seed) 8%),
+    color-mix(in oklch, #141d1a 86%, var(--seed) 14%)
+  );
+}
+
+:root[data-style="soft"] {
+  --chroma-wash: 13%;
+  --chroma-bg: 4%;
+  --accent: light-dark(
+    color-mix(in oklch, var(--seed) 76%, #64748b 24%),
+    color-mix(in oklch, var(--seed-dark) 78%, #cbd5e1 22%)
+  );
+  --accent-2: light-dark(
+    color-mix(in oklch, var(--seed) 66%, #334155 34%),
+    color-mix(in oklch, var(--seed-dark) 72%, #e2e8f0 28%)
+  );
+  --accent-soft: light-dark(
+    color-mix(in oklch, #ffffff 78%, color-mix(in oklch, var(--seed) 73%, #64748b 27%) 22%),
+    color-mix(in oklch, #12171b 74%, color-mix(in oklch, var(--seed-dark) 77%, #94a3b8 23%) 26%)
+  );
+  --field-bg: light-dark(
+    color-mix(in oklch, var(--seed) 78%, #334155 22%),
+    color-mix(in oklch, var(--seed) 62%, #111827 38%)
+  );
+}
+
+:root[data-style="mono"] {
+  --chroma-wash: 4%;
+  --chroma-bg: 1%;
+  --accent: light-dark(#18181b, #f4f4f5);
+  --accent-2: light-dark(#09090b, #ffffff);
+  --on-accent: light-dark(#ffffff, #09090b);
+  --field-bg: light-dark(#18181b, #111114);
+  --field-deep: #09090b;
+  --wash: light-dark(#eceef0, #1c1d20);
+  --wash-2: light-dark(#dfe3e7, #27292e);
+  --accent-soft: light-dark(#e4e4e7, #27272a);
+  --craft-wash: var(--wash);
+  --amber-wash: var(--wash);
+}
+
+/* Local accent zones for Chapters 4 & 5 */
+:root:not([data-style="mono"]) .zone-craft {
+  --seed: #3b5bfd;
+  --seed-dark: #818cf8;
+  --seed-deep: #2538a8;
+  --accent: light-dark(#3b5bfd, #818cf8);
+  --accent-2: light-dark(#2538a8, #c7d2fe);
+  --accent-soft: light-dark(#e0e7ff, #1e2348);
+  --wash: var(--craft-wash);
+  --wash-2: light-dark(#d3ddff, #1e294a);
+}
+
+:root:not([data-style="mono"]) .zone-amber {
+  --seed: #d97706;
+  --seed-dark: #fbbf24;
+  --seed-deep: #92400e;
+  --accent: light-dark(#d97706, #fbbf24);
+  --accent-2: light-dark(#9a4f04, #fde68a);
+  --accent-soft: light-dark(#fef3c7, #3b2608);
+  --wash: var(--amber-wash);
+  --wash-2: light-dark(#fde6bd, #33240f);
+  --on-accent: light-dark(#ffffff, #1b1002);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  #top-bar,
+  .rail {
+    transition: none;
+  }
+}

@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="zh-CN" data-accent="emerald" data-style="vivid" data-theme="auto">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var s = localStorage.getItem('sturdyui-color-scheme');
+        if (s === 'light' || s === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = s;
+          document.documentElement.dataset.theme = s;
+        }
+        var a = localStorage.getItem('sturdyui-accent');
+        if (a) document.documentElement.dataset.accent = a;
+        var st = localStorage.getItem('sturdyui-style');
+        if (st) document.documentElement.dataset.style = st;
+      } catch (e) {}
+    </script>
+    <title>Sturdy UI — AI 生成的界面，经得起真实内容考验</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none'%3E%3Cpath d='M6.5 11.5V8.5C6.5 7.12 7.62 6 9 6H12M16 6H19C20.38 6 21.5 7.12 21.5 8.5V11.5M21.5 16.5V19.5C21.5 20.88 20.38 22 19 22H16M12 22H9C7.62 22 6.5 20.88 6.5 19.5V16.5' stroke='%230F9D6E' stroke-width='2.7' stroke-linecap='round'/%3E%3Crect x='11' y='11' width='6' height='6' rx='1.8' transform='rotate(45 14 14)' fill='%230F9D6E'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Sturdy UI 通用设计/动效契约编译器与双环混沌几何 UI 验证引擎：反解析视觉与滚动编排 DNA，自动完成 5 态混沌压测与 120fps 合成层门禁。"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,400..800,0..100&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/palette.css?v=0.3.0" />
+    <link rel="stylesheet" href="./css/style.css?v=0.3.0" />
+    <script type="importmap">
+      {
+        "imports": {
+          "./js/shared.js": "./js/shared.js?v=0.3.0",
+          "./js/shapes.js": "./js/shapes.js?v=0.3.0",
+          "./js/core-canvas.js": "./js/core-canvas.js?v=0.3.0",
+          "./js/workbench.js": "./js/workbench.js?v=0.3.0",
+          "./js/interface-lab.js": "./js/interface-lab.js?v=0.3.0",
+          "./js/theme-engine.js": "./js/theme-engine.js?v=0.3.0",
+          "./js/scene.js": "./js/scene.js?v=0.3.0"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="theme-wipe" class="theme-wipe" aria-hidden="true"></div>
+
+    <!-- Fixed Top Floating Pill Navigation -->
+    <header id="top-bar" class="top" data-accent="emerald">
+      <a href="#top" class="top-pill top-brand" aria-label="Sturdy UI 返回顶部">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+            <path d="M6.5 11.5V8.5C6.5 7.12 7.62 6 9 6H12" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" />
+            <path d="M16 6H19C20.38 6 21.5 7.12 21.5 8.5V11.5" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" />
+            <path d="M21.5 16.5V19.5C21.5 20.88 20.38 22 19 22H16" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" />
+            <path d="M12 22H9C7.62 22 6.5 20.88 6.5 19.5V16.5" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" />
+            <rect x="11" y="11" width="6" height="6" rx="1.8" transform="rotate(45 14 14)" fill="currentColor" />
+          </svg>
+        </span>
+        <span>Sturdy UI</span>
+      </a>
+
+      <div class="top-actions">
+        <a
+          href="https://github.com/Wangjian-damon/sturdyui"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="top-pill top-meta"
+        >
+          <span class="dot" aria-hidden="true"></span>
+          <span>GitHub · v0.3.0 · MIT</span>
+        </a>
+        <div class="top-pill lang-seg" role="group" aria-label="语言切换">
+          <button type="button" class="lang-btn is-active" data-lang="zh" aria-pressed="true">中文</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- =================================================================
+           Chapter 1: Hero (#top) — Directly overlapped by #core (-100vh)
+           ================================================================= -->
+      <section id="top" class="hero" data-accent-step="emerald">
+        <div class="hero-sticky">
+          <!-- Scroll-morphed Material 3 Expressive ambient background sculptures -->
+          <svg class="ambient-form form-a" data-form="clover4" data-to="clover8" data-depth="0.22" data-sway="1" viewBox="0 0 1000 1000" aria-hidden="true"><path fill="currentColor" /></svg>
+          <svg class="ambient-form form-b" data-form="flower6" data-to="sunny10" data-depth="0.34" data-sway="-1" viewBox="0 0 1000 1000" aria-hidden="true"><path fill="currentColor" /></svg>
+          <svg class="ambient-form form-c" data-form="squircle6" data-to="starburst8" data-depth="0.18" data-sway="0.8" viewBox="0 0 1000 1000" aria-hidden="true"><path fill="currentColor" /></svg>
+
+          <div class="hero-inner">
+            <div id="hero-copy" class="hero-copy">
+              <span class="hero-eyebrow">
+                <span class="pulse" aria-hidden="true"></span>
+                <span data-i18n="hero.eyebrow">SCROLL CHOREOGRAPHY DNA · CHAOS GEOMETRY HARNESS</span>
+              </span>
+              <h1 class="hero-title" data-i18n="hero.title">AI 生成的界面，经得起真实内容考验。</h1>
+              <p class="hero-sub" data-i18n="hero.sub">
+                从 Figma、动效网页、灵感截图或一句话出发，反解析视觉与滚动编排契约，并在真实浏览器里自动完成 5 态混沌压测与 120fps 合成层门禁。
+              </p>
+              <div class="hero-cta-row">
+                <a href="#install" class="btn-primary">
+                  <span data-i18n="hero.cta1">30 秒一键接入</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M13 5l7 7-7 7" />
+                  </svg>
+                </a>
+                <a id="hero-enter-core" href="#core" class="btn-ghost" data-i18n="hero.cta2">滑入一镜到底</a>
+              </div>
+              <div class="hero-meta" data-i18n="hero.meta">
+                v0.3.0 · MIT 开源 · 由 Sturdy UI 自身提取 MOTION.md 分镜契约构建
+              </div>
+            </div>
+
+            <div class="hero-stage">
+              <div id="hero-blob-bg" class="hero-blob-bg" aria-hidden="true"></div>
+              <svg id="hero-halo" class="hero-halo" data-form="cookie12" data-to="softBurst12" viewBox="0 0 1000 1000" aria-hidden="true"><path fill="currentColor" /></svg>
+              <button type="button" id="gate-orb" class="gate-orb" aria-label="启动棘轮守护">
+                <span id="gate-orb-shape" class="gate-orb-shape" aria-hidden="true"></span>
+                <span class="gate-orb-inner">
+                  <span class="gate-orb-icon" aria-hidden="true">
+                    <svg id="orb-icon-play" width="38" height="38" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M8 5.14v13.72a1.2 1.2 0 0 0 1.83 1.02l10.6-6.86a1.2 1.2 0 0 0 0-2.04L9.83 4.12A1.2 1.2 0 0 0 8 5.14z" />
+                    </svg>
+                    <svg id="orb-icon-pause" width="38" height="38" viewBox="0 0 24 24" fill="currentColor" style="display: none">
+                      <rect x="6" y="4.5" width="4.4" height="15" rx="2.2" />
+                      <rect x="13.6" y="4.5" width="4.4" height="15" rx="2.2" />
+                    </svg>
+                  </span>
+                  <span id="gate-orb-status" class="gate-orb-status">待命校验</span>
+                  <span id="gate-orb-score" class="gate-orb-score tabular">Click to Run L1–L3</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div id="hero-wordmark" class="hero-wordmark" aria-hidden="true">
+            <span>S</span><span>t</span><span>u</span><span>r</span><span>d</span><span>y</span><span>&nbsp;</span><span>U</span><span>I</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           Chapter 2: Ratchet Core (#core) — Live Portal Reveal + One-Take Canvas
+           ================================================================= -->
+      <section id="core" class="core" data-accent-step="emerald">
+        <div id="core-sticky" class="core-sticky">
+          <canvas id="core-canvas" class="core-canvas" aria-hidden="true"></canvas>
+
+          <div class="core-stage-nav" role="group" aria-label="内核章节阶段">
+            <button type="button" class="core-stage-btn is-active" data-core-jump="0.04" data-i18n="core.s1">01 · 棘轮内核</button>
+            <button type="button" class="core-stage-btn" data-core-jump="0.48" data-i18n="core.s2">02 · 门禁拓扑</button>
+            <button type="button" class="core-stage-btn" data-core-jump="0.88" data-i18n="core.s3">03 · 基准对比</button>
+          </div>
+
+          <!-- Stage A -->
+          <div id="core-layer-a" class="core-layer">
+            <div class="core-caption-box">
+              <span class="core-kicker" data-i18n="core.a.kicker">RATCHET CONVERGENCE ENGINE</span>
+              <h2 data-i18n="core.a.title">防震荡棘轮 · 几何硬门禁永远优先</h2>
+              <p data-i18n="core.a.desc">
+                只要 5 态混沌压测存在 Blocker 或几何分低于 95，自动阻断主观视觉微调；任何回退补丁立刻回滚并锁定最优产物。
+              </p>
+            </div>
+          </div>
+
+          <!-- Stage B: 5->5 Bezier Topology (shared white hub painted live on Canvas!) -->
+          <div id="core-layer-b" class="core-layer core-flow-layer" inert>
+            <div class="flow-head">
+              <h2 data-i18n="core.b.title">多源输入，穿过四层确定性门禁</h2>
+              <p data-i18n="core.b.desc">点击任意输入源或产物节点，实时查看 Sturdy UI 的契约编译与防震荡路由路径。</p>
+            </div>
+
+            <div class="flow-map">
+              <div class="flow-col">
+                <button type="button" class="flow-node is-active" data-flow-src="0"><span>Figma 设计稿</span><small>JSON / API</small></button>
+                <button type="button" class="flow-node" data-flow-src="1"><span>动效网页 URL</span><small>Choreo DNA</small></button>
+                <button type="button" class="flow-node" data-flow-src="2"><span>灵感截图 PNG</span><small>dHash 64b</small></button>
+                <button type="button" class="flow-node" data-flow-src="3"><span>一句话想法</span><small>Archetype</small></button>
+                <button type="button" class="flow-node" data-flow-src="4"><span>存量代码库</span><small>AST Profile</small></button>
+              </div>
+
+              <div id="flow-center-slot" class="flow-center-slot">
+                <span id="flow-core-tag" class="flow-core-label">IR + TOKEN</span>
+              </div>
+
+              <div class="flow-col">
+                <button type="button" class="flow-node is-active" data-flow-dst="0"><span>DESIGN.md</span><small>L1 Token</small></button>
+                <button type="button" class="flow-node" data-flow-dst="1"><span>MOTION.md</span><small>15 Rules</small></button>
+                <button type="button" class="flow-node" data-flow-dst="2"><span>5 态混沌压测</span><small>L2 Chaos</small></button>
+                <button type="button" class="flow-node" data-flow-dst="3"><span>防震荡锁优</span><small>Ratchet</small></button>
+                <button type="button" class="flow-node" data-flow-dst="4"><span>离线签收看板</span><small>L3 SSIM</small></button>
+              </div>
+            </div>
+
+            <div class="flow-rule-bar">
+              <span class="tag">LIVE ROUTE</span>
+              <span id="flow-rule-text">INGEST · Figma JSON / API → DESIGN.md (CIEDE2000 ΔE ≤ 2.1)</span>
+            </div>
+          </div>
+
+          <!-- Stage C: Polar Benchmark -->
+          <div id="core-layer-c" class="core-layer core-perf-layer" inert>
+            <div class="perf-grid">
+              <div class="perf-controls">
+                <div class="seg-white" role="group" aria-label="基准指标">
+                  <button type="button" class="is-active" data-perf-metric="score">几何得分</button>
+                  <button type="button" data-perf-metric="speed">修复轮次</button>
+                  <button type="button" data-perf-metric="cls">布局 CLS</button>
+                </div>
+
+                <div class="perf-stat-row">
+                  <div id="perf-big-num" class="perf-big-num tabular">99.4</div>
+                  <p id="perf-delta-note" class="perf-delta-note">
+                    5 态混沌几何压测平均得分，较裸连 LLM 提升 +38.2 分
+                  </p>
+                </div>
+
+                <div class="seg-white" role="group" aria-label="目标方言">
+                  <button type="button" class="is-active" data-perf-dialect="all">总览</button>
+                  <button type="button" data-perf-dialect="react">React H5</button>
+                  <button type="button" data-perf-dialect="vue">Vue 3</button>
+                  <button type="button" data-perf-dialect="taro">Taro 小程序</button>
+                  <button type="button" data-perf-dialect="web">Web 桌面</button>
+                </div>
+
+                <div class="perf-legend">
+                  <span><i class="legend-dot sturdy"></i> Sturdy UI 棘轮闭环</span>
+                  <span><i class="legend-dot baseline"></i> 裸连 LLM 一次生成</span>
+                </div>
+              </div>
+
+              <div id="perf-polar-anchor" class="perf-polar-anchor" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="wave-seam" data-top="var(--field-bg)" data-bottom="var(--bg)"></div>
+
+      <!-- =================================================================
+           Chapter 3: Multi-Source & Choreography Standards Marquee (#inputs)
+           ================================================================= -->
+      <section id="inputs" class="proto" data-accent-step="cyan">
+        <div class="wrap">
+          <div class="proto-head">
+            <div>
+              <div class="sec-kicker" data-i18n="inputs.kicker">MULTI-SOURCE · FULL-STACK DIALECTS</div>
+              <h2 class="sec-title" data-i18n="inputs.title">支持多源输入、动效反解析与全栈质量门禁</h2>
+              <p class="sec-desc" data-i18n="inputs.desc">
+                不仅提取静态色板与圆角，更支持滚动时间轴与 CSS/JS 动效特征反解析，产出确定性 DESIGN.md + MOTION.md。
+              </p>
+            </div>
+            <button type="button" id="marquee-pause-btn" class="marquee-pause-btn">⏸ 暂停滚动</button>
+          </div>
+        </div>
+
+        <div id="marquee-stack" class="marquee-stack">
+          <div class="marquee-row" data-dir="left">
+            <div class="marquee-track">
+              <span class="proto-pill super"><i class="badge-dot"></i>Figma JSON / API</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>Scroll Choreography DNA</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>CSS/JS 资源动效指纹</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>纯截图 64-bit dHash</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>React 19 + TS</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>Vue 3 SFC</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>Taro 微信小程序</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>Playwright Chromium</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Figma JSON / API</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Scroll Choreography DNA</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>CSS/JS 资源动效指纹</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>纯截图 64-bit dHash</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>React 19 + TS</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Vue 3 SFC</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Taro 微信小程序</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Playwright Chromium</span>
+            </div>
+          </div>
+
+          <div class="marquee-row" data-dir="right">
+            <div class="marquee-track">
+              <span class="proto-pill super"><i class="badge-dot"></i>DESIGN.md 锁定契约</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>MOTION.md v2.0</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>Gate L1.5 rAF 零回流</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>WCAG 2.1 AA</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>8×8 Wang-Bovik SSIM</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>Node 22 node:sqlite</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>Claude Code / Cursor MCP</span>
+              <span class="proto-pill super"><i class="badge-dot"></i>Antigravity MCP</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>DESIGN.md 锁定契约</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>MOTION.md v2.0</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Gate L1.5 rAF 零回流</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>WCAG 2.1 AA</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>8×8 Wang-Bovik SSIM</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Node 22 node:sqlite</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Claude Code / Cursor MCP</span>
+              <span class="proto-pill super" aria-hidden="true"><i class="badge-dot"></i>Antigravity MCP</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="wave-seam" data-top="var(--bg)" data-bottom="var(--craft-wash)"></div>
+
+      <!-- =================================================================
+           Chapter 4: Unified One-Take Craft & Responsive Morph Lens (#craft)
+           Mobile <-> Desktop Canvas Morph -> 3D Exploded Stack -> G2 Comb
+           ================================================================= -->
+      <section id="craft" class="craft zone-craft" data-accent-step="cobalt">
+        <div class="craft-sticky">
+          <div class="wrap">
+            <div class="craft-shell">
+              <div class="craft-left">
+                <div class="phase-pills" role="group" aria-label="形态工艺阶段">
+                  <button type="button" class="phase-pill is-active" data-craft-phase="0" data-i18n="craft.p1">01 · 双端形变</button>
+                  <button type="button" class="phase-pill" data-craft-phase="1" data-i18n="craft.p2">02 · 3D 分层</button>
+                  <button type="button" class="phase-pill" data-craft-phase="2" data-i18n="craft.p3">03 · G2 曲率梳</button>
+                </div>
+
+                <div class="craft-copy-stack">
+                  <!-- Copy 0: Zero-Reflow Canvas Morph -->
+                  <div id="craft-copy-0" class="craft-copy-pane">
+                    <div class="sec-kicker">ONE-SHOT DUAL VIEWPORT · --device both</div>
+                    <h2 class="sec-title" data-i18n="craft.a.title">零重排 120fps 双端连续形变</h2>
+                    <p class="sec-desc" data-i18n="craft.a.desc">
+                      单条 --device both 同时校验 375×812 与 1440×900；右侧预览完全在 Canvas 2D 内亚像素插值，零 style.width/height 写入。
+                    </p>
+                    <div class="pill-group">
+                      <button type="button" id="morph-btn-mobile" class="theme-pill is-active">移动 375×812</button>
+                      <button type="button" id="morph-btn-desktop" class="theme-pill">桌面 1440×900</button>
+                    </div>
+                    <div class="morph-progress-meta">
+                      <span class="morph-bar"><span id="morph-bar-fill" class="morph-bar-fill"></span></span>
+                      <span id="morph-readout" class="tabular">375 × 812 px</span>
+                    </div>
+                  </div>
+
+                  <!-- Copy 1: 3D Exploded Luminance Stack -->
+                  <div id="craft-copy-1" class="craft-copy-pane" inert>
+                    <div class="sec-kicker">SURFACE HIERARCHY · GATE L1.5</div>
+                    <h2 class="sec-title" data-i18n="craft.b.title">层次来自明度与合成层隔离</h2>
+                    <p class="sec-desc" data-i18n="craft.b.desc">
+                      画布、卡片与功能块通过清晰明度阶梯建立空间秩序；Gate L1.5 静态拦截 rAF 同步回流与布局属性过渡。
+                    </p>
+                    <div class="lum-tiles">
+                      <div class="lum-tile t-canvas"><strong>页面画布</strong><span class="tabular">L* 95</span></div>
+                      <div class="lum-tile t-card"><strong>主卡片层</strong><span class="tabular">L* 99</span></div>
+                      <div class="lum-tile t-block"><strong>内嵌块</strong><span class="tabular">L* 93</span></div>
+                    </div>
+                    <button type="button" id="explode-toggle-btn" class="theme-pill">还原平面视图</button>
+                  </div>
+
+                  <!-- Copy 2: G2 Curvature Comb -->
+                  <div id="craft-copy-2" class="craft-copy-pane" inert>
+                    <div class="sec-kicker">G2 CONTINUOUS SUPERELLIPSE</div>
+                    <h2 class="sec-title" data-i18n="craft.c.title">转角是连续的曲线（G2 超椭圆）</h2>
+                    <p class="sec-desc" data-i18n="craft.c.desc">
+                      普通圆弧在切点处出现曲率断崖（G1 突变）；超椭圆让曲率从 0 平滑爬升至钟形峰值，如精密硬件般顺滑。
+                    </p>
+                    <div class="pill-group">
+                      <button type="button" id="comb-btn-arc" class="theme-pill">普通圆弧 n=2.0</button>
+                      <button type="button" id="comb-btn-super" class="theme-pill is-active">连续超椭圆 n=4.4</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unified Continuous Right Stage -->
+              <div id="craft-stage" class="craft-stage">
+                <!-- Stage 0: Zero-Reflow High-DPI Canvas Morph -->
+                <div id="craft-stage-0" class="craft-stage-pane">
+                  <canvas id="morph-canvas" class="morph-canvas" role="img" aria-label="375x812 移动端与 1440x900 桌面端签收仪表盘连续形变画布"></canvas>
+                </div>
+
+                <!-- Stage 1: 3D Exploded Isometric UI Stack -->
+                <div id="craft-stage-1" class="craft-stage-pane" inert>
+                  <div id="stack-scene" class="stack-scene">
+                    <div id="stack-backdrop-blob" class="stack-backdrop-blob" aria-hidden="true"></div>
+                    <div id="stack-3d" class="stack-3d">
+                      <div class="lv lv-0"></div>
+                      <div class="lv lv-1"></div>
+                      <div class="lv lv-2">
+                        <div class="lv-card"><h4>混沌几何分</h4><div class="big tabular">99.4</div></div>
+                        <div class="lv-card"><h4>WCAG</h4><div class="big tabular">AA+</div></div>
+                      </div>
+                      <div class="lv lv-3">
+                        <span class="is-on">规则</span>
+                        <span>混沌</span>
+                        <span>签收</span>
+                      </div>
+                      <div class="lv lv-4"><span class="mini-switch"><i></i></span></div>
+                      <div id="lv-5-badge" class="lv lv-5"><strong class="tabular">G: 99</strong></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Stage 2: Mathematical G2 Curvature Comb -->
+                <div id="craft-stage-2" class="craft-stage-pane" inert>
+                  <div class="comb-card">
+                    <svg class="comb-svg" viewBox="0 0 380 355" role="img" aria-label="圆弧与超椭圆曲率梳对比图">
+                      <path id="comb-guide-path" d="M 100 330 L 100 90 L 340 90" fill="none" stroke="var(--line-strong)" stroke-width="1" stroke-dasharray="4 5" />
+                      <path id="comb-whiskers-path" fill="none" stroke="var(--accent)" stroke-opacity="0.58" stroke-width="1.35" />
+                      <path id="comb-envelope-path" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" />
+                      <path id="comb-curve-path" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                      <text x="116" y="330" fill="var(--ink-3)" font-size="11" font-family="var(--font-mono)">直边 κ = 0</text>
+                      <text x="276" y="78" fill="var(--ink-3)" font-size="11" font-family="var(--font-mono)">直边 κ = 0</text>
+                    </svg>
+                    <div class="comb-metrics">
+                      <span>指数 <strong id="comb-exp-readout" class="tabular">n = 4.40</strong></span>
+                      <span><strong id="comb-cont-readout">G2 · 曲率连续归零</strong></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="wave-seam" data-top="var(--craft-wash)" data-bottom="var(--amber-wash)"></div>
+
+      <!-- =================================================================
+           Chapter 5: Continuous Fractional-Scrubbed 3D Card Deck (#features)
+           ================================================================= -->
+      <section id="features" class="feat zone-amber" data-accent-step="amber">
+        <div class="feat-sticky">
+          <div class="wrap">
+            <div class="feat-grid">
+              <div>
+                <div class="sec-kicker" data-i18n="feat.kicker">CONTINUOUS SCRUBBED DECK</div>
+                <h2 class="sec-title" data-i18n="feat.title">跟手搓动的五大核心能力</h2>
+                <p class="sec-desc" data-i18n="feat.desc">
+                  滚动即播放头——卡片随滚轮按小数进度实时剥离，内嵌 5 个真实可交互的 Sturdy UI 核心微件。
+                </p>
+
+                <div class="feat-list">
+                  <button type="button" class="feat-item is-active" data-feat-idx="0" aria-expanded="true">
+                    <div class="feat-item-title"><span>4 层自动化质量门禁（含 rAF 审计）</span><span class="feat-item-num">01</span></div>
+                    <div class="feat-item-body"><div><p>覆盖 L1 WCAG、L1.5 15 条动效与 rAF 回流 AST 规则、L2 5 态混沌压测与 L3 8×8 SSIM 热图。</p></div></div>
+                  </button>
+                  <button type="button" class="feat-item" data-feat-idx="1" aria-expanded="false">
+                    <div class="feat-item-title"><span>5 态混沌几何压测沙盒</span><span class="feat-item-num">02</span></div>
+                    <div class="feat-item-body"><div><p>自动注入标准态、空态、2 字极短、3 倍超长压力文案与 320pt 极端窄屏，直接揪出重叠与遮挡。</p></div></div>
+                  </button>
+                  <button type="button" class="feat-item" data-feat-idx="2" aria-expanded="false">
+                    <div class="feat-item-title"><span>纯截图 64-bit dHash 资产解离</span><span class="feat-item-num">03</span></div>
+                    <div class="feat-item-body"><div><p>基于 Node 22 原生 node:sqlite 图标库汉明距离检索或透明抠图，严禁模型胡乱手写 SVG path。</p></div></div>
+                  </button>
+                  <button type="button" class="feat-item" data-feat-idx="3" aria-expanded="false">
+                    <div class="feat-item-title"><span>MCP 11 工具 + 4 套自然语言模板</span><span class="feat-item-num">04</span></div>
+                    <div class="feat-item-body"><div><p>原生接入 Claude Code、Cursor 与 Antigravity，一句大白话跑通动效提取与浏览器闭环。</p></div></div>
+                  </button>
+                  <button type="button" class="feat-item" data-feat-idx="4" aria-expanded="false">
+                    <div class="feat-item-title"><span>零 CDN 离线签收看板</span><span class="feat-item-num">05</span></div>
+                    <div class="feat-item-body"><div><p>一键导出单文件 sturdyui-signoff-report.html，内嵌源码坐标与像素热力图，内网直接签收。</p></div></div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="deck-stage">
+                <article class="deck-card" data-deck-idx="0">
+                  <div class="deck-card-head">
+                    <h3>Gate L1–L3 实时门禁开关</h3>
+                    <span id="deck-gate-score" class="deck-chip tabular">G: 99.4</span>
+                  </div>
+                  <div class="gate-toggle-list">
+                    <div class="gate-toggle-box"><span>L1 · WCAG 2.1 AA</span><button type="button" class="ios-switch" role="switch" aria-checked="true" data-deck-gate aria-label="L1 WCAG"><i></i></button></div>
+                    <div class="gate-toggle-box"><span>L1.5 · 动效 &amp; rAF AST</span><button type="button" class="ios-switch" role="switch" aria-checked="true" data-deck-gate aria-label="L1.5 Motion AST"><i></i></button></div>
+                    <div class="gate-toggle-box"><span>L2 · 5 态混沌棘轮</span><button type="button" class="ios-switch" role="switch" aria-checked="true" data-deck-gate aria-label="L2 Chaos Ratchet"><i></i></button></div>
+                    <div class="gate-toggle-box"><span>L3 · 8×8 SSIM 热图</span><button type="button" class="ios-switch" role="switch" aria-checked="true" data-deck-gate aria-label="L3 SSIM"><i></i></button></div>
+                  </div>
+                  <div class="d-sub-val">拨动任意开关，实时观察门禁覆盖分与防震荡阻断状态。</div>
+                </article>
+
+                <article class="deck-card" data-deck-idx="1" inert>
+                  <div class="deck-card-head">
+                    <h3>5 态混沌压测沙盒</h3>
+                    <span id="chaos-mini-badge" class="deck-chip">BASELINE · PASS</span>
+                  </div>
+                  <div class="pill-group">
+                    <button type="button" class="theme-pill is-active" data-chaos-state="base">标准态</button>
+                    <button type="button" class="theme-pill" data-chaos-state="empty">空态</button>
+                    <button type="button" class="theme-pill" data-chaos-state="short2">2 字极短</button>
+                    <button type="button" class="theme-pill" data-chaos-state="long3x">3x 超长文</button>
+                    <button type="button" class="theme-pill" data-chaos-state="narrow">320pt 窄屏</button>
+                  </div>
+                  <div class="chaos-preview-box">
+                    <div id="chaos-mini-card" class="chaos-mini-card">
+                      <h4 id="chaos-mini-title">MintLedger · 工作室月度结算</h4>
+                      <p id="chaos-mini-desc">所有几何边界、按钮触控区与文字截断处于标准状态。</p>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="deck-card" data-deck-idx="2" inert>
+                  <div class="deck-card-head">
+                    <h3>64-bit dHash 图标指纹检索</h3>
+                    <span class="deck-chip">d = 2 · HIT</span>
+                  </div>
+                  <div class="dhash-grid">
+                    <div id="dhash-matrix" class="dhash-matrix" aria-hidden="true"></div>
+                    <div style="display: flex; flex-direction: column; gap: 8px">
+                      <strong style="font-size: 14px">node:sqlite 零 C++ 编译索引</strong>
+                      <code style="font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-2)">hash: 0x7ec3bdbdbdc37e00</code>
+                      <span class="d-sub-val">sharp 裁剪图标 → 汉明距离匹配标准 SVG → 未命中自动抠图 / vtracer。</span>
+                    </div>
+                  </div>
+                  <div class="d-sub-val">严禁大模型凭空手写畸形 SVG &lt;path&gt; 路径字符串。</div>
+                </article>
+
+                <article class="deck-card" data-deck-idx="3" inert>
+                  <div class="deck-card-head">
+                    <h3>AI 编辑器 MCP 实时串联</h3>
+                    <span class="deck-chip">11 TOOLS · 4 PROMPTS</span>
+                  </div>
+                  <svg class="mcp-wire-svg" viewBox="0 0 420 164" role="img" aria-label="MCP 工具链路动效">
+                    <path class="mcp-wire-path" d="M 118 32 C 175 32, 170 82, 226 82" />
+                    <path class="mcp-wire-path" d="M 118 82 L 226 82" />
+                    <path class="mcp-wire-path" d="M 118 132 C 175 132, 170 82, 226 82" />
+                    <path class="mcp-wire-path" d="M 294 82 L 336 82" />
+                    <rect x="8" y="14" width="110" height="34" rx="14" fill="var(--surface-2)" stroke="var(--line-strong)" />
+                    <text x="63" y="36" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Claude Code</text>
+                    <rect x="8" y="65" width="110" height="34" rx="14" fill="var(--surface-2)" stroke="var(--line-strong)" />
+                    <text x="63" y="87" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Cursor</text>
+                    <rect x="8" y="116" width="110" height="34" rx="14" fill="var(--surface-2)" stroke="var(--line-strong)" />
+                    <text x="63" y="138" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Antigravity</text>
+                    <rect x="220" y="54" width="76" height="56" rx="18" fill="var(--accent)" />
+                    <text x="258" y="80" text-anchor="middle" fill="var(--on-accent)" font-size="11.5" font-weight="800">Sturdy</text>
+                    <text x="258" y="96" text-anchor="middle" fill="var(--on-accent)" font-size="10.5" font-weight="700">MCP</text>
+                    <rect x="334" y="58" width="78" height="48" rx="16" fill="var(--surface-2)" stroke="var(--accent)" />
+                    <text x="373" y="86" text-anchor="middle" fill="var(--ink)" font-size="11.5" font-weight="700">Chromium</text>
+                  </svg>
+                  <div class="d-sub-val">stdio 本地零延迟通信，无需云端账号，隐私绝不出本机。</div>
+                </article>
+
+                <article class="deck-card" data-deck-idx="4" inert>
+                  <div class="deck-card-head">
+                    <h3>单文件零 CDN 签收报告</h3>
+                    <span class="deck-chip">OFFLINE HTML</span>
+                  </div>
+                  <div class="keycap-row">
+                    <span class="keycap">npx</span>
+                    <span class="keycap">sturdyui</span>
+                    <span class="keycap">check</span>
+                    <span class="keycap">--device both</span>
+                    <span class="keycap">--html</span>
+                  </div>
+                  <div class="chaos-preview-box">
+                    <div class="d-log-lines">
+                      <div class="d-log-line"><span>产物文件</span><strong>sturdyui-signoff-report.html</strong></div>
+                      <div class="d-log-line"><span>包含证据</span><strong>5 态截图 + SSIM 热图 + 源码行号</strong></div>
+                      <div class="d-log-line"><span>外网依赖</span><strong style="color: var(--accent)">0 CDN · 内网秒开</strong></div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="wave-seam" data-top="var(--amber-wash)" data-bottom="var(--wash)"></div>
+
+      <!-- =================================================================
+           Chapter 6A: Live Dynamic Theming Studio (#theme)
+           ================================================================= -->
+      <section id="theme" class="theme-sec" data-accent-step="indigo">
+        <div class="theme-sticky">
+          <div class="wrap">
+            <div class="theme-grid">
+              <div>
+                <div class="sec-kicker" data-i18n="theme.kicker">CSS @PROPERTY + LIGHT-DARK() TONAL STUDIO</div>
+                <h2 class="sec-title" data-i18n="theme.title">选一种主色，整套契约同步换肤</h2>
+                <p class="sec-desc" data-i18n="theme.desc">
+                  8 种 Material Expressive 有机色板 × 4 种氛围 × 浅色/深色/跟随系统，滚过章节或点击任意色板即可沿花瓣有机波前无闪烁换肤。
+                </p>
+
+                <div id="swatch-grid" class="swatch-grid" role="group" aria-label="主题色板"></div>
+
+                <div class="theme-control-group">
+                  <div class="theme-row-label">色彩风格 STYLE</div>
+                  <div class="pill-group" role="group" aria-label="色彩风格">
+                    <button type="button" class="theme-pill is-active" data-theme-style="vivid">鲜明</button>
+                    <button type="button" class="theme-pill" data-theme-style="ambient">氛围</button>
+                    <button type="button" class="theme-pill" data-theme-style="soft">柔和</button>
+                    <button type="button" class="theme-pill" data-theme-style="mono">单色</button>
+                  </div>
+
+                  <div class="theme-row-label" style="margin-top: 8px">外观模式 APPEARANCE</div>
+                  <div class="pill-group" role="group" aria-label="深浅外观模式">
+                    <button type="button" class="theme-pill is-active" data-theme-mode="auto">跟随系统</button>
+                    <button type="button" class="theme-pill" data-theme-mode="light">浅色</button>
+                    <button type="button" class="theme-pill" data-theme-mode="dark">深色</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="theme-stage" class="studio-stage" aria-label="Sturdy UI 实时换肤预览工作台">
+                <div id="theme-skins" class="theme-skins">
+                  <div class="skin skin-base" data-skin="base" data-accent="emerald">
+                    <div class="studio-window">
+                      <aside class="studio-side">
+                        <span class="traffic-lights"><i></i><i></i><i></i></span>
+                        <div class="studio-side-nav">
+                          <div class="studio-nav-btn is-active">● 仪表盘</div>
+                          <div class="studio-nav-btn">○ 契约 IR</div>
+                          <div class="studio-nav-btn">○ 混沌压测</div>
+                          <div class="studio-nav-btn">○ 图标库</div>
+                          <div class="studio-nav-btn">○ 签收报告</div>
+                        </div>
+                      </aside>
+
+                      <div class="studio-main">
+                        <div class="studio-top">
+                          <h3>Sturdy UI Studio</h3>
+                          <span class="d-pill-ok tabular">G: 99.4 · READY</span>
+                        </div>
+
+                        <div class="studio-bento">
+                          <div class="st-card accent-tint">
+                            <div class="d-card-head"><span>棘轮状态</span><span class="d-pill-ok">守护中</span></div>
+                            <div class="d-hero-row">
+                              <div>
+                                <div class="d-big-val tabular">0 Blocker</div>
+                                <div class="d-sub-val">5 态混沌 · 零回退</div>
+                              </div>
+                              <div id="studio-orb-badge" class="d-badge-mini" aria-hidden="true"></div>
+                            </div>
+                          </div>
+                          <div class="st-card">
+                            <div class="d-card-head"><span>CIEDE2000</span><span class="tabular">ΔE</span></div>
+                            <div class="d-big-val tabular">1.4</div>
+                            <div class="d-sub-val">色差锁定达标</div>
+                          </div>
+                          <div class="st-card">
+                            <div class="d-card-head"><span>dHash 命中</span><span class="tabular">SQLite</span></div>
+                            <div class="d-big-val tabular">96%</div>
+                            <div class="d-sub-val">零手写 SVG 路径</div>
+                          </div>
+                        </div>
+
+                        <div class="st-controls-row">
+                          <div class="st-card">
+                            <div class="d-card-head"><span>校验环路模式</span></div>
+                            <div class="st-seg">
+                              <button type="button" class="is-active">无头快环</button>
+                              <button type="button">双端同验</button>
+                              <button type="button">端侧探针</button>
+                            </div>
+                          </div>
+                          <div class="st-card">
+                            <div class="st-toggle-row">
+                              <span>防震荡自动回滚</span>
+                              <button type="button" class="ios-switch" role="switch" aria-checked="true" aria-label="防震荡自动回滚"><i></i></button>
+                            </div>
+                            <div class="st-toggle-row">
+                              <span>Gate L1.5 rAF 审计</span>
+                              <button type="button" class="ios-switch" role="switch" aria-checked="true" aria-label="Gate L1.5 rAF 审计"><i></i></button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="st-card">
+                          <div class="d-card-head"><span>近期签收产物</span><span class="tabular">4 Demos</span></div>
+                          <div class="st-table">
+                            <div class="st-row"><strong>MintLedger</strong><code>React 19 · --device both</code><span class="d-pill-ok" style="text-align: center">100</span></div>
+                            <div class="st-row"><strong>EchoPod</strong><code>Vue 3 · Moodboard DNA</code><span class="d-pill-ok" style="text-align: center">99.6</span></div>
+                            <div class="st-row"><strong>PulseBill</strong><code>Zero-Figma · Apple Tactile</code><span class="d-pill-ok" style="text-align: center">99.2</span></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="wave-seam" data-top="var(--wash)" data-bottom="var(--bg)"></div>
+
+      <!-- =================================================================
+           Chapter 6B: Who It Is For · Real Boundaries & AI Model Guide (#personas)
+           ================================================================= -->
+      <section id="personas" class="personas-sec" data-accent-step="cyan">
+        <div class="wrap">
+          <div class="personas-head">
+            <div class="sec-kicker" data-i18n="personas.kicker">WHO IT IS FOR · HONEST BOUNDARIES &amp; AI MODELS</div>
+            <h2 class="sec-title" data-i18n="personas.title">不同角色能做到什么程度？对 AI 模型要求高吗？</h2>
+            <p class="sec-desc" data-i18n="personas.desc">
+              不吹万能——明确每一类用户的真实上限与当前边界，以及如何用 Sturdy UI 确定性外骨骼把中轻模型拉到高水准。
+            </p>
+          </div>
+
+          <div class="personas-layout">
+            <!-- Left: Interactive 4-Persona Reach & Real Boundary Panel -->
+            <div class="persona-panel super-lg">
+              <div id="persona-tabs" class="persona-tabs" role="tablist" aria-label="适用角色"></div>
+
+              <div id="persona-detail" class="persona-detail" role="tabpanel" aria-labelledby="persona-tab-vibe">
+                <div class="persona-detail-top">
+                  <div>
+                    <h3 id="persona-role-title">AI Vibe Coding 者</h3>
+                    <span id="persona-role-tag" class="persona-role-tag">只有意向图 / 灵感网页 / 一句话</span>
+                  </div>
+                  <span id="persona-role-score" class="persona-score-pill">85%–95% 成品感</span>
+                </div>
+
+                <div class="persona-columns">
+                  <div class="persona-box is-reach">
+                    <strong data-i18n="personas.reachLabel">今天能稳稳做到</strong>
+                    <p id="persona-reach-text"></p>
+                  </div>
+                  <div class="persona-box is-limit">
+                    <strong data-i18n="personas.limitLabel">当前真实边界</strong>
+                    <p id="persona-limit-text"></p>
+                  </div>
+                </div>
+
+                <div class="persona-cmd-bar">
+                  <span class="persona-cmd-label" data-i18n="personas.cmdLabel">推荐起点命令</span>
+                  <code id="persona-cmd-code" class="persona-cmd-code"></code>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: AI Model Strength Strategy Card -->
+            <aside class="model-panel super-lg" aria-label="AI 模型强弱适配指南">
+              <div class="sec-kicker" data-i18n="personas.modelKicker">MODEL SENSITIVITY · DETERMINISTIC EXOSKELETON</div>
+              <h3 class="model-title" data-i18n="personas.modelTitle">对 AI 模型强弱的要求高不高？</h3>
+              <p class="model-sub" data-i18n="personas.modelSub">
+                输入提取与 4 层门禁校验 100% 在本地确定性完成（0 消耗模型猜品味），显著降低日常前端对超强旗舰模型的依赖。
+              </p>
+
+              <div class="model-tiers">
+                <div class="model-tier is-primary">
+                  <div class="model-tier-head">
+                    <strong data-i18n="personas.m1Title">中 / 轻量代码模型 + Sturdy UI</strong>
+                    <span class="deck-chip" data-i18n="personas.m1Badge">性价比首选 · 稳跑 G=100</span>
+                  </div>
+                  <div class="model-bar"><span style="width: 88%"></span></div>
+                  <p data-i18n="personas.m1Desc">
+                    适用日常中后台、表单列表、存量维护、Figma/截图 1:1 还原与按 data-sturdy-loc 行号自愈——模型无需自己“发现审美缺陷”，照着门禁工单改即可又快又稳。
+                  </p>
+                </div>
+
+                <div class="model-tier">
+                  <div class="model-tier-head">
+                    <strong data-i18n="personas.m2Title">旗舰强推理模型 + Sturdy UI</strong>
+                    <span class="deck-chip" data-i18n="personas.m2Badge">冲刺天花板 · 2–3 轮到位</span>
+                  </div>
+                  <div class="model-bar"><span style="width: 100%"></span></div>
+                  <p data-i18n="personas.m2Desc">
+                    适用一镜到底 120fps 复杂编排官网、Canvas/WebGL 物理数学复刻或零设计稿从 0 到 1 原创架构——强模型搭骨架配合 Sturdy UI 契约提取与客观验收，上限最高。
+                  </p>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <div class="wave-seam" data-top="var(--bg)" data-bottom="var(--field-bg)"></div>
+
+      <!-- =================================================================
+           Chapter 6C: Quick Install + Compact Release Highlights (#install)
+           ================================================================= -->
+      <section id="install" class="install" data-accent-step="emerald">
+        <svg class="ambient-form form-install" data-form="cookie12" data-to="sunny10" viewBox="0 0 1000 1000" aria-hidden="true"><path fill="currentColor" /></svg>
+        <div class="wrap">
+          <div class="install-grid">
+            <div class="install-sticky">
+              <div class="core-kicker" data-i18n="install.kicker">READY IN 30 SECONDS</div>
+              <h2 class="sec-title" style="color: var(--on-field)" data-i18n="install.title">快速开始</h2>
+              <div class="ver-stage">
+                <div id="ver-blob" class="ver-blob" aria-hidden="true"></div>
+                <div class="ver-num tabular">0.3.0</div>
+              </div>
+              <p style="margin: 0; color: rgba(255, 255, 255, 0.86); font-size: 14.5px" data-i18n="install.sub">
+                2026年12月30日发布 · MIT License · 100% 本地免费闭环
+              </p>
+            </div>
+
+            <div class="install-card super-lg">
+              <div id="install-tabs" class="install-tabs" role="tablist" aria-label="接入方式"></div>
+              <div id="install-cmd-list" class="cmd-list" role="tabpanel" aria-labelledby="install-tab-quickstart"></div>
+
+              <div class="rel-drawer">
+                <div class="rel-drawer-head">
+                  <h3>近期版本亮点</h3>
+                  <input id="rel-search" class="rel-search" type="search" aria-label="检索版本亮点" placeholder="筛选版本或特性（如 rAF / SQLite）" />
+                </div>
+                <div id="rel-items" class="rel-items"></div>
+              </div>
+
+              <div class="install-links">
+                <a href="https://github.com/Wangjian-damon/sturdyui" target="_blank" rel="noopener noreferrer">GitHub 源码仓库 →</a>
+                <a href="https://wangjian-damon.github.io/sturdyui/gallery/" target="_blank" rel="noopener noreferrer">4 大真应用在线画廊 →</a>
+                <a href="./MOTION.md" target="_blank" rel="noopener noreferrer">查看自动提取的 MOTION.md →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="wave-seam" data-top="var(--field-bg)" data-bottom="var(--wash)"></div>
+    </main>
+
+    <!-- Footer with Variable Font ROND & Staggered Letter Parallax (#foot) -->
+    <footer id="foot" class="foot">
+      <div class="wrap">
+        <div class="foot-top">
+          <div class="foot-meta">
+            <strong>Sturdy UI · MIT License</strong>
+            <span data-i18n="foot.slogan">AI-generated UI that survives real content · Sturdy UI 自举一镜到底动效版</span>
+          </div>
+          <nav class="foot-links" aria-label="页脚链接">
+            <a href="https://github.com/Wangjian-damon/sturdyui" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://wangjian-damon.github.io/sturdyui/gallery/" target="_blank" rel="noopener noreferrer">在线画廊</a>
+            <a href="#core">Ratchet 内核</a>
+            <a href="#craft">形态与工艺</a>
+            <a href="#theme">动态主题</a>
+            <a href="#personas">角色与模型适配</a>
+            <a href="#install">快速接入</a>
+          </nav>
+        </div>
+      </div>
+
+      <div id="foot-word" class="foot-word" aria-hidden="true">
+        <span>S</span><span>t</span><span>u</span><span>r</span><span>d</span><span>y</span><span>&nbsp;</span><span>U</span><span>I</span>
+      </div>
+    </footer>
+
+    <!-- Fixed Bottom SVG Vernier Chapter Ruler (.rail) -->
+    <nav id="scroll-rail" class="rail" data-accent="emerald" aria-label="章节刻度导航">
+      <div class="rail-inner">
+        <svg id="rail-svg" class="rail-svg" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="rail-chapters" class="rail-chapters"></div>
+      </div>
+    </nav>
+
+    <script type="module" src="./js/app.js?v=0.3.0"></script>
+  </body>
+</html>

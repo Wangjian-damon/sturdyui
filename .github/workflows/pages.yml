@@ -40,10 +40,17 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Assemble _site gallery
+      - name: Assemble _site (Official Website at / + 4-App Gallery at /gallery/)
         run: |
           rm -rf _site
-          mkdir -p _site/mintledger _site/echopod _site/voltgrid _site/pulsebill _site/assets
+          mkdir -p _site/gallery _site/mintledger _site/echopod _site/voltgrid _site/pulsebill _site/assets
+          # Root homepage: dogfooded one-take Sturdy UI official website (excludes local .sturdyui-out)
+          cp examples/sturdyui-motion-site/index.html _site/index.html
+          cp examples/sturdyui-motion-site/DESIGN.md _site/DESIGN.md
+          cp examples/sturdyui-motion-site/MOTION.md _site/MOTION.md
+          cp -R examples/sturdyui-motion-site/css _site/css
+          cp -R examples/sturdyui-motion-site/js _site/js
+          # Preserve all 4 interactive demo apps at their stable URLs
           cp -R examples/mintledger-dashboard/dist/. _site/mintledger/
           cp -R examples/echopod-moodboard/dist/. _site/echopod/
           cp -R examples/voltgrid-moodboard/dist/. _site/voltgrid/
@@ -54,7 +61,7 @@ jobs:
           cp docs/assets/showcase/pulsebill-overview.png _site/assets/pulsebill.png
           touch _site/.nojekyll
 
-          cat <<'EOF' > _site/index.html
+          cat <<'EOF' > _site/gallery/index.html
           <!doctype html>
           <html lang="en">
             <head>
@@ -392,7 +399,10 @@ jobs:
             <body>
               <main class="page">
                 <header class="hero">
-                  <span class="eyebrow"><span class="dot" aria-hidden="true"></span><span class="eyebrow-text">Sturdy UI · Live Interactive Showcases</span></span>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+                    <span class="eyebrow"><span class="dot" aria-hidden="true"></span><span class="eyebrow-text">Sturdy UI · Live Interactive Showcases</span></span>
+                    <a class="footer-link" href="../">← Official Website</a>
+                  </div>
                   <h1>AI-generated UI that survives real content.</h1>
                   <p class="lead">
                     Every React &amp; Vue app below was built from compiled <code>DESIGN.md</code> &amp; <code>MOTION.md</code> contracts and verified across 5 chaos geometry states, runtime hygiene checks, and real interactive click/gesture probes — including this gallery page itself.
@@ -408,7 +418,7 @@ jobs:
                 <section class="grid" aria-label="Interactive showcase applications">
                   <article class="card card-featured">
                     <div class="preview preview-dark">
-                      <img src="./assets/mintledger.png" alt="MintLedger dark-mode React fintech dashboard preview" width="1440" height="900" />
+                      <img src="../assets/mintledger.png" alt="MintLedger dark-mode React fintech dashboard preview" width="1440" height="900" />
                     </div>
                     <div class="body">
                       <span class="mode">Mode 3 · Moodboard DNA · Desktop + Mobile</span>
@@ -421,13 +431,13 @@ jobs:
                         <span class="tag">4 Live Probes</span>
                         <span class="tag">React 19</span>
                       </div>
-                      <a class="cta" href="./mintledger/"><span class="cta-label">Launch MintLedger Demo →</span></a>
+                      <a class="cta" href="../mintledger/"><span class="cta-label">Launch MintLedger Demo →</span></a>
                     </div>
                   </article>
 
                   <article class="card">
                     <div class="preview">
-                      <img src="./assets/echopod.png" alt="EchoPod mobile app preview" width="210" height="455" />
+                      <img src="../assets/echopod.png" alt="EchoPod mobile app preview" width="210" height="455" />
                     </div>
                     <div class="body">
                       <span class="mode">Mode 3 · Moodboard DNA</span>
@@ -440,13 +450,13 @@ jobs:
                         <span class="tag">4 Live Probes</span>
                         <span class="tag">Vue 3</span>
                       </div>
-                      <a class="cta" href="./echopod/"><span class="cta-label">Launch EchoPod Demo →</span></a>
+                      <a class="cta" href="../echopod/"><span class="cta-label">Launch EchoPod Demo →</span></a>
                     </div>
                   </article>
 
                   <article class="card">
                     <div class="preview">
-                      <img src="./assets/voltgrid.png" alt="VoltGrid mobile app preview" width="210" height="455" />
+                      <img src="../assets/voltgrid.png" alt="VoltGrid mobile app preview" width="210" height="455" />
                     </div>
                     <div class="body">
                       <span class="mode">Mode 3 · Moodboard DNA</span>
@@ -459,13 +469,13 @@ jobs:
                         <span class="tag">3 Live Probes</span>
                         <span class="tag">Vue 3</span>
                       </div>
-                      <a class="cta" href="./voltgrid/"><span class="cta-label">Launch VoltGrid Demo →</span></a>
+                      <a class="cta" href="../voltgrid/"><span class="cta-label">Launch VoltGrid Demo →</span></a>
                     </div>
                   </article>
 
                   <article class="card">
                     <div class="preview">
-                      <img src="./assets/pulsebill.png" alt="PulseBill mobile app preview" width="210" height="455" />
+                      <img src="../assets/pulsebill.png" alt="PulseBill mobile app preview" width="210" height="455" />
                     </div>
                     <div class="body">
                       <span class="mode">Mode 2 · Zero-Figma Brief</span>
@@ -478,7 +488,7 @@ jobs:
                         <span class="tag">3 Live Probes</span>
                         <span class="tag">Vue 3</span>
                       </div>
-                      <a class="cta" href="./pulsebill/"><span class="cta-label">Launch PulseBill Demo →</span></a>
+                      <a class="cta" href="../pulsebill/"><span class="cta-label">Launch PulseBill Demo →</span></a>
                     </div>
                   </article>
                 </section>
