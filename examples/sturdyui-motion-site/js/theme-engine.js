@@ -267,6 +267,7 @@ export function createThemeEngine({ onThemeChange } = {}) {
 
   function renderPicker() {
     if (!pickerHost) return;
+    const isEn = lang === 'en';
     pickerHost.innerHTML = SHOWCASE_APPS.map(
       (app, idx) => `
       <button type="button" class="showcase-pick-btn ${idx === previewAppIdx ? 'is-active' : ''}" data-app-idx="${idx}" aria-pressed="${idx === previewAppIdx ? 'true' : 'false'}" style="--sw-color: ${app.color}">
@@ -277,6 +278,7 @@ export function createThemeEngine({ onThemeChange } = {}) {
           </svg>
         </span>
         <span class="swatch-label">${app.name}</span>
+        <span class="swatch-sub">${isEn ? app.inputTagEn : app.inputTagZh}</span>
       </button>
     `
     ).join('');
@@ -371,6 +373,12 @@ export function createThemeEngine({ onThemeChange } = {}) {
     setLocale(nextLang) {
       lang = nextLang === 'en' ? 'en' : 'zh';
       syncAppearanceButton();
+      const isEn = lang === 'en';
+      pickerHost?.querySelectorAll('.showcase-pick-btn').forEach((btn) => {
+        const app = SHOWCASE_APPS[Number(btn.dataset.appIdx)];
+        const subEl = btn.querySelector('.swatch-sub');
+        if (app && subEl) subEl.textContent = isEn ? app.inputTagEn : app.inputTagZh;
+      });
       syncMetaCard(previewAppIdx);
     },
   };

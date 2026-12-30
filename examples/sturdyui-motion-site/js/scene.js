@@ -52,7 +52,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
     top: 0,
     height: 0,
   }));
-  let lastChromeAccent = '';
   let lastHaloT = -1;
   let lastInstallFormT = -1;
 
@@ -477,10 +476,13 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
         targetChromeAccent =
           matched.el.id === 'showcase' ? themeEngine?.getActiveAccent?.() || matched.step : matched.step;
       }
-      if (targetChromeAccent && targetChromeAccent !== lastChromeAccent) {
-        lastChromeAccent = targetChromeAccent;
-        if (topBar) topBar.dataset.accent = targetChromeAccent;
-        if (railEl) railEl.dataset.accent = targetChromeAccent;
+      if (targetChromeAccent) {
+        if (topBar && topBar.dataset.accent !== targetChromeAccent) {
+          topBar.dataset.accent = targetChromeAccent;
+        }
+        if (railEl && railEl.dataset.accent !== targetChromeAccent) {
+          railEl.dataset.accent = targetChromeAccent;
+        }
       }
     }
 

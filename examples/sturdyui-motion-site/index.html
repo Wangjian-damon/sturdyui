@@ -56,18 +56,18 @@
       href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,400..800,0..100&family=JetBrains+Mono:wght@500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/palette.css?v=0.3.0.3" />
-    <link rel="stylesheet" href="./css/style.css?v=0.3.0.3" />
+    <link rel="stylesheet" href="./css/palette.css?v=0.3.0.4" />
+    <link rel="stylesheet" href="./css/style.css?v=0.3.0.4" />
     <script type="importmap">
       {
         "imports": {
-          "./js/shared.js": "./js/shared.js?v=0.3.0.3",
-          "./js/shapes.js": "./js/shapes.js?v=0.3.0.3",
-          "./js/core-canvas.js": "./js/core-canvas.js?v=0.3.0.3",
-          "./js/workbench.js": "./js/workbench.js?v=0.3.0.3",
-          "./js/interface-lab.js": "./js/interface-lab.js?v=0.3.0.3",
-          "./js/theme-engine.js": "./js/theme-engine.js?v=0.3.0.3",
-          "./js/scene.js": "./js/scene.js?v=0.3.0.3"
+          "./js/shared.js": "./js/shared.js?v=0.3.0.4",
+          "./js/shapes.js": "./js/shapes.js?v=0.3.0.4",
+          "./js/core-canvas.js": "./js/core-canvas.js?v=0.3.0.4",
+          "./js/workbench.js": "./js/workbench.js?v=0.3.0.4",
+          "./js/interface-lab.js": "./js/interface-lab.js?v=0.3.0.4",
+          "./js/theme-engine.js": "./js/theme-engine.js?v=0.3.0.4",
+          "./js/scene.js": "./js/scene.js?v=0.3.0.4"
         }
       }
     </script>
@@ -578,10 +578,10 @@
           <div class="wrap">
             <div class="showcase-grid">
               <div class="showcase-left">
-                <div class="sec-kicker" data-i18n="showcase.kicker">REAL VERIFIED SHOWCASES · NOT MOCKUPS</div>
-                <h2 class="sec-title" data-i18n="showcase.title">不是换肤演示——这是 4 套真实验收的应用</h2>
+                <div class="sec-kicker" data-i18n="showcase.kicker">ANY REFERENCE → REAL VERIFIED APPS</div>
+                <h2 class="sec-title" data-i18n="showcase.title">截图、设计参考、网页、一句话——迅速还原真应用</h2>
                 <p class="sec-desc" data-i18n="showcase.desc">
-                  同一套 Sturdy UI 引擎，分别从 3 套风格迥异的 Moodboard 截图与 1 句零设计稿出发，编译出 4 款在线可点的 React &amp; Vue 实测应用（加上你正在浏览的 URL 编排官网）。
+                  不管你手头是设计参考图、灵感截图、一句想法，还是喜欢的参考网页 URL，Sturdy UI 都能抽出锁定契约并迅速还原出通过 G = 100 门禁的在线成品。
                 </p>
 
                 <!-- 4 Organic App Selector Buttons -->
@@ -592,7 +592,7 @@
                   <div class="showcase-meta-top">
                     <div>
                       <h3 id="showcase-app-name">MintLedger</h3>
-                      <span id="showcase-app-mode" class="showcase-mode-tag">暗黑金融 Moodboard DNA · React 19 · TypeScript</span>
+                      <span id="showcase-app-mode" class="showcase-mode-tag">设计参考迅速还原 · 桌面 + 移动双端 · React 19 · TypeScript</span>
                     </div>
                     <div class="showcase-score-box">
                       <span class="showcase-score-label" data-i18n="showcase.scoreLabel">实测混沌几何分</span>
@@ -612,21 +612,26 @@
               </div>
 
               <!-- Scroll-Driven Multi-Layer Organic Wavefront Stage with REAL App Screenshots -->
-              <div id="showcase-stage" class="showcase-stage" aria-label="Live verified app preview stage">
-                <div id="showcase-skins" class="showcase-skins">
-                  <div class="skin skin-base" data-skin="base" data-accent="emerald">
-                    <div class="showcase-frame">
-                      <div class="showcase-chrome">
-                        <span class="traffic-lights"><i></i><i></i><i></i></span>
-                        <span class="showcase-url tabular" data-slot="url">wangjian-damon.github.io/sturdyui/mintledger/</span>
-                        <span class="d-pill-ok tabular" data-slot="badge">G: 100 · PASS</span>
-                      </div>
-                      <div class="showcase-viewport" data-slot="viewport">
-                        <img class="showcase-img" data-slot="img" src="./assets/mintledger.png" alt="MintLedger verified preview" />
+              <div class="showcase-right">
+                <div id="showcase-stage" class="showcase-stage" aria-label="Live verified app preview stage">
+                  <div id="showcase-skins" class="showcase-skins">
+                    <div class="skin skin-base" data-skin="base" data-accent="emerald">
+                      <div class="showcase-frame">
+                        <div class="showcase-chrome">
+                          <span class="traffic-lights"><i></i><i></i><i></i></span>
+                          <span class="showcase-url tabular" data-slot="url">wangjian-damon.github.io/sturdyui/mintledger/</span>
+                          <span class="d-pill-ok tabular" data-slot="badge">G: 100 · PASS</span>
+                        </div>
+                        <div class="showcase-viewport" data-slot="viewport">
+                          <img class="showcase-img" data-slot="img" src="./assets/mintledger.png" alt="MintLedger verified preview" />
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
+                <p class="showcase-url-proof" data-i18n="showcase.urlProof">
+                  网页参考实证：你此刻正在滚动的这座 120fps 一镜到底官网，正是通过 --url 网页参考反解析并跑通 sturdyui parity 100/100 的活样板。
+                </p>
               </div>
             </div>
           </div>
@@ -791,6 +796,6 @@
       </div>
     </nav>
 
-    <script type="module" src="./js/app.js?v=0.3.0.3"></script>
+    <script type="module" src="./js/app.js?v=0.3.0.4"></script>
   </body>
 </html>

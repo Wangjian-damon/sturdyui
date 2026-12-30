@@ -40,20 +40,38 @@ function evalCubicBezier(p0, p1, p2, p3, t) {
   };
 }
 
+// Sample crisp straight-edged 6-axis hexagonal radar contour (no lumpy potato curves!)
 function sampleRadarPoints(values, samples = 96) {
   const n = values.length;
+  const vertices = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+    vertices[i] = { x: Math.cos(ang) * values[i], y: Math.sin(ang) * values[i] };
+  }
   const out = new Array(samples);
   for (let i = 0; i < samples; i++) {
     const frac = (i / samples) * n;
     const i0 = Math.floor(frac) % n;
     const i1 = (i0 + 1) % n;
     const f = frac - Math.floor(frac);
-    const smoothF = (1 - Math.cos(f * Math.PI)) * 0.5;
-    const r = lerp(values[i0], values[i1], smoothF);
-    const ang = (i / samples) * Math.PI * 2 - Math.PI / 2;
-    out[i] = { x: Math.cos(ang) * r, y: Math.sin(ang) * r };
+    out[i] = {
+      x: lerp(vertices[i0].x, vertices[i1].x, f),
+      y: lerp(vertices[i0].y, vertices[i1].y, f),
+    };
   }
   return out;
+}
+
+function traceHexRing(ctx, cx, cy, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+    const x = cx + Math.cos(ang) * r;
+    const y = cy + Math.sin(ang) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
 }
 
 export function createCoreEngine() {
@@ -77,6 +95,8 @@ export function createCoreEngine() {
   let width = 1280;
   let height = 800;
   let dpr = 1;
+  let isStackedMobile = false;
+  let isCompactViewport = false;
   let cachedSrcAnchors = [];
   let cachedDstAnchors = [];
   let cachedHub = { x: 640, y: 400, r: 62 };
@@ -193,6 +213,8 @@ export function createCoreEngine() {
     width = Math.max(320, hostRect.width);
     height = Math.max(520, hostRect.height);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
+    isStackedMobile = window.matchMedia('(max-width: 679px)').matches;
+    isCompactViewport = window.matchMedia('(max-width: 899px)').matches;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -222,17 +244,16 @@ export function createCoreEngine() {
       cachedHub = {
         x: cr.left - hostRect.left + cr.width * 0.5,
         y: cr.top - hostRect.top + cr.height * 0.5,
-        r: width <= 899 ? 42 : 62,
+        r: isStackedMobile ? 38 : isCompactViewport ? 46 : 62,
       };
     }
 
     if (polarAnchor) {
       const pr = polarAnchor.getBoundingClientRect();
-      const isCompact = width <= 899;
       cachedPolar = {
         x: pr.left - hostRect.left + pr.width * 0.5,
         y: pr.top - hostRect.top + pr.height * 0.5,
-        r: Math.min(pr.width * (isCompact ? 0.27 : 0.30), pr.height * (isCompact ? 0.34 : 0.36)),
+        r: Math.min(pr.width * (isCompactViewport ? 0.28 : 0.31), pr.height * (isCompactViewport ? 0.35 : 0.37)),
       };
     }
 
@@ -345,38 +366,42 @@ export function createCoreEngine() {
       ctx.restore();
     }
 
-    // 2. Stage B: 5->5 de Casteljau 3-Lane Bezier Wires
+    // 2. Stage B: 5->5 de Casteljau 3-Lane Bezier Wires (clean center gutter on <=679px mobile!)
     if (alphaB > 0.01 && cachedSrcAnchors.length > 0 && cachedDstAnchors.length > 0) {
       ctx.save();
       ctx.globalAlpha = alphaB;
       const drawT = reduced ? 1 : easeOutCubic(smoothstep(0.0, 0.32, pB));
       const route = FLOW_ROUTES[activeRoute];
-      const lanes = [-9, 0, 9];
-      const isMobile = width <= 899;
+      const lanes = isStackedMobile ? [0] : [-9, 0, 9];
+      const hubBottom = cachedHub.y + cachedHub.r * 0.92;
 
       cachedSrcAnchors.forEach((p0, idx) => {
         const isAct = idx === route.srcIndex;
-        const p3 = {
-          x: isMobile ? cachedHub.x - 18 : cachedHub.x - cachedHub.r * 0.85,
-          y: cachedHub.y + (idx - 2) * (isMobile ? 4 : 9),
-        };
+        const p3 = isStackedMobile
+          ? { x: cachedHub.x - 10, y: hubBottom }
+          : { x: cachedHub.x - cachedHub.r * 0.85, y: cachedHub.y + (idx - 2) * 9 };
         const dx = Math.abs(p3.x - p0.x) * 0.52;
 
         lanes.forEach((offset, lIdx) => {
-          if (!isAct && lIdx !== 1) return;
-          const p1 = { x: p0.x + dx, y: p0.y + offset };
-          const p2 = { x: p3.x - dx * 0.7, y: p3.y + offset * 0.6 };
+          const isMainLane = isStackedMobile || lIdx === 1;
+          if (!isAct && !isMainLane) return;
+          const p1 = isStackedMobile
+            ? { x: cachedHub.x - 11, y: p0.y }
+            : { x: p0.x + dx, y: p0.y + offset };
+          const p2 = isStackedMobile
+            ? { x: cachedHub.x - 11, y: hubBottom + 18 }
+            : { x: p3.x - dx * 0.7, y: p3.y + offset * 0.6 };
           const seg = splitCubicBezier(p0, p1, p2, p3, drawT);
 
           ctx.beginPath();
           ctx.moveTo(seg[0].x, seg[0].y);
           ctx.bezierCurveTo(seg[1].x, seg[1].y, seg[2].x, seg[2].y, seg[3].x, seg[3].y);
 
-          if (isAct && lIdx === 1) {
+          if (isAct && isMainLane) {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
-            ctx.lineWidth = 3;
-            ctx.setLineDash([10, 10]);
-            ctx.lineDashOffset = reduced ? 0 : -time * 56;
+            ctx.lineWidth = isStackedMobile ? 2.5 : 3;
+            ctx.setLineDash([8, 8]);
+            ctx.lineDashOffset = reduced ? 0 : -time * 52;
           } else if (isAct) {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
             ctx.lineWidth = 1.4;
@@ -384,16 +409,16 @@ export function createCoreEngine() {
             ctx.lineDashOffset = reduced ? 0 : -time * 40;
           } else {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.3;
             ctx.setLineDash([]);
           }
           ctx.stroke();
 
-          if (isAct && lIdx === 1 && drawT > 0.7 && !reduced) {
+          if (isAct && isMainLane && drawT > 0.7 && !reduced) {
             const pt = evalCubicBezier(p0, p1, p2, p3, (time * 0.62) % 1);
             ctx.setLineDash([]);
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, isStackedMobile ? 4.2 : 5.5, 0, Math.PI * 2);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
           }
@@ -402,27 +427,31 @@ export function createCoreEngine() {
 
       cachedDstAnchors.forEach((p3, idx) => {
         const isAct = idx === route.dstIndex;
-        const p0 = {
-          x: isMobile ? cachedHub.x + 18 : cachedHub.x + cachedHub.r * 0.85,
-          y: cachedHub.y + (idx - 2) * (isMobile ? 4 : 9),
-        };
+        const p0 = isStackedMobile
+          ? { x: cachedHub.x + 10, y: hubBottom }
+          : { x: cachedHub.x + cachedHub.r * 0.85, y: cachedHub.y + (idx - 2) * 9 };
         const dx = Math.abs(p3.x - p0.x) * 0.52;
 
         lanes.forEach((offset, lIdx) => {
-          if (!isAct && lIdx !== 1) return;
-          const p1 = { x: p0.x + dx * 0.7, y: p0.y + offset * 0.6 };
-          const p2 = { x: p3.x - dx, y: p3.y + offset };
+          const isMainLane = isStackedMobile || lIdx === 1;
+          if (!isAct && !isMainLane) return;
+          const p1 = isStackedMobile
+            ? { x: cachedHub.x + 11, y: hubBottom + 18 }
+            : { x: p0.x + dx * 0.7, y: p0.y + offset * 0.6 };
+          const p2 = isStackedMobile
+            ? { x: cachedHub.x + 11, y: p3.y }
+            : { x: p3.x - dx, y: p3.y + offset };
           const seg = splitCubicBezier(p0, p1, p2, p3, drawT);
 
           ctx.beginPath();
           ctx.moveTo(seg[0].x, seg[0].y);
           ctx.bezierCurveTo(seg[1].x, seg[1].y, seg[2].x, seg[2].y, seg[3].x, seg[3].y);
 
-          if (isAct && lIdx === 1) {
+          if (isAct && isMainLane) {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
-            ctx.lineWidth = 3;
-            ctx.setLineDash([10, 10]);
-            ctx.lineDashOffset = reduced ? 0 : -time * 56;
+            ctx.lineWidth = isStackedMobile ? 2.5 : 3;
+            ctx.setLineDash([8, 8]);
+            ctx.lineDashOffset = reduced ? 0 : -time * 52;
           } else if (isAct) {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
             ctx.lineWidth = 1.4;
@@ -430,16 +459,16 @@ export function createCoreEngine() {
             ctx.lineDashOffset = reduced ? 0 : -time * 40;
           } else {
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.3;
             ctx.setLineDash([]);
           }
           ctx.stroke();
 
-          if (isAct && lIdx === 1 && drawT > 0.7 && !reduced) {
+          if (isAct && isMainLane && drawT > 0.7 && !reduced) {
             const pt = evalCubicBezier(p0, p1, p2, p3, ((time * 0.62) + 0.5) % 1);
             ctx.setLineDash([]);
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, isStackedMobile ? 4.2 : 5.5, 0, Math.PI * 2);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
           }
@@ -450,7 +479,7 @@ export function createCoreEngine() {
       ctx.restore();
     }
 
-    // 3. Stage C Guides: Concentric Engineering Polar Grid & Spokes (underneath polygons)
+    // 3. Stage C Guides: Crisp Concentric Hexagonal Radar Web & Spokes (precision engineering HUD)
     const metricObj = GATE_SPEC_DATA[activeMetric] || GATE_SPEC_DATA.coverage;
     const target = metricObj.modes[activeMode] || metricObj.modes.all;
     for (let i = 0; i < 6; i++) {
@@ -463,21 +492,22 @@ export function createCoreEngine() {
       ctx.globalAlpha = alphaC;
       const { x: px, y: py, r: maxR } = cachedPolar;
 
-      const bgShape = morphShapePoints('cookie12', 'sunny10', 0.5);
-      tracePointsCanvas(ctx, bgShape, px, py, maxR * 1.14, reduced ? 0 : time * 0.06);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+      // Subtle outer telemetry hex plate
+      traceHexRing(ctx, px, py, maxR * 1.04);
+      ctx.fillStyle = 'rgba(4, 24, 17, 0.14)';
       ctx.fill();
 
+      // 3 crisp hexagonal grid webs
       [0.33, 0.66, 1].forEach((scale) => {
-        ctx.beginPath();
-        ctx.arc(px, py, maxR * scale, 0, Math.PI * 2);
-        ctx.strokeStyle = scale === 1 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.20)';
-        ctx.lineWidth = scale === 1 ? 1.25 : 1;
-        ctx.setLineDash(scale < 1 ? [3, 5] : []);
+        traceHexRing(ctx, px, py, maxR * scale);
+        ctx.strokeStyle = scale === 1 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = scale === 1 ? 1.2 : 1;
+        ctx.setLineDash(scale < 1 ? [3, 4] : []);
         ctx.stroke();
       });
       ctx.setLineDash([]);
 
+      // 6 radial spokes
       for (let i = 0; i < 6; i++) {
         const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
         ctx.beginPath();
@@ -490,14 +520,14 @@ export function createCoreEngine() {
       ctx.restore();
     }
 
-    // 4. Shared Hero White Anchor: A -> B Hub (solid white) -> C Polar Radar (crisp translucent fill + solid stroke + vertices)
+    // 4. Shared Hero White Anchor: A -> B Hub -> C Crisp Hexagonal Sturdy UI Polygon
     const aToB = easeInOutCubic(smoothstep(0.20, 0.36, progress));
     const bToC = easeInOutCubic(smoothstep(0.60, 0.78, progress));
 
     const anchorX = lerp(lerp(centerX, cachedHub.x, aToB), cachedPolar.x, bToC);
     const anchorY = lerp(lerp(centerY, cachedHub.y, aToB), cachedPolar.y, bToC);
     const anchorR = lerp(lerp(baseR * 0.68, cachedHub.r, aToB), cachedPolar.r, bToC);
-    const anchorFillAlpha = lerp(lerp(0.22, 0.96, aToB), 0.24, bToC);
+    const anchorFillAlpha = lerp(lerp(0.22, 0.96, aToB), 0.22, bToC);
     const anchorRot = reduced ? 0 : (1 - bToC) * time * 0.32;
 
     const cookiePts = getShapePoints('cookie12');
@@ -512,52 +542,84 @@ export function createCoreEngine() {
 
     ctx.save();
     tracePointsCanvas(ctx, sharedPts, anchorX, anchorY, anchorR, anchorRot);
-    ctx.fillStyle = `rgba(255, 255, 255, ${anchorFillAlpha.toFixed(3)})`;
+    const gMix = smoothstep(0.35, 0.78, bToC);
+    if (gMix > 0.01) {
+      const grad = ctx.createRadialGradient(anchorX, anchorY, anchorR * 0.1, anchorX, anchorY, anchorR);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${(anchorFillAlpha * lerp(1, 1.45, gMix)).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(215, 255, 238, ${(anchorFillAlpha * lerp(1, 0.72, gMix)).toFixed(3)})`);
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = `rgba(255, 255, 255, ${anchorFillAlpha.toFixed(3)})`;
+    }
     ctx.fill();
     if (bToC > 0.08) {
-      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.95 * bToC).toFixed(3)})`;
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.96 * bToC).toFixed(3)})`;
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
       ctx.stroke();
     }
     ctx.restore();
 
-    // 5. Stage C Baseline Inner Contour, Sturdy Vertex Dots & Top-Layer Non-Overlapping Labels
+    // 5. Stage C Crisp Baseline Hex Polygon, Glowing Sturdy Vertices & Top-Layer Labels
     if (alphaC > 0.03) {
       ctx.save();
       ctx.globalAlpha = alphaC;
       const { x: px, y: py, r: maxR } = cachedPolar;
       const axes = lang === 'en' ? metricObj.axesEn : metricObj.axesZh;
 
-      // Baseline Raw Prompt inner dashed comparison polygon
-      const basePts = sampleRadarPoints(curBase, 96);
-      tracePointsCanvas(ctx, basePts, px, py, maxR, 0);
-      ctx.fillStyle = 'rgba(6, 22, 16, 0.34)';
+      // Crisp 6-vertex straight-edged baseline comparison polygon
+      ctx.beginPath();
+      const baseVerts = [];
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const bx = px + Math.cos(ang) * maxR * curBase[i];
+        const by = py + Math.sin(ang) * maxR * curBase[i];
+        baseVerts.push({ x: bx, y: by });
+        if (i === 0) ctx.moveTo(bx, by);
+        else ctx.lineTo(bx, by);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(4, 24, 17, 0.30)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.lineWidth = 1.8;
-      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Crisp Sturdy UI vertex nodes on the 6 axes
+      // Small subtle vertex rings on baseline polygon
+      baseVerts.forEach((pt) => {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(4, 24, 17, 0.65)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      // Luminous double-ring Sturdy UI vertex nodes on the 6 axes
       for (let i = 0; i < 6; i++) {
         const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
         const vr = maxR * curSturdy[i];
         const vx = px + Math.cos(ang) * vr;
         const vy = py + Math.sin(ang) * vr;
         ctx.beginPath();
-        ctx.arc(vx, vy, 4.5, 0, Math.PI * 2);
+        ctx.arc(vx, vy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(vx, vy, 4.2, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(6, 48, 34, 0.55)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(6, 48, 34, 0.6)';
+        ctx.lineWidth = 1.4;
         ctx.stroke();
       }
 
-      // 6 Axis Labels painted LAST (above everything) with outward directional alignment — zero collision!
-      const isCompact = width <= 899;
-      const labelPad = isCompact ? 11 : 16;
-      const labelFontSize = isCompact ? 10.5 : 12.5;
+      // 6 Axis Labels painted LAST with outward directional alignment — zero collision!
+      const labelPad = isCompactViewport ? 13 : 18;
+      const labelFontSize = isCompactViewport ? 10.5 : 12.5;
       ctx.font = `600 ${labelFontSize}px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
       ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
 

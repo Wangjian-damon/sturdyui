@@ -1380,7 +1380,7 @@ a:focus-visible {
   min-height: 100vh;
   display: flex;
   align-items: center;
-  padding: clamp(72px, 7vh, 102px) 0 64px;
+  padding: clamp(68px, 6.5vh, 96px) 0 76px;
   overflow: hidden;
 }
 
@@ -1438,7 +1438,27 @@ a:focus-visible {
 .showcase-pick-btn.is-active .swatch-shape { transform: scale(1.08); }
 .showcase-pick-btn.is-active .swatch-check { opacity: 1; transform: scale(1); }
 .swatch-label { font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
+.swatch-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-2);
+  line-height: 1.2;
+  text-align: center;
+}
 .showcase-pick-btn.is-active .swatch-label { color: var(--ink); }
+.showcase-pick-btn.is-active .swatch-sub { color: color-mix(in oklab, var(--sw-color) 60%, var(--ink) 40%); }
+
+.showcase-url-proof {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface) 78%, var(--wash) 22%);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
 
 @media (hover: hover) {
   .showcase-pick-btn:hover { transform: translateY(-2px); border-color: var(--sw-color); }
@@ -1523,6 +1543,7 @@ a:focus-visible {
 }
 
 /* Right Multi-Skin Organic Wavefront Showcase Stage */
+.showcase-right { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .showcase-stage { position: relative; min-width: 0; }
 .showcase-skins { position: relative; border-radius: 26px; isolation: isolate; }
 .skin { position: relative; border-radius: 26px; }
@@ -1845,43 +1866,62 @@ a:focus-visible {
   .top-pill,
   .rail { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
 
-  .hero { height: 190vh; }
-  .hero-inner { grid-template-columns: minmax(0, 1fr); padding-top: 80px; gap: 18px; }
-  .hero-stage { min-height: 220px; }
-  .gate-orb { width: 178px; }
-  .core { height: 550vh; margin-top: -190vh; }
+  .hero { height: 195vh; }
+  .hero-inner { grid-template-columns: minmax(0, 1fr); padding-top: 78px; gap: 16px; }
+  .hero-title { font-size: clamp(32px, 7.6vw, 48px); }
+  .hero-sub { font-size: 15.5px; }
+  .hero-stage { min-height: 210px; gap: 10px; }
+  .gate-orb { width: 174px; }
+  .core { height: 540vh; margin-top: -195vh; }
 
-  .flow-core-label { font-size: 9.5px; line-height: 1.15; max-width: 66px; padding: 2px; }
   .core-stage-nav { top: 64px; max-width: calc(100vw - 24px); padding: 3px; gap: 2px; }
-  .core-stage-btn { height: 28px; padding: 0 9px; font-size: 11px; white-space: nowrap; }
-  .core-layer { padding: 106px 16px 70px; }
-  .core-flow-layer { justify-content: flex-start; gap: 12px; }
-  .flow-head h2 { font-size: 20px; }
-  .flow-head p { font-size: 12.5px; }
-  .flow-map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; min-height: auto; gap: 10px; }
-  .flow-col { gap: 7px; }
-  .flow-center-slot { grid-column: 1 / -1; order: -1; min-height: 78px; }
-  .flow-node { padding: 8px 10px; font-size: 12px; border-radius: 13px; }
+  .core-stage-btn { height: 28px; padding: 0 10px; font-size: 11.5px; white-space: nowrap; }
+  .core-layer { padding: 108px 20px 70px; }
+  .core-flow-layer { justify-content: center; gap: 16px; }
+  .flow-head h2 { font-size: 22px; }
+  .flow-head p { font-size: 13.5px; }
+  /* Keep crisp 3-column horizontal wire layout cleanly across tablet / narrow-desktop (680px..899px)! */
+  .flow-map { grid-template-columns: minmax(136px, 196px) minmax(96px, 1fr) minmax(136px, 196px); min-height: 280px; gap: 12px; }
+  .flow-col { gap: 9px; }
+  .flow-node { padding: 10px 12px; font-size: 12.5px; border-radius: 13px; }
   .flow-node small { display: none; }
-  .flow-rule-bar { font-size: 11px; padding: 7px 12px; max-width: 100%; overflow: hidden; }
+  .flow-core-label { font-size: 10.5px; line-height: 1.15; max-width: 78px; padding: 2px; }
+  .flow-rule-bar { font-size: 11.5px; padding: 8px 14px; max-width: 100%; overflow: hidden; }
   .flow-rule-bar span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .core-perf-layer { justify-content: flex-start; }
-  .perf-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .perf-controls { gap: 10px; }
-  .seg-white button { height: 30px; padding: 0 10px; font-size: 12px; }
-  .perf-big-num { font-size: 44px; }
-  .perf-delta-note { font-size: 13px; }
-  .perf-polar-anchor { min-height: 192px; }
+  .core-perf-layer { justify-content: center; }
+  .perf-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .perf-controls { gap: 11px; }
+  .seg-white button { height: 32px; padding: 0 11px; font-size: 12px; }
+  .perf-big-num { font-size: 46px; }
+  .perf-delta-note { font-size: 13.5px; }
+  .perf-polar-anchor { min-height: 230px; }
 
   .persona-columns,
   .prompt-items { grid-template-columns: minmax(0, 1fr); }
   .persona-tab { min-height: 44px; }
   .showcase-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .showcase-viewport { height: 330px; padding: 14px; }
 
   .rail { padding: 0 12px 6px; }
   .rail-btn { font-size: 11px; padding: 3px 6px; }
   .top-meta { display: none; }
+}
+
+@media (max-width: 679px) {
+  .core-layer { padding: 102px 14px 68px; }
+  .core-flow-layer { justify-content: flex-start; gap: 12px; }
+  .flow-head h2 { font-size: 19px; }
+  .flow-head p { font-size: 12px; }
+  /* Dedicated 48px vertical center cable spine so mobile Bezier wires NEVER touch button text! */
+  .flow-map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; min-height: auto; column-gap: 48px; row-gap: 14px; }
+  .flow-center-slot { grid-column: 1 / -1; order: -1; min-height: 82px; }
+  .flow-col { gap: 8px; }
+  .flow-node { padding: 9px 10px; font-size: 12px; border-radius: 12px; }
+  .flow-core-label { font-size: 9.5px; max-width: 64px; }
+  .perf-polar-anchor { min-height: 210px; }
+  .hero-cta-row { gap: 8px; }
+  .btn-primary, .btn-ghost { height: 44px; padding: 0 15px; font-size: 13.5px; }
 }
 
 @media (max-width: 540px) {
@@ -1895,6 +1935,18 @@ a:focus-visible {
   .deck-stage { height: 420px; width: 100%; overflow: hidden; }
   .deck-card { width: min(326px, calc(100vw - 44px)); padding: 18px; min-height: 348px; }
   .dhash-grid, .gate-toggle-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-height: 860px) and (min-width: 1061px) {
+  .showcase-sticky { padding: 58px 0 68px; }
+  .showcase-left { gap: 11px; }
+  .showcase-left .sec-title { font-size: clamp(26px, 3vw, 38px); }
+  .showcase-left .sec-desc { font-size: 14px; line-height: 1.5; }
+  .showcase-picker { margin-top: 2px; gap: 8px; }
+  .showcase-pick-btn { padding: 8px 6px; gap: 5px; }
+  .swatch-shape { width: 42px; height: 42px; }
+  .showcase-meta-card { padding: 15px 18px; gap: 9px; }
+  .showcase-url-proof { padding: 8px 12px; font-size: 12px; line-height: 1.45; }
 }
 
 @supports (corner-shape: superellipse(1.7)) {
