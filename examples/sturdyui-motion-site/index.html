@@ -17,7 +17,8 @@
         if (st) document.documentElement.dataset.style = st;
       } catch (e) {}
     </script>
-    <title>Sturdy UI — AI 生成的界面，经得起真实内容考验</title>
+    <title>Sturdy UI — AI-generated UI that survives real content</title>
+    <link rel="canonical" href="https://wangjian-damon.github.io/sturdyui/" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -25,7 +26,33 @@
     />
     <meta
       name="description"
-      content="Sturdy UI 通用设计/动效契约编译器与双环混沌几何 UI 验证引擎：反解析视觉与滚动编排 DNA，自动完成 5 态混沌压测与 120fps 合成层门禁。"
+      content="Open-source MCP server & CLI: extract design tokens, scroll choreography & WebGL shader DNA into DESIGN.md + MOTION.md, then auto-verify with 5-state chaos geometry until 100/100."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sturdy UI" />
+    <meta property="og:url" content="https://wangjian-damon.github.io/sturdyui/" />
+    <meta property="og:title" content="Sturdy UI — AI-generated UI that survives real content" />
+    <meta
+      property="og:description"
+      content="Open-source MCP server & CLI: extract design, scroll choreography & WebGL shader DNA into DESIGN.md + MOTION.md, then chaos-test in Playwright until Geometry = 100/100."
+    />
+    <meta property="og:image" content="https://wangjian-damon.github.io/sturdyui/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Sturdy UI — AI-generated UI that survives real content. 4-tier Playwright chaos geometry and 120fps motion gate for Claude Code, Cursor, and Antigravity."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sturdy UI — AI-generated UI that survives real content" />
+    <meta
+      name="twitter:description"
+      content="Compile Figma, webpages, or screenshots into locked DESIGN.md + MOTION.md contracts, then chaos-test across 5 states until Geometry = 100/100. npx sturdyui setup"
+    />
+    <meta name="twitter:image" content="https://wangjian-damon.github.io/sturdyui/og-cover.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Sturdy UI — 4-tier Playwright chaos geometry and 120fps motion gate for AI-generated UI."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,18 +60,18 @@
       href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,400..800,0..100&family=JetBrains+Mono:wght@500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/palette.css?v=0.3.0" />
-    <link rel="stylesheet" href="./css/style.css?v=0.3.0" />
+    <link rel="stylesheet" href="./css/palette.css?v=0.3.0.1" />
+    <link rel="stylesheet" href="./css/style.css?v=0.3.0.1" />
     <script type="importmap">
       {
         "imports": {
-          "./js/shared.js": "./js/shared.js?v=0.3.0",
-          "./js/shapes.js": "./js/shapes.js?v=0.3.0",
-          "./js/core-canvas.js": "./js/core-canvas.js?v=0.3.0",
-          "./js/workbench.js": "./js/workbench.js?v=0.3.0",
-          "./js/interface-lab.js": "./js/interface-lab.js?v=0.3.0",
-          "./js/theme-engine.js": "./js/theme-engine.js?v=0.3.0",
-          "./js/scene.js": "./js/scene.js?v=0.3.0"
+          "./js/shared.js": "./js/shared.js?v=0.3.0.1",
+          "./js/shapes.js": "./js/shapes.js?v=0.3.0.1",
+          "./js/core-canvas.js": "./js/core-canvas.js?v=0.3.0.1",
+          "./js/workbench.js": "./js/workbench.js?v=0.3.0.1",
+          "./js/interface-lab.js": "./js/interface-lab.js?v=0.3.0.1",
+          "./js/theme-engine.js": "./js/theme-engine.js?v=0.3.0.1",
+          "./js/scene.js": "./js/scene.js?v=0.3.0.1"
         }
       }
     </script>
@@ -587,17 +614,17 @@
                 <div class="theme-control-group">
                   <div class="theme-row-label">色彩风格 STYLE</div>
                   <div class="pill-group" role="group" aria-label="色彩风格">
-                    <button type="button" class="theme-pill is-active" data-theme-style="vivid">鲜明</button>
-                    <button type="button" class="theme-pill" data-theme-style="ambient">氛围</button>
-                    <button type="button" class="theme-pill" data-theme-style="soft">柔和</button>
-                    <button type="button" class="theme-pill" data-theme-style="mono">单色</button>
+                    <button type="button" class="theme-pill is-active" data-theme-style="vivid" data-i18n="theme.styleVivid">鲜明</button>
+                    <button type="button" class="theme-pill" data-theme-style="ambient" data-i18n="theme.styleAmbient">氛围</button>
+                    <button type="button" class="theme-pill" data-theme-style="soft" data-i18n="theme.styleSoft">柔和</button>
+                    <button type="button" class="theme-pill" data-theme-style="mono" data-i18n="theme.styleMono">单色</button>
                   </div>
 
                   <div class="theme-row-label" style="margin-top: 8px">外观模式 APPEARANCE</div>
                   <div class="pill-group" role="group" aria-label="深浅外观模式">
                     <button type="button" class="theme-pill is-active" data-theme-mode="auto">跟随系统</button>
-                    <button type="button" class="theme-pill" data-theme-mode="light">浅色</button>
-                    <button type="button" class="theme-pill" data-theme-mode="dark">深色</button>
+                    <button type="button" class="theme-pill" data-theme-mode="light" data-i18n="theme.modeLight">浅色</button>
+                    <button type="button" class="theme-pill" data-theme-mode="dark" data-i18n="theme.modeDark">深色</button>
                   </div>
                 </div>
               </div>
@@ -795,16 +822,16 @@
 
               <div class="rel-drawer">
                 <div class="rel-drawer-head">
-                  <h3>近期版本亮点</h3>
-                  <input id="rel-search" class="rel-search" type="search" aria-label="检索版本亮点" placeholder="筛选版本或特性（如 rAF / SQLite）" />
+                  <h3 data-i18n="install.relTitle">近期版本亮点</h3>
+                  <input id="rel-search" class="rel-search" type="search" aria-label="检索版本亮点" data-i18n-placeholder="install.relPlaceholder" placeholder="筛选版本或特性（如 rAF / SQLite）" />
                 </div>
                 <div id="rel-items" class="rel-items"></div>
               </div>
 
               <div class="install-links">
-                <a href="https://github.com/Wangjian-damon/sturdyui" target="_blank" rel="noopener noreferrer">GitHub 源码仓库 →</a>
-                <a href="https://wangjian-damon.github.io/sturdyui/gallery/" target="_blank" rel="noopener noreferrer">4 大真应用在线画廊 →</a>
-                <a href="./MOTION.md" target="_blank" rel="noopener noreferrer">查看自动提取的 MOTION.md →</a>
+                <a href="https://github.com/Wangjian-damon/sturdyui" target="_blank" rel="noopener noreferrer" data-i18n="install.linkRepo">GitHub 源码仓库 →</a>
+                <a href="https://wangjian-damon.github.io/sturdyui/gallery/" target="_blank" rel="noopener noreferrer" data-i18n="install.linkGallery">4 大真应用在线画廊 →</a>
+                <a href="./MOTION.md" target="_blank" rel="noopener noreferrer" data-i18n="install.linkMotion">查看自动提取的 MOTION.md →</a>
               </div>
             </div>
           </div>
@@ -824,12 +851,12 @@
           </div>
           <nav class="foot-links" aria-label="页脚链接">
             <a href="https://github.com/Wangjian-damon/sturdyui" target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a href="https://wangjian-damon.github.io/sturdyui/gallery/" target="_blank" rel="noopener noreferrer">在线画廊</a>
-            <a href="#core">Ratchet 内核</a>
-            <a href="#craft">形态与工艺</a>
-            <a href="#theme">动态主题</a>
-            <a href="#personas">角色与模型适配</a>
-            <a href="#install">快速接入</a>
+            <a href="https://wangjian-damon.github.io/sturdyui/gallery/" target="_blank" rel="noopener noreferrer" data-i18n="foot.gallery">在线画廊</a>
+            <a href="#core" data-i18n="foot.core">Ratchet 内核</a>
+            <a href="#craft" data-i18n="foot.craft">形态与工艺</a>
+            <a href="#theme" data-i18n="foot.theme">动态主题</a>
+            <a href="#personas" data-i18n="foot.personas">角色与模型适配</a>
+            <a href="#install" data-i18n="foot.install">快速接入</a>
           </nav>
         </div>
       </div>
@@ -847,6 +874,6 @@
       </div>
     </nav>
 
-    <script type="module" src="./js/app.js?v=0.3.0"></script>
+    <script type="module" src="./js/app.js?v=0.3.0.1"></script>
   </body>
 </html>

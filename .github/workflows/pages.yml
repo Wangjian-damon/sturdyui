@@ -46,6 +46,7 @@ jobs:
           mkdir -p _site/gallery _site/mintledger _site/echopod _site/voltgrid _site/pulsebill _site/assets
           # Root homepage: dogfooded one-take Sturdy UI official website (excludes local .sturdyui-out)
           cp examples/sturdyui-motion-site/index.html _site/index.html
+          cp examples/sturdyui-motion-site/og-cover.png _site/og-cover.png
           cp examples/sturdyui-motion-site/DESIGN.md _site/DESIGN.md
           cp examples/sturdyui-motion-site/MOTION.md _site/MOTION.md
           cp -R examples/sturdyui-motion-site/css _site/css
@@ -72,6 +73,24 @@ jobs:
                 name="description"
                 content="Interactive React & Vue showcases compiled from Sturdy UI DESIGN.md + MOTION.md contracts and verified across 5 chaos geometry states."
               />
+              <meta property="og:type" content="website" />
+              <meta property="og:site_name" content="Sturdy UI" />
+              <meta property="og:url" content="https://wangjian-damon.github.io/sturdyui/gallery/" />
+              <meta property="og:title" content="Sturdy UI — 4-App Interactive Showcase Gallery" />
+              <meta
+                property="og:description"
+                content="MintLedger (React 19), EchoPod & VoltGrid (Moodboard DNA), and PulseBill (Zero-Figma) — all verified under 5-state chaos geometry."
+              />
+              <meta property="og:image" content="https://wangjian-damon.github.io/sturdyui/og-cover.png" />
+              <meta property="og:image:width" content="1200" />
+              <meta property="og:image:height" content="630" />
+              <meta name="twitter:card" content="summary_large_image" />
+              <meta name="twitter:title" content="Sturdy UI — 4-App Interactive Showcase Gallery" />
+              <meta
+                name="twitter:description"
+                content="Interactive React & Vue showcases compiled from Sturdy UI DESIGN.md + MOTION.md contracts and verified at 100/100."
+              />
+              <meta name="twitter:image" content="https://wangjian-damon.github.io/sturdyui/og-cover.png" />
               <style>
                 :root {
                   --bg: #f5f6f8;

@@ -9,7 +9,40 @@ import { createCraftLens } from './interface-lab.js';
 import { createThemeEngine } from './theme-engine.js';
 import { createSceneOrchestrator } from './scene.js';
 
-let currentLang = 'zh';
+const STORAGE_LANG = 'sturdyui-lang';
+
+function normalizeLang(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const v = raw.trim().toLowerCase();
+  if (v === 'en' || v.startsWith('en-')) return 'en';
+  if (v === 'zh' || v.startsWith('zh-')) return 'zh';
+  return null;
+}
+
+function detectInitialLang() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = normalizeLang(params.get('lang'));
+    if (fromQuery) return fromQuery;
+  } catch { /* ignore */ }
+  try {
+    const saved = normalizeLang(localStorage.getItem(STORAGE_LANG));
+    if (saved) return saved;
+  } catch { /* ignore */ }
+  try {
+    const list = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language];
+    for (const loc of list) {
+      const lower = String(loc || '').toLowerCase();
+      if (lower.startsWith('zh')) return 'zh';
+      if (lower.startsWith('en')) return 'en';
+    }
+  } catch { /* ignore */ }
+  return 'en';
+}
+
+let currentLang = detectInitialLang();
 
 function mountDecorations() {
   const waveSeams = mountWaveSeams();
@@ -378,22 +411,45 @@ function initInstallAndReleases() {
 
 function initLocaleSwitcher(callbacks) {
   const btns = [...document.querySelectorAll('[data-lang]')];
-  function applyLang(nextLang) {
-    currentLang = nextLang;
-    document.documentElement.lang = nextLang === 'en' ? 'en' : 'zh-CN';
-    const dict = I18N[nextLang];
+  function applyLang(nextLang, { persist = false } = {}) {
+    currentLang = nextLang === 'en' ? 'en' : 'zh';
+    document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-CN';
+    document.title =
+      currentLang === 'en'
+        ? 'Sturdy UI — AI-generated UI that survives real content'
+        : 'Sturdy UI — AI 生成的界面，经得起真实内容考验';
+    const dict = I18N[currentLang];
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.dataset.i18n;
       if (dict[key]) el.textContent = dict[key];
     });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.dataset.i18nPlaceholder;
+      if (dict[key]) el.setAttribute('placeholder', dict[key]);
+    });
     btns.forEach((b) => {
-      const act = b.dataset.lang === nextLang;
+      const act = b.dataset.lang === currentLang;
       b.classList.toggle('is-active', act);
       b.setAttribute('aria-pressed', act ? 'true' : 'false');
     });
-    callbacks.forEach((fn) => fn?.(nextLang));
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_LANG, currentLang);
+      } catch { /* ignore */ }
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('lang')) {
+          url.searchParams.set('lang', currentLang);
+          history.replaceState(null, '', url.toString());
+        }
+      } catch { /* ignore */ }
+    }
+    callbacks.forEach((fn) => fn?.(currentLang));
   }
-  btns.forEach((btn) => btn.addEventListener('click', () => applyLang(btn.dataset.lang)));
+  btns.forEach((btn) =>
+    btn.addEventListener('click', () => applyLang(btn.dataset.lang, { persist: true }))
+  );
+  applyLang(currentLang, { persist: false });
 }
 
 // Smooth navigation for ALL #core anchor links (Hero CTA + Footer link)
