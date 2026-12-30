@@ -1,5 +1,6 @@
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import {
+  ChoreographyParityReportSchema,
   DesignSystemContractSchema,
   MotionContractSchema,
   MotionCraftAuditSummarySchema,
@@ -23,6 +24,10 @@ export function exportProtocolJsonSchemas() {
     MotionCraftAuditSummary: zodToJsonSchema(
       MotionCraftAuditSummarySchema,
       'MotionCraftAuditSummary'
+    ),
+    ChoreographyParityReport: zodToJsonSchema(
+      ChoreographyParityReportSchema,
+      'ChoreographyParityReport'
     ),
     ProjectProfile: zodToJsonSchema(ProjectProfileSchema, 'ProjectProfile'),
     FastLoopReport: zodToJsonSchema(FastLoopReportSchema, 'FastLoopReport'),

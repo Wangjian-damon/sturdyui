@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  compareChoreographyParity,
   extractMoodboardVisualSeed,
   isWebpageMoodboardUrl,
-} from '../src/moodboard';
+} from '../src/index';
 
 const tempDirs: string[] = [];
 function makeTmpDir(): string {
@@ -159,6 +160,203 @@ describe('@sturdyui/ingestors extractMoodboardVisualSeed (Mode 3)', () => {
     } finally {
       server.closeAllConnections?.();
       await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
+    }
+  });
+
+  const startChoreographyFixtureServer = async () => {
+    const server = http.createServer((req, res) => {
+      if (req.url === '/motion.css') {
+        res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
+        res.end(`
+          @property --accent { syntax: '<color>'; inherits: true; initial-value: #0f9d6e; }
+          @property --t { syntax: '<number>'; inherits: true; initial-value: 0; }
+          :root { color-scheme: light dark; --bg: light-dark(#f6f8f7, #0e1211); }
+          .distract { transition: opacity 200ms, transform 200ms linear(0.5 25% 75%); }
+          .spring-btn { transition: transform 420ms linear(0, 0.25 12%, 1.06 32%, 0.99 68%, 1); corner-shape: superellipse(1.5); }
+          @keyframes soft-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+          .hero-track { height: 220vh; position: relative; }
+          .hero-sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+          .portal { position: absolute; inset: 0; background: #0f9d6e; clip-path: circle(0% at 70% 45%); }
+          .core-track { height: 260vh; position: relative; }
+          .core-sticky { position: sticky; top: 0; height: 100vh; perspective: 1800px; }
+          .stack-3d { transform-style: preserve-3d; width: 240px; height: 180px; }
+          .rail { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; backdrop-filter: blur(12px); }
+        `);
+        return;
+      }
+      if (req.url === '/bare') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<!doctype html><html><body style="margin:0;padding:24px;">
+          <h1>Static Bare Target</h1><p>No scroll choreography, no canvas, no 3D.</p>
+        </body></html>`);
+        return;
+      }
+      if (req.url === '/choreo.js') {
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+        res.end(`
+          const FRAG_SHADER = "precision highp float; uniform float u_time; void main() { gl_FragColor = vec4(0.1, 0.7, 0.5, 1.0); }";
+          const portal = document.getElementById('portal');
+          const canvas = document.getElementById('stage-canvas');
+          const ctx = canvas.getContext('2d');
+          const stack = document.getElementById('stack');
+          const heroSvg = document.getElementById('hero-svg');
+          let smooth = 0;
+          function tick() {
+            const y = window.scrollY;
+            const vh = window.innerHeight || 900;
+            const hp = Math.min(1, Math.max(0, y / Math.max(1, vh * 1.2)));
+            smooth += (hp - smooth) * (1 - Math.exp(-16 / 120));
+            portal.style.clipPath = 'circle(' + (hp * 120).toFixed(1) + '% at 70% 45%)';
+            if (heroSvg) heroSvg.style.setProperty('--svg-scrub', hp.toFixed(3));
+            const cp = Math.min(1, Math.max(0, (y - vh * 2.2) / Math.max(1, vh * 1.6)));
+            stack.style.setProperty('--t', cp.toFixed(3));
+            stack.style.transform = 'rotateX(' + (cp * 42).toFixed(1) + 'deg)';
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0f9d6e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(10, 40);
+            ctx.bezierCurveTo(60, 10, 120, 90, 20 + cp * 240, 80);
+            ctx.setLineDash([6, 6]);
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+            ctx.fillRect(20 + cp * 200, 20, 64, 64);
+            requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        `);
+        return;
+      }
+      const noisySvgPaths = Array.from(
+        { length: 110 },
+        (_, idx) => `<path d="M0 ${idx} L10 ${idx}" />`
+      ).join('');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><html><head>
+        <link rel="stylesheet" href="/motion.css">
+      </head><body style="margin:0;font-family:'Google Sans Flex',sans-serif;">
+        <section id="hero" class="hero-track">
+          <div class="hero-sticky">
+            <h1 style="font-size:48px;font-variation-settings:'ROND' 60;">Choreography Test</h1>
+            <svg id="hero-svg" width="24" height="24" style="--svg-scrub:0"><circle cx="12" cy="12" r="8"/></svg>
+            <button class="spring-btn">Start</button>
+            <div id="portal" class="portal"></div>
+          </div>
+        </section>
+        <section id="core" class="core-track">
+          <div class="core-sticky">
+            <svg width="20" height="20">${noisySvgPaths}</svg>
+            <canvas id="stage-canvas" width="320" height="160"></canvas>
+            <div id="stack" class="stack-3d">3D Stack</div>
+          </div>
+        </section>
+        <nav class="rail"><svg width="100" height="20"></svg></nav>
+        <script src="/choreo.js"></script>
+      </body></html>`);
+    });
+    await new Promise<void>((resolveListen) =>
+      server.listen(0, '127.0.0.1', () => resolveListen())
+    );
+    const addr = server.address();
+    if (!addr || typeof addr === 'string') {
+      server.close();
+      throw new Error('Failed to bind choreography test server');
+    }
+    return {
+      url: `http://127.0.0.1:${addr.port}/`,
+      close: async () => {
+        server.closeAllConnections?.();
+        await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
+      },
+    };
+  };
+
+  it('extracts multi-depth Scroll Choreography DNA and CSS/JS motion resource fingerprints offline', async () => {
+    const fixture = await startChoreographyFixtureServer();
+    try {
+      const seed = await extractMoodboardVisualSeed(fixture.url, { device: 'web' });
+      const choreo = seed.webpageLayoutDna?.choreographyDna;
+      expect(choreo).toBeDefined();
+      expect(choreo!.scrollHeightRatio).toBeGreaterThan(4);
+      expect(choreo!.stickyTracks.length).toBe(2);
+
+      const heroTrack = choreo!.stickyTracks.find((t) => t.id === 'hero');
+      const coreTrack = choreo!.stickyTracks.find((t) => t.id === 'core');
+      expect(heroTrack?.detectedPatterns).toContain('portal-clip-handoff');
+      expect(heroTrack?.detectedPatterns).toContain('css-var-scrub');
+      expect(coreTrack?.hasCanvas).toBe(true);
+      expect(coreTrack?.detectedPatterns).toContain('canvas-continuous-scrub');
+      expect(coreTrack?.detectedPatterns).toContain('3d-exploded-stack');
+      expect(coreTrack?.detectedPatterns).toContain('css-var-scrub');
+
+      const fp = choreo!.resourceFingerprint;
+      expect(fp.cssRegisteredProperties).toEqual(expect.arrayContaining(['--accent', '--t']));
+      expect(fp.springLinearCurves.length).toBeGreaterThanOrEqual(1);
+      expect(fp.keyframeNames).toContain('soft-orbit');
+      expect(fp.usesLightDark).toBe(true);
+      expect(fp.usesCornerShapeSuperellipse).toBe(true);
+      expect(fp.variableFontAxes).toContain('ROND');
+      expect(fp.detectedEngines).toContain('vanilla-raf');
+      expect(fp.renderingPrimitives).toEqual(
+        expect.arrayContaining(['canvas-bezier', 'canvas-dashed-flow', 'preserve-3d-stack', 'clip-path-portal'])
+      );
+      expect(fp.webglAnd3dSignals).toEqual(
+        expect.arrayContaining(['css-perspective', 'css-preserve-3d', 'glsl-shader'])
+      );
+      expect(fp.implementationSnippets?.some((s) => s.kind === 'keyframes')).toBe(true);
+      expect(fp.implementationSnippets?.some((s) => s.kind === 'css-3d-scene')).toBe(true);
+      const springSnippet = fp.implementationSnippets?.find((s) => s.kind === 'spring-easing');
+      expect(springSnippet).toBeDefined();
+      expect(springSnippet?.codeExcerpt).toContain('1.06 32%');
+      expect(fp.implementationSnippets?.some((s) => s.kind === 'property')).toBe(true);
+      expect(fp.implementationSnippets?.some((s) => s.kind === 'webgl-shader')).toBe(true);
+      expect(fp.implementationSnippets?.some((s) => s.kind === 'canvas-2d-routine')).toBe(true);
+      expect(fp.fixedNavigationRails.some((r) => r.startsWith('fixed-bottom:'))).toBe(true);
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it('compares choreography parity across PASS self-parity, FAIL bare target, and NaN telemetry fallback', async () => {
+    const fixture = await startChoreographyFixtureServer();
+    try {
+      // Self-parity should hit 100% primitives & patterns with filmstrip frames
+      const parity = await compareChoreographyParity(fixture.url, fixture.url, {
+        device: 'web',
+        telemetryFrames: 24,
+        includeFilmstrip: true,
+        filmstripStopsPct: [0, 50, 100],
+      });
+      expect(parity.primitiveCoverage.coveragePct).toBe(100);
+      expect(parity.trackParity.patternCoveragePct).toBe(100);
+      expect(parity.filmstripFrames).toHaveLength(3);
+      expect(parity.continuityTelemetry.framesSampled).toBe(24);
+      expect(parity.continuityTelemetry.cls).toBeLessThanOrEqual(0.05);
+      expect(parity.continuityTelemetry.hardJumpCount).toBe(0);
+      expect(parity.overallCoverageScore).toBeGreaterThanOrEqual(85);
+      // Software-rendered CI runners (SwiftShader) may report occasional >33ms frames;
+      // assert zero structural/continuity gaps and non-FAIL status.
+      const nonStutterGaps = parity.gaps.filter(
+        (g) => !g.includes('scroll frames exceeded 33ms')
+      );
+      expect(nonStutterGaps).toEqual([]);
+      expect(['PASS', 'PASS_WITH_GAPS']).toContain(parity.status);
+
+      // Bare target stripping choreography & primitives MUST FAIL cleanly (and NaN frames fall back to 96)
+      const bareParity = await compareChoreographyParity(fixture.url, `${fixture.url}bare`, {
+        device: 'web',
+        telemetryFrames: Number.NaN,
+        includeFilmstrip: false,
+      });
+      expect(bareParity.status).toBe('FAIL');
+      expect(bareParity.primitiveCoverage.missing.length).toBeGreaterThan(0);
+      expect(bareParity.trackParity.missingPatterns.length).toBeGreaterThan(0);
+      expect(bareParity.gaps.some((g) => g.includes('@property'))).toBe(true);
+      expect(bareParity.continuityTelemetry.framesSampled).toBe(96);
+    } finally {
+      await fixture.close();
     }
   });
 

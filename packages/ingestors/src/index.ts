@@ -6,6 +6,8 @@ import { ingestScreenshot } from './screenshot/index';
 export * from './asset-registry';
 export * from './asset-transparency';
 export * from './moodboard';
+export * from './runtime-probes';
+export * from './choreography-parity';
 export * from './figma/index';
 export * from './lanhu/index';
 export * from './screenshot/index';

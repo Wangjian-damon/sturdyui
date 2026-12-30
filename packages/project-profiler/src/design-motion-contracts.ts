@@ -5,6 +5,7 @@ import {
   DesignSystemContractSchema,
   MoodboardVisualSeedSchema,
   MotionContractSchema,
+  MotionImplementationSnippetKindSchema,
   type DesignContractColorToken,
   type DesignContractComponentSummary,
   type DesignContractControlSpec,
@@ -14,8 +15,10 @@ import {
   type IntentNode,
   type MoodboardVisualSeed,
   type MotionContract,
+  type MotionImplementationSnippet,
   type ProjectProfile,
   type ProjectTokenMap,
+  type ScrollChoreographyDna,
   type StyleTokenEntry,
 } from '@sturdyui/protocol';
 
@@ -408,11 +411,124 @@ function buildDefaultPrimitives(pressMs: number, maxMs: number): string[] {
   ];
 }
 
+export function buildChoreographySummaryLines(
+  choreo?: ScrollChoreographyDna
+): string[] | undefined {
+  if (!choreo || choreo.choreographySummary.length === 0) return undefined;
+  const lines = [...choreo.choreographySummary];
+  const gpu = choreo.resourceFingerprint.runtimeGpuCapture;
+  if (
+    gpu &&
+    (gpu.shaderCount > 0 || gpu.contextKinds.length > 0) &&
+    !lines.some((l) => l.startsWith('Runtime GPU pipeline:'))
+  ) {
+    const uniformNote =
+      gpu.uniformNames.length > 0
+        ? `, uniforms: ${gpu.uniformNames.slice(0, 8).join(', ')}`
+        : '';
+    lines.push(
+      `Runtime GPU pipeline: ${gpu.contextKinds.join('/') || 'gpu'} (${gpu.shaderCount} shaders: ${gpu.vertexShadersCaptured} vert / ${gpu.fragmentShadersCaptured} frag${uniformNote})`
+    );
+  }
+  if (
+    gpu &&
+    gpu.external3dAssets.length > 0 &&
+    !lines.some((l) => l.startsWith('External 3D / runtime assets:'))
+  ) {
+    lines.push(`External 3D / runtime assets: ${gpu.external3dAssets.slice(0, 8).join(', ')}`);
+  }
+  if (
+    choreo.interactiveStates &&
+    choreo.interactiveStates.length > 0 &&
+    !lines.some((l) => l.startsWith('Interactive state transitions'))
+  ) {
+    const stateSummary = choreo.interactiveStates
+      .slice(0, 5)
+      .map((s) => {
+        const animPart = s.waapiAnimations.length > 0 ? ` [${s.waapiAnimations[0]}]` : '';
+        return `${s.kind} (${s.triggerSelector})${animPart}`;
+      })
+      .join('; ');
+    lines.push(
+      `Interactive state transitions (${choreo.interactiveStates.length}): ${stateSummary}`
+    );
+  }
+  const mc = choreo.resourceFingerprint.microCraftDna;
+  if (mc && !lines.some((l) => l.startsWith('Micro-Craft DNA:'))) {
+    const mcParts: string[] = [];
+    if (mc.headingFontWeight !== undefined) {
+      const lsPart =
+        mc.headingLetterSpacingEm !== undefined
+          ? `, tracking ${mc.headingLetterSpacingEm}em`
+          : '';
+      mcParts.push(`H1 weight ${mc.headingFontWeight}${lsPart}`);
+    }
+    if (mc.globalCornerShape || mc.superellipseValues.length > 0) {
+      const compPart = mc.radiusCompensationFactor
+        ? ` (${mc.radiusCompensationFactor}x radius comp)`
+        : '';
+      mcParts.push(
+        `corners ${mc.globalCornerShape ?? mc.superellipseValues.slice(0, 2).join('/')}${compPart}`
+      );
+    }
+    if (mc.dampingTimeConstantsMs.length > 0) {
+      mcParts.push(`inertia tau=${mc.dampingTimeConstantsMs.join('/')}ms`);
+    }
+    if (mc.usesShapeMorphTransition) mcParts.push('M3 border-radius spring morph');
+    if (mc.usesGaussianProximity) mcParts.push('Gaussian proximity falloff');
+    if (mc.themeTransitionMs) mcParts.push(`tonal dissolve ${mc.themeTransitionMs}ms`);
+    if (mcParts.length > 0) {
+      lines.push(`Micro-Craft DNA: ${mcParts.join(' · ')}`);
+    }
+  }
+  const amb = choreo.ambientMotionDensity;
+  if (
+    amb &&
+    amb.densityScore >= 20 &&
+    !lines.some((l) => l.startsWith('Background choreography density'))
+  ) {
+    lines.push(
+      `Background choreography density (${amb.densityScore}/100): ${amb.animatedSvgPathCount} animated SVG paths, ${amb.scrollMutatingElementCount} mutating scroll layers, ${amb.organicClipPathTransitions} organic clip-path wavefronts, ${amb.crossChapterAccentShifts} cross-chapter accent shifts, ${amb.staggeredLetterParallaxCount} staggered letter spans`
+    );
+  }
+  const webglSignals = choreo.resourceFingerprint.webglAnd3dSignals;
+  return [
+    ...lines,
+    ...(webglSignals && webglSignals.length > 0
+      ? [`3D & WebGL signals: ${webglSignals.join(', ')}`]
+      : []),
+    'Scrubbing Law: Drive sticky multi-stage choreography continuously via normalized scroll progress [0..1] + frame-rate-independent exponential damping (1 - Math.exp(-lambda * dt)); NEVER hard-cut sticky chapters with boolean opacity toggles or Math.floor card snaps.',
+    'Zero-Jank rAF Law: Cache DOM geometry outside requestAnimationFrame (via ResizeObserver/resize), animate compositor-only transform/opacity/clip-path/Canvas, and NEVER mutate style.width/height or read getBoundingClientRect() per frame.',
+  ];
+}
+
+export function mergeChoreographyIntoMotionContract(
+  contract: MotionContract,
+  choreo?: ScrollChoreographyDna
+): MotionContract {
+  const choreographySummary = buildChoreographySummaryLines(choreo);
+  const snippets = choreo?.resourceFingerprint.implementationSnippets;
+  if (!choreographySummary && (!snippets || snippets.length === 0)) return contract;
+  const elevateShowcase = Boolean(choreo && choreo.stickyTracks.length >= 2);
+  return MotionContractSchema.parse({
+    ...contract,
+    ...(elevateShowcase ? { tone: 'showcase' as const } : {}),
+    ...(choreographySummary ? { choreographySummary } : {}),
+    ...(snippets && snippets.length > 0 ? { implementationSnippets: snippets } : {}),
+  });
+}
+
+export interface CreateMotionContractOptions {
+  /** Optional scroll & asset choreography DNA extracted from a live reference URL */
+  choreographyDna?: ScrollChoreographyDna;
+}
+
 /**
  * Built-in MOTION.md SPEC v2.0 presets aligned with Universal Motion Open Standard.
  */
 export function createDefaultMotionContract(
-  preset: MotionPresetId = 'standard'
+  preset: MotionPresetId = 'standard',
+  options?: CreateMotionContractOptions
 ): MotionContract {
   const baseTempo = {
     press: 75,
@@ -422,6 +538,12 @@ export function createDefaultMotionContract(
     exit: 140,
     max: 380,
   };
+
+  const attachChoreo = (contract: MotionContract): MotionContract =>
+    mergeChoreographyIntoMotionContract(
+      MotionContractSchema.parse(contract),
+      options?.choreographyDna
+    );
 
   const base: MotionContract = {
     version: '2.0',
@@ -473,7 +595,7 @@ export function createDefaultMotionContract(
 
   if (preset === 'wechat') {
     const tempoMs = { press: 70, micro: 120, enter: 180, panel: 260, exit: 130, max: 320 };
-    return MotionContractSchema.parse({
+    return attachChoreo({
       ...base,
       id: 'wechat',
       name: 'MOTION.md WeChat & Mobile Native Feel',
@@ -488,7 +610,7 @@ export function createDefaultMotionContract(
 
   if (preset === 'linear') {
     const tempoMs = { press: 60, micro: 120, enter: 160, panel: 220, exit: 120, max: 260 };
-    return MotionContractSchema.parse({
+    return attachChoreo({
       ...base,
       id: 'linear',
       name: 'MOTION.md Linear Precision Feel',
@@ -502,7 +624,7 @@ export function createDefaultMotionContract(
 
   if (preset === 'apple') {
     const tempoMs = { press: 80, micro: 150, enter: 240, panel: 340, exit: 160, max: 420 };
-    return MotionContractSchema.parse({
+    return attachChoreo({
       ...base,
       id: 'apple',
       name: 'MOTION.md Apple Tactile Spring Feel',
@@ -514,7 +636,7 @@ export function createDefaultMotionContract(
     });
   }
 
-  return MotionContractSchema.parse(base);
+  return attachChoreo(base);
 }
 
 interface ParsedFrontmatter {
@@ -663,6 +785,31 @@ export function parseMotionMarkdown(
       !/^\*\*Verification Gate\*\*/i.test(item)
   );
 
+  const choreoSectionBody =
+    extractMarkdownH2Section(fm.body, (h) => /choreography/i.test(h)) ?? '';
+  const choreoTopHalf = choreoSectionBody.split(/(?:^|\n)###\s+/)[0] ?? '';
+  const bodyChoreography = extractBulletsFromSection(choreoTopHalf);
+
+  // Round-trip parse `### Reference Motion & 3D Implementation Blueprints` fenced excerpts
+  const bodySnippets: MotionImplementationSnippet[] = [];
+  const snippetRe =
+    /^-\s+\*\*\[([a-z0-9-]+)\]\s+([^\n]+?)\*\*(?:\s+—\s+([^\n]+))?\n```[a-z0-9-]*\n([\s\S]*?)\n```/gim;
+  let sm: RegExpExecArray | null;
+  while ((sm = snippetRe.exec(choreoSectionBody)) !== null) {
+    const parsedKind = MotionImplementationSnippetKindSchema.safeParse(sm[1]?.trim());
+    const label = sm[2]?.trim();
+    const summary = sm[3]?.trim() || 'Extracted reference blueprint';
+    const codeExcerpt = sm[4]?.trim();
+    if (parsedKind.success && label && codeExcerpt) {
+      bodySnippets.push({
+        kind: parsedKind.data,
+        label,
+        summary,
+        codeExcerpt,
+      });
+    }
+  }
+
   const doNotList =
     (fm.lists.do_not_zh && fm.lists.do_not_zh.length > 0 ? fm.lists.do_not_zh : undefined) ??
     (fm.lists.do_not && fm.lists.do_not.length > 0 ? fm.lists.do_not : undefined) ??
@@ -727,6 +874,8 @@ export function parseMotionMarkdown(
     },
     doNotAnimate: doNotList,
     primitives: primitivesList,
+    ...(bodyChoreography.length > 0 ? { choreographySummary: bodyChoreography } : {}),
+    ...(bodySnippets.length > 0 ? { implementationSnippets: bodySnippets } : {}),
   });
 }
 
@@ -814,7 +963,38 @@ ${c.primitives.map((p) => `- ${p}`).join('\n')}
 
 ${c.doNotAnimate.map((d) => `- ${d}`).join('\n')}
 - **\`prefers-reduced-motion: reduce\`**: \`core\` = \`${c.reducedMotion.core}\` (\`0.01ms\`, zero displacement); \`decorative\` = \`${c.reducedMotion.decorative}\`; \`material\` = \`${c.reducedMotion.material}\`.
-- **Verification Gate**: Run \`sturdyui audit-motion --dir ./src\` before shipping.
+- **Verification Gate**: Run \`sturdyui audit-motion --dir ./src\` before shipping.${
+    (c.choreographySummary && c.choreographySummary.length > 0) ||
+    (c.implementationSnippets && c.implementationSnippets.length > 0)
+      ? `
+
+## 6. Continuous Scroll & Asset Choreography Blueprint
+
+${(c.choreographySummary ?? []).map((line) => `- ${line}`).join('\n')}${
+          c.implementationSnippets && c.implementationSnippets.length > 0
+            ? `
+
+### Reference Motion & 3D Implementation Blueprints
+
+${c.implementationSnippets
+  .map((s) => {
+    const lang =
+      s.kind === 'webgl-shader'
+        ? /@(?:fragment|vertex|compute)\b|\bvar<uniform>|\bfn\s+main\b/.test(s.codeExcerpt)
+          ? 'wgsl'
+          : /\b(?:gl_FragColor|gl_Position|uniform|precision)\b/.test(s.codeExcerpt)
+            ? 'glsl'
+            : 'js'
+        : s.kind === 'canvas-2d-routine'
+          ? 'js'
+          : 'css';
+    return `- **[${s.kind}] ${s.label}** — ${s.summary}\n\`\`\`${lang}\n${s.codeExcerpt}\n\`\`\``;
+  })
+  .join('\n\n')}`
+            : ''
+        }`
+      : ''
+  }
 `;
 }
 

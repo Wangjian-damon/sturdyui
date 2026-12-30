@@ -294,4 +294,69 @@ export class DragPage {
     expect(smooth.summary.issueCount).toBe(0);
     expect(smooth.summary.craftScore).toBe(100);
   });
+
+  it('catches per-frame layout reflow reads and style.width/height writes inside requestAnimationFrame while passing compositor-only rAF loops', () => {
+    const janky = auditMotionCraft([
+      {
+        relativePath: 'src/scene.js',
+        content: `
+function tick(now) {
+  const rect = el.getBoundingClientRect();
+  const h = section.offsetHeight;
+  shell.style.width = (320 + rect.top * 0.1) + 'px';
+  shell.style.height = (500 + h * 0.01) + 'px';
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+`,
+      },
+    ]);
+    expect(janky.summary.rulesTriggered).toEqual(
+      expect.arrayContaining(['no-raf-layout-thrash', 'no-raf-layout-write'])
+    );
+    expect(janky.summary.blockerCount).toBeGreaterThanOrEqual(2);
+    expect(janky.summary.passed).toBe(false);
+
+    const iterJank = auditMotionCraft([
+      {
+        relativePath: 'src/deck-loop.js',
+        content: `
+function frame() {
+  cards.forEach((card) => {
+    const r = card.getBoundingClientRect();
+    card.style.width = r.width + 'px';
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+`,
+      },
+    ]);
+    expect(iterJank.summary.rulesTriggered).toEqual(
+      expect.arrayContaining(['no-raf-layout-thrash', 'no-raf-layout-write'])
+    );
+    expect(iterJank.summary.passed).toBe(false);
+
+    const smooth60 = auditMotionCraft([
+      {
+        relativePath: 'src/scene-smooth.js',
+        content: `
+let cachedTop = 0;
+function measure() {
+  cachedTop = el.getBoundingClientRect().top;
+}
+function tick() {
+  const y = window.scrollY;
+  shell.style.transform = 'translate3d(0, ' + (y - cachedTop) + 'px, 0) scale(1.02)';
+  shell.style.opacity = '0.95';
+  requestAnimationFrame(tick);
+}
+measure();
+requestAnimationFrame(tick);
+`,
+      },
+    ]);
+    expect(smooth60.summary.issueCount).toBe(0);
+    expect(smooth60.summary.passed).toBe(true);
+  });
 });

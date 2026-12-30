@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HostRenderSnapshotSchema } from '@sturdyui/protocol';
 import {
   formatHumanHandoffBriefMarkdown,
+  generateChoreographyParityBoardHtml,
   generateMultiPageSignoffHtml,
   generateSignoffBoardHtml,
   H5WebKitProbe,
@@ -889,5 +890,251 @@ describe('@sturdyui/probes-host M6 verification', () => {
         readDir: () => [],
       })
     ).toEqual({ executablePath: sysEdge, source: 'system-browser' });
+  });
+
+  it('renders a standalone zero-CDN HTML Choreography Parity & Filmstrip report', () => {
+    const html = generateChoreographyParityBoardHtml({
+      referenceUrl: 'https://ref.example.com/',
+      targetUrl: 'http://127.0.0.1:4173/',
+      viewportPt: { width: 1440, height: 900 },
+      primitiveCoverage: {
+        covered: ['canvas-bezier', 'clip-path-portal', 'preserve-3d-stack'],
+        missing: [],
+        extra: ['exponential-damping'],
+        coveragePct: 100,
+      },
+      cssFeatureCoverage: {
+        lightDarkMatched: true,
+        superellipseMatched: true,
+        referenceRegisteredProps: 13,
+        targetRegisteredProps: 15,
+        variableFontAxesCovered: ['ROND'],
+        variableFontAxesMissing: [],
+      },
+      trackParity: {
+        referenceTrackCount: 6,
+        targetTrackCount: 4,
+        referencePatterns: ['portal-clip-handoff', 'canvas-continuous-scrub'],
+        targetPatterns: ['portal-clip-handoff', 'canvas-continuous-scrub'],
+        coveredPatterns: ['portal-clip-handoff', 'canvas-continuous-scrub'],
+        missingPatterns: [],
+        patternCoveragePct: 100,
+      },
+      continuityTelemetry: {
+        totalScrollPx: 14948,
+        framesSampled: 96,
+        p50FrameMs: 16.7,
+        p95FrameMs: 18.1,
+        maxFrameMs: 28.4,
+        framesOver20ms: 2,
+        framesOver33ms: 0,
+        cls: 0.012,
+        hardJumpCount: 0,
+        continuityScore: 100,
+      },
+      filmstripFrames: [
+        {
+          progressPct: 0,
+          label: 'Hero (0%)',
+          refDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+          targetDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+        },
+      ],
+      overallCoverageScore: 100,
+      status: 'PASS',
+      gaps: [],
+    });
+
+    expect(html).toContain('Sturdy UI · Choreography Parity');
+    expect(html).toContain('canvas-bezier');
+    expect(html).toContain('Hero (0%)');
+    expect(html).not.toMatch(/https:\/\/(?:cdn|unpkg|fonts)/i);
+
+    // XSS & external-network hardening: escape untrusted URLs/labels/gaps and reject non-data image URIs
+    const xssReport = {
+      referenceUrl: 'https://ref.example.com/?q="><script>alert(1)</script>',
+      targetUrl: 'http://127.0.0.1:4173/<img src=x>',
+      viewportPt: { width: 1440, height: 900 },
+      primitiveCoverage: {
+        covered: ['<b>ok</b>'],
+        missing: ['<svg onload=alert(2)>'],
+        extra: [],
+        coveragePct: 50,
+      },
+      cssFeatureCoverage: {
+        lightDarkMatched: false,
+        superellipseMatched: true,
+        referenceRegisteredProps: 2,
+        targetRegisteredProps: 0,
+        variableFontAxesCovered: [],
+        variableFontAxesMissing: [],
+      },
+      trackParity: {
+        referenceTrackCount: 1,
+        targetTrackCount: 0,
+        referencePatterns: ['portal-clip-handoff'],
+        targetPatterns: [],
+        coveredPatterns: [],
+        missingPatterns: ['portal-clip-handoff'],
+        patternCoveragePct: 0,
+      },
+      interactiveParity: {
+        referenceStateCount: 2,
+        targetStateCount: 1,
+        referenceKinds: ['tab-switch' as const, 'theme-switch' as const],
+        targetKinds: ['tab-switch' as const],
+        coveredKinds: ['tab-switch' as const],
+        missingKinds: ['theme-switch' as const],
+        coveragePct: 50,
+      },
+      gpuParity: {
+        referenceContextKinds: ['webgl2' as const],
+        targetContextKinds: [],
+        referenceShaderCount: 2,
+        targetShaderCount: 0,
+        referenceExternal3dAssets: ['glb:hero.glb'],
+        targetExternal3dAssets: [],
+        referenceUniformCount: 3,
+        targetUniformCount: 0,
+        gpuMatched: false,
+      },
+      continuityTelemetry: {
+        totalScrollPx: 1200,
+        framesSampled: 24,
+        p50FrameMs: 16.7,
+        p95FrameMs: 22.0,
+        maxFrameMs: 28.0,
+        framesOver20ms: 1,
+        framesOver33ms: 0,
+        cls: 0,
+        hardJumpCount: 0,
+        continuityScore: 100,
+      },
+      filmstripFrames: [
+        {
+          progressPct: 0,
+          label: 'Hero <script>boom()</script>',
+          refDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+          targetDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+        },
+      ],
+      overallCoverageScore: 45,
+      status: 'FAIL' as const,
+      gaps: ['Gap <script>evil()</script>'],
+    };
+    const escapedHtml = generateChoreographyParityBoardHtml(xssReport);
+    expect(escapedHtml).not.toContain('<script>alert(1)</script>');
+    expect(escapedHtml).not.toContain('<script>boom()</script>');
+    expect(escapedHtml).not.toContain('<script>evil()</script>');
+    expect(escapedHtml).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(escapedHtml).toContain('&lt;script&gt;evil()&lt;/script&gt;');
+    expect(escapedHtml).toContain('Interactive State Transitions (50%');
+    expect(escapedHtml).toContain('Shaders 0 / 2');
+    expect(escapedHtml).toContain('3D Assets 0 / 1');
+
+    // Decoupled Shaders chip stays green ('ok') when shaders match even if external 3D assets are missing (!gpuMatched)
+    const decoupledGpuHtml = generateChoreographyParityBoardHtml({
+      ...xssReport,
+      gpuParity: {
+        referenceContextKinds: ['webgl2' as const],
+        targetContextKinds: ['webgl2' as const],
+        referenceShaderCount: 2,
+        targetShaderCount: 2,
+        referenceExternal3dAssets: ['glb:hero.glb'],
+        targetExternal3dAssets: [],
+        referenceUniformCount: 3,
+        targetUniformCount: 3,
+        gpuMatched: false,
+      },
+      microCraftParity: {
+        fontFullnessMatched: true,
+        superellipseCurvatureMatched: true,
+        motionDelicacyMatched: false,
+        referenceSuperellipses: ['superellipse(1.2)', 'superellipse(1.7)'],
+        targetSuperellipses: ['superellipse(1.2)', 'superellipse(1.7)'],
+        referenceDampingMs: [160, 220],
+        targetDampingMs: [160],
+        coveragePct: 67,
+      },
+      ambientDensityParity: {
+        referenceAnimatedSvgPaths: 15,
+        targetAnimatedSvgPaths: 2,
+        referenceScrollMutatingElements: 60,
+        targetScrollMutatingElements: 40,
+        referenceOrganicClipPaths: 2,
+        targetOrganicClipPaths: 0,
+        referenceAccentShifts: 4,
+        targetAccentShifts: 3,
+        referenceDensityScore: 91,
+        targetDensityScore: 55,
+        svgPathRatioPct: 22,
+        accentFlowMatched: true,
+        organicClipMatched: false,
+        coveragePct: 48,
+      },
+    });
+    expect(decoupledGpuHtml).toContain('<span class="chip ok">Shaders 2 / 2</span>');
+    expect(decoupledGpuHtml).toContain('<span class="chip miss">3D Assets 0 / 1</span>');
+    expect(decoupledGpuHtml).toContain('Micro-Craft Fidelity (67%)');
+    expect(decoupledGpuHtml).toContain('<span class="chip ok">Typography Fullness</span>');
+    expect(decoupledGpuHtml).toContain('<span class="chip ok">Superellipse Curvature</span>');
+    expect(decoupledGpuHtml).toContain('<span class="chip miss">Motion Delicacy</span>');
+    expect(decoupledGpuHtml).toContain('Inertia τ=160ms');
+    expect(decoupledGpuHtml).toContain('Ambient Background Density (48%)');
+    expect(decoupledGpuHtml).toContain('<span class="chip miss">SVG Paths 2 / 15</span>');
+    expect(decoupledGpuHtml).toContain('<span class="chip ok">Accent Flow 3 / 4</span>');
+    expect(decoupledGpuHtml).toContain('<span class="chip miss">Organic clip-path 0 / 2</span>');
+    expect(decoupledGpuHtml).toContain('<span class="chip extra">Mutating Layers 40 / 60</span>');
+    expect(decoupledGpuHtml).toContain('<span class="chip extra">Density 55 / 91</span>');
+
+    // When reference has <2 animated SVG paths, SVG Paths chip must stay 'ok' (aligned with gap logic)
+    const singleSvgOkHtml = generateChoreographyParityBoardHtml({
+      ...xssReport,
+      ambientDensityParity: {
+        referenceAnimatedSvgPaths: 1,
+        targetAnimatedSvgPaths: 0,
+        referenceScrollMutatingElements: 10,
+        targetScrollMutatingElements: 10,
+        referenceOrganicClipPaths: 0,
+        targetOrganicClipPaths: 0,
+        referenceAccentShifts: 0,
+        targetAccentShifts: 0,
+        referenceDensityScore: 22,
+        targetDensityScore: 22,
+        svgPathRatioPct: 100,
+        accentFlowMatched: true,
+        organicClipMatched: true,
+        coveragePct: 100,
+      },
+    });
+    expect(singleSvgOkHtml).toContain('<span class="chip ok">SVG Paths 0 / 1</span>');
+
+    // Malicious attribute breakout or external HTTP URL inside filmstrip img src MUST throw
+    expect(() =>
+      generateChoreographyParityBoardHtml({
+        ...xssReport,
+        filmstripFrames: [
+          {
+            progressPct: 0,
+            label: 'Bad',
+            refDataUrl: '" onerror="alert(1)',
+            targetDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+          },
+        ],
+      })
+    ).toThrow();
+    expect(() =>
+      generateChoreographyParityBoardHtml({
+        ...xssReport,
+        filmstripFrames: [
+          {
+            progressPct: 0,
+            label: 'Remote',
+            refDataUrl: 'https://evil.example.com/track.jpg',
+            targetDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+          },
+        ],
+      })
+    ).toThrow();
   });
 });

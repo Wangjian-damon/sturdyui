@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ChoreographyParityFilmstripFrameSchema,
   computeGeometryScore,
   createDefaultElasticUX,
   DesignIntentDocumentSchema,
@@ -499,5 +500,32 @@ describe('@sturdyui/protocol M1 contract verification', () => {
     expect(schemas.DesignSystemContract).toBeDefined();
     expect(schemas.MotionContract).toBeDefined();
     expect(schemas.MotionCraftAuditSummary).toBeDefined();
+    expect(schemas.ChoreographyParityReport).toBeDefined();
+
+    // Filmstrip frame URIs must strictly allow offline raster base64 data URIs only
+    expect(() =>
+      ChoreographyParityFilmstripFrameSchema.parse({
+        progressPct: 0,
+        label: 'Hero (0%)',
+        refDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+        targetDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      })
+    ).not.toThrow();
+    expect(() =>
+      ChoreographyParityFilmstripFrameSchema.parse({
+        progressPct: 0,
+        label: 'Hero (0%)',
+        refDataUrl: '" onerror="alert(1)',
+        targetDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+      })
+    ).toThrow();
+    expect(() =>
+      ChoreographyParityFilmstripFrameSchema.parse({
+        progressPct: 0,
+        label: 'Hero (0%)',
+        refDataUrl: 'https://cdn.example.com/leak.jpg',
+        targetDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
+      })
+    ).toThrow();
   });
 });

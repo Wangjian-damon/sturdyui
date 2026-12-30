@@ -41,7 +41,9 @@ type MotionRuleCode =
   | 'truncate-needs-min-w-0'
   | 'no-touchmove-setdata'
   | 'no-will-change-abuse'
-  | 'no-hard-cut-overlay';
+  | 'no-hard-cut-overlay'
+  | 'no-raf-layout-thrash'
+  | 'no-raf-layout-write';
 
 interface ParsedCssDeclaration {
   property: string;
@@ -925,6 +927,257 @@ function auditTouchMoveSetDataAst(
   walk(ast);
 }
 
+const RAF_LAYOUT_READ_METHODS = new Set(['getBoundingClientRect', 'getClientRects']);
+const RAF_LAYOUT_READ_PROPS = new Set([
+  'offsetTop',
+  'offsetLeft',
+  'offsetWidth',
+  'offsetHeight',
+  'clientWidth',
+  'clientHeight',
+  'scrollHeight',
+  'scrollWidth',
+]);
+const RAF_LAYOUT_STYLE_PROPS = new Set([
+  'width',
+  'height',
+  'top',
+  'left',
+  'right',
+  'bottom',
+  'margin',
+  'marginTop',
+  'marginRight',
+  'marginBottom',
+  'marginLeft',
+  'padding',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+]);
+
+function auditRafLayoutPerformanceAst(
+  code: string,
+  relPath: string,
+  lineOffset: number,
+  recorder: AuditRecorder
+): void {
+  if (!/\brequestAnimationFrame\b/.test(code)) return;
+
+  let ast: t.File | null = null;
+  try {
+    ast = babel.parseSync(code, {
+      filename: relPath.endsWith('.vue') ? `${relPath}.ts` : relPath,
+      babelrc: false,
+      configFile: false,
+      sourceType: 'unambiguous',
+      parserOpts: {
+        plugins: ['jsx', 'typescript'],
+        errorRecovery: true,
+      },
+    }) as t.File | null;
+  } catch {
+    return;
+  }
+  if (!ast) return;
+
+  const namedFnBodies = new Map<string, t.Node>();
+  const rafTargets: t.Node[] = [];
+
+  const isRafCall = (callee: t.Node): boolean => {
+    if (t.isIdentifier(callee) && callee.name === 'requestAnimationFrame') return true;
+    if (
+      t.isMemberExpression(callee) &&
+      !callee.computed &&
+      t.isIdentifier(callee.property) &&
+      callee.property.name === 'requestAnimationFrame'
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  const collectDecls = (node: t.Node | null | undefined): void => {
+    if (!node) return;
+    if (t.isFunctionDeclaration(node) && node.id) {
+      namedFnBodies.set(node.id.name, node.body);
+    } else if (
+      t.isVariableDeclarator(node) &&
+      t.isIdentifier(node.id) &&
+      (t.isArrowFunctionExpression(node.init) || t.isFunctionExpression(node.init))
+    ) {
+      namedFnBodies.set(node.id.name, node.init.body);
+    }
+    for (const key of t.VISITOR_KEYS[node.type] ?? []) {
+      const child = (node as unknown as Record<string, unknown>)[key];
+      if (Array.isArray(child)) {
+        for (const item of child) {
+          if (item && typeof item === 'object' && 'type' in item) {
+            collectDecls(item as t.Node);
+          }
+        }
+      } else if (child && typeof child === 'object' && 'type' in child) {
+        collectDecls(child as t.Node);
+      }
+    }
+  };
+
+  const collect = (node: t.Node | null | undefined): void => {
+    if (!node) return;
+    if (t.isCallExpression(node) && isRafCall(node.callee) && node.arguments.length > 0) {
+      const arg0 = node.arguments[0];
+      if (t.isArrowFunctionExpression(arg0) || t.isFunctionExpression(arg0)) {
+        rafTargets.push(arg0.body);
+      } else if (t.isIdentifier(arg0)) {
+        const body = namedFnBodies.get(arg0.name);
+        if (body) rafTargets.push(body);
+      }
+    }
+    for (const key of t.VISITOR_KEYS[node.type] ?? []) {
+      const child = (node as unknown as Record<string, unknown>)[key];
+      if (Array.isArray(child)) {
+        for (const item of child) {
+          if (item && typeof item === 'object' && 'type' in item) {
+            collect(item as t.Node);
+          }
+        }
+      } else if (child && typeof child === 'object' && 'type' in child) {
+        collect(child as t.Node);
+      }
+    }
+  };
+
+  collectDecls(ast.program);
+  collect(ast.program);
+
+  const visitedBodies = new Set<t.Node>();
+
+  const SYNC_ITERATOR_METHODS = new Set([
+    'forEach',
+    'map',
+    'filter',
+    'reduce',
+    'reduceRight',
+    'some',
+    'every',
+    'find',
+    'flatMap',
+  ]);
+
+  const isSyncIteratorCall = (node: t.CallExpression): boolean =>
+    t.isMemberExpression(node.callee) &&
+    !node.callee.computed &&
+    t.isIdentifier(node.callee.property) &&
+    SYNC_ITERATOR_METHODS.has(node.callee.property.name);
+
+  const scanRafBody = (node: t.Node | null | undefined, insideNestedFn = false): void => {
+    if (!node) return;
+    if (
+      insideNestedFn &&
+      (t.isFunctionDeclaration(node) ||
+        t.isFunctionExpression(node) ||
+        t.isArrowFunctionExpression(node))
+    ) {
+      return;
+    }
+
+    // Recurse into synchronous array iterator callbacks (.forEach / .map / .filter etc.)
+    if (t.isCallExpression(node) && isSyncIteratorCall(node)) {
+      for (const arg of node.arguments) {
+        if (t.isArrowFunctionExpression(arg) || t.isFunctionExpression(arg)) {
+          scanRafBody(arg.body, false);
+        }
+      }
+    }
+
+    if (
+      t.isAssignmentExpression(node) &&
+      t.isMemberExpression(node.left) &&
+      !node.left.computed &&
+      t.isIdentifier(node.left.property) &&
+      RAF_LAYOUT_STYLE_PROPS.has(node.left.property.name) &&
+      t.isMemberExpression(node.left.object) &&
+      !node.left.object.computed &&
+      t.isIdentifier(node.left.object.property) &&
+      node.left.object.property.name === 'style'
+    ) {
+      const prop = node.left.property.name;
+      const line = (node.loc?.start.line ?? 1) + lineOffset;
+      recorder.add({
+        code: 'no-raf-layout-write',
+        severity: 'blocker',
+        sourceLoc: `${relPath}:${line}`,
+        measuredValue: `[no-raf-layout-write] Mutating \`style.${prop}\` per-frame inside requestAnimationFrame`,
+        expectedConstraint:
+          'Never mutate layout properties (`width`, `height`, `top`, `left`, `margin`, `padding`) inside a requestAnimationFrame loop',
+        suggestedFixHint:
+          'Use compositor-only `transform` (`translate3d`/`scale`), `opacity`, `clipPath`, or Canvas 2D drawing instead of per-frame layout reflow.',
+      });
+    }
+
+    if (
+      t.isCallExpression(node) &&
+      t.isMemberExpression(node.callee) &&
+      !node.callee.computed &&
+      t.isIdentifier(node.callee.property) &&
+      RAF_LAYOUT_READ_METHODS.has(node.callee.property.name)
+    ) {
+      const method = node.callee.property.name;
+      const line = (node.loc?.start.line ?? 1) + lineOffset;
+      recorder.add({
+        code: 'no-raf-layout-thrash',
+        severity: 'warning',
+        sourceLoc: `${relPath}:${line}`,
+        measuredValue: `[no-raf-layout-thrash] Calling \`.${method}()\` per-frame inside requestAnimationFrame`,
+        expectedConstraint:
+          'Cache DOM bounding rects outside requestAnimationFrame (via ResizeObserver/resize) to avoid forced synchronous layout reflow',
+        suggestedFixHint:
+          'Measure and cache element coordinates in a `resize` / `ResizeObserver` handler, then read only cached numbers inside `requestAnimationFrame`.',
+      });
+    }
+
+    if (
+      t.isMemberExpression(node) &&
+      !node.computed &&
+      t.isIdentifier(node.property) &&
+      RAF_LAYOUT_READ_PROPS.has(node.property.name)
+    ) {
+      const prop = node.property.name;
+      const line = (node.loc?.start.line ?? 1) + lineOffset;
+      recorder.add({
+        code: 'no-raf-layout-thrash',
+        severity: 'warning',
+        sourceLoc: `${relPath}:${line}`,
+        measuredValue: `[no-raf-layout-thrash] Reading \`.${prop}\` per-frame inside requestAnimationFrame`,
+        expectedConstraint:
+          'Cache layout metrics outside requestAnimationFrame to prevent 60/120fps dropped frames from forced reflow',
+        suggestedFixHint:
+          'Cache `.offsetTop`/`.offsetHeight`/`.scrollHeight` inside a resize/ResizeObserver callback instead of polling them inside `rAF`.',
+      });
+    }
+
+    for (const key of t.VISITOR_KEYS[node.type] ?? []) {
+      const child = (node as unknown as Record<string, unknown>)[key];
+      if (Array.isArray(child)) {
+        for (const item of child) {
+          if (item && typeof item === 'object' && 'type' in item) {
+            scanRafBody(item as t.Node, true);
+          }
+        }
+      } else if (child && typeof child === 'object' && 'type' in child) {
+        scanRafBody(child as t.Node, true);
+      }
+    }
+  };
+
+  for (const target of rafTargets) {
+    if (visitedBodies.has(target)) continue;
+    visitedBodies.add(target);
+    scanRafBody(target, false);
+  }
+}
+
 function auditMarkupContent(
   rawSource: string,
   relPath: string,
@@ -1152,12 +1405,14 @@ function auditMarkupContent(
     }
   }
 
-  // AST-based Mini Program touchmove -> setData check
+  // AST-based Mini Program touchmove -> setData check & rAF 60/120fps layout-thrash check
   if (JS_TS_RE.test(relPath)) {
     auditTouchMoveSetDataAst(rawSource, relPath, 0, recorder);
+    auditRafLayoutPerformanceAst(rawSource, relPath, 0, recorder);
   } else if (/\.vue$/i.test(relPath)) {
     for (const sb of extractScriptBlocksFromVue(rawSource)) {
       auditTouchMoveSetDataAst(sb.code, relPath, sb.startLineOffset, recorder);
+      auditRafLayoutPerformanceAst(sb.code, relPath, sb.startLineOffset, recorder);
     }
   }
 

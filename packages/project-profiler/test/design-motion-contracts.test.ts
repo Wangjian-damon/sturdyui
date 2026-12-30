@@ -720,4 +720,210 @@ describe('@sturdyui/project-profiler DESIGN.md & MOTION.md contracts', () => {
       )
     ).toBe(true);
   });
+
+  it('compiles extracted ScrollChoreographyDna into MOTION.md Section 6 and promotes showcase tone for multi-track sticky sites', () => {
+    const contract = createDefaultMotionContract('apple', {
+      choreographyDna: {
+        scrollHeightRatio: 18.5,
+        stickyTracks: [
+          {
+            selector: 'section#hero',
+            id: 'hero',
+            trackHeightVh: 2.8,
+            startScrollPct: 0,
+            endScrollPct: 15,
+            hasCanvas: false,
+            hasSvg: true,
+            detectedPatterns: ['portal-clip-handoff'],
+            sampledDeltaScore: 0.9,
+          },
+          {
+            selector: 'section#core',
+            id: 'core',
+            trackHeightVh: 6.4,
+            startScrollPct: 15,
+            endScrollPct: 50,
+            hasCanvas: true,
+            hasSvg: true,
+            detectedPatterns: ['canvas-continuous-scrub', 'continuous-transform-scrub'],
+            sampledDeltaScore: 1,
+          },
+        ],
+        resourceFingerprint: {
+          cssRegisteredProperties: ['--accent', '--bg'],
+          springLinearCurves: ['linear(0, 0.25 12%, 1.06 32%, 1)'],
+          keyframeNames: ['soft-orbit'],
+          usesLightDark: true,
+          usesCornerShapeSuperellipse: true,
+          variableFontAxes: ['ROND'],
+          detectedEngines: ['vanilla-raf'],
+          renderingPrimitives: ['canvas-bezier', 'clip-path-portal'],
+          fixedNavigationRails: ['fixed-bottom:nav.rail(svg)'],
+          webglAnd3dSignals: ['css-perspective', 'css-preserve-3d'],
+          implementationSnippets: [
+            {
+              kind: 'css-3d-scene',
+              label: '.stack-3d',
+              summary: 'CSS 3D perspective / preserve-3d / Z-layer transform specification',
+              codeExcerpt: '.stack-3d { perspective: 2200px; transform-style: preserve-3d; }',
+            },
+            {
+              kind: 'webgl-shader',
+              label: 'WebGL / GLSL Shader Excerpt',
+              summary: 'Detected GPU shader uniforms and output stage',
+              codeExcerpt: 'uniform float u_time; gl_FragColor = vec4(1.0);',
+            },
+          ],
+        },
+        choreographySummary: [
+          'Document scroll depth: 18.5x viewport height (2 sticky choreography tracks)',
+          'Track section#hero (2.8vh, 0%..15%): portal-clip-handoff [delta=0.9]',
+        ],
+      },
+    });
+    expect(contract.tone).toBe('showcase');
+    expect(contract.choreographySummary?.length).toBeGreaterThanOrEqual(4);
+    expect(contract.implementationSnippets).toHaveLength(2);
+
+    const md = renderMotionMarkdown(contract);
+    expect(md).toContain('## 6. Continuous Scroll & Asset Choreography Blueprint');
+    expect(md).toContain('### Reference Motion & 3D Implementation Blueprints');
+    expect(md).toContain('transform-style: preserve-3d');
+    expect(md).toContain('gl_FragColor');
+    expect(md).toContain('portal-clip-handoff');
+    expect(md).toContain('1 - Math.exp(-lambda * dt)');
+    expect(md).toContain('NEVER mutate style.width/height');
+
+    // Verify lossless round-trip through parseMotionMarkdown (both summary bullets and implementation blueprints)
+    const reparsed = parseMotionMarkdown(md);
+    expect(reparsed.tone).toBe('showcase');
+    expect(reparsed.choreographySummary).toBeDefined();
+    expect(reparsed.choreographySummary?.length).toBe(
+      contract.choreographySummary?.length
+    );
+    expect(reparsed.implementationSnippets).toHaveLength(2);
+    expect(reparsed.implementationSnippets?.[0]?.kind).toBe('css-3d-scene');
+    expect(reparsed.implementationSnippets?.[1]?.codeExcerpt).toContain('gl_FragColor');
+    expect(reparsed.choreographySummary?.some((l) => l.includes('portal-clip-handoff'))).toBe(true);
+
+    // Edge cases: snippets-only Section 6 (no choreographySummary) and CSS selectors containing '*'
+    const snippetsOnlyContract = {
+      ...createDefaultMotionContract('standard'),
+      implementationSnippets: [
+        {
+          kind: 'css-3d-scene' as const,
+          label: '.stack > *',
+          summary: 'Wildcard child 3D layer rule',
+          codeExcerpt: '.stack > * { transform: translateZ(20px); }',
+        },
+        {
+          kind: 'keyframes' as const,
+          label: '*::before',
+          summary: 'Universal pseudo-element layer',
+          codeExcerpt: '*::before { opacity: 0.9; }',
+        },
+      ],
+    };
+    const snippetsOnlyMd = renderMotionMarkdown(snippetsOnlyContract);
+    const snippetsOnlyReparsed = parseMotionMarkdown(snippetsOnlyMd);
+    expect(snippetsOnlyReparsed.choreographySummary).toBeUndefined();
+    expect(snippetsOnlyReparsed.implementationSnippets).toHaveLength(2);
+    expect(snippetsOnlyReparsed.implementationSnippets?.[0]?.label).toBe('.stack > *');
+    expect(snippetsOnlyReparsed.implementationSnippets?.[1]?.label).toBe('*::before');
+
+    // Runtime GPU capture, external 3D assets, WGSL shader fence, and interactive states round-trip
+    const gpuAndInteractiveContract = createDefaultMotionContract('standard', {
+      choreographyDna: {
+        scrollHeightRatio: 4.5,
+        stickyTracks: [],
+        resourceFingerprint: {
+          cssRegisteredProperties: [],
+          springLinearCurves: [],
+          keyframeNames: [],
+          usesLightDark: false,
+          usesCornerShapeSuperellipse: false,
+          variableFontAxes: [],
+          detectedEngines: ['webgpu'],
+          renderingPrimitives: ['preserve-3d-stack'],
+          fixedNavigationRails: [],
+          runtimeGpuCapture: {
+            contextKinds: ['webgpu'],
+            shaderCount: 1,
+            vertexShadersCaptured: 0,
+            fragmentShadersCaptured: 1,
+            uniformNames: ['u_time', 'u_scroll'],
+            external3dAssets: ['glb:scene.glb', 'hdr:env.hdr'],
+          },
+          microCraftDna: {
+            loadedFontFamilies: ['Google Sans Flex (400 800)'],
+            headingFontWeight: 700,
+            headingLetterSpacingEm: -0.055,
+            variableFontRules: ['"ROND" 100'],
+            superellipseValues: ['superellipse(1.2)', 'superellipse(1.7)'],
+            globalCornerShape: 'superellipse(1.2)',
+            radiusCompensationFactor: 1.53,
+            dampingTimeConstantsMs: [160, 220],
+            usesGaussianProximity: true,
+            usesShapeMorphTransition: true,
+            themeTransitionMs: 700,
+          },
+          implementationSnippets: [
+            {
+              kind: 'webgl-shader',
+              label: 'Runtime WebGPU WGSL Shader',
+              summary: 'Intercepted WGSL fragment shader',
+              codeExcerpt:
+                '@group(0) @binding(0) var<uniform> u_time : f32; @fragment fn main() -> @location(0) vec4<f32> { return vec4<f32>(u_time, 0.5, 1.0, 1.0); }',
+            },
+            {
+              kind: 'webgl-shader',
+              label: 'Runtime WGSL Uniform Block Only',
+              summary: 'Isolated var<uniform> WGSL excerpt',
+              codeExcerpt: 'struct Params { t: f32 }; var<uniform> params: Params;',
+            },
+          ],
+        },
+        choreographySummary: ['Document scroll depth: 4.5x viewport height (0 sticky choreography tracks)'],
+        interactiveStates: [
+          {
+            triggerSelector: 'button#tab-metrics',
+            triggerLabel: 'Metrics',
+            kind: 'tab-switch',
+            domMutationsSummary: 'switched ARIA tab & active panel',
+            waapiAnimations: ['transition:transform (240ms, cubic-bezier(0.22, 1, 0.36, 1))'],
+          },
+        ],
+        ambientMotionDensity: {
+          animatedSvgPathCount: 14,
+          scrollMutatingElementCount: 48,
+          organicClipPathTransitions: 2,
+          crossChapterAccentShifts: 3,
+          staggeredLetterParallaxCount: 9,
+          hasPointerParallax: true,
+          densityScore: 96,
+        },
+      },
+    });
+    const gpuMd = renderMotionMarkdown(gpuAndInteractiveContract);
+    expect(gpuMd).toContain('Runtime GPU pipeline: webgpu (1 shaders: 0 vert / 1 frag, uniforms: u_time, u_scroll)');
+    expect(gpuMd).toContain('External 3D / runtime assets: glb:scene.glb, hdr:env.hdr');
+    expect(gpuMd).toContain('Interactive state transitions (1): tab-switch (button#tab-metrics)');
+    expect(gpuMd).toContain(
+      'Micro-Craft DNA: H1 weight 700, tracking -0.055em · corners superellipse(1.2) (1.53x radius comp) · inertia tau=160/220ms · M3 border-radius spring morph · Gaussian proximity falloff · tonal dissolve 700ms'
+    );
+    expect(gpuMd).toContain(
+      'Background choreography density (96/100): 14 animated SVG paths, 48 mutating scroll layers, 2 organic clip-path wavefronts, 3 cross-chapter accent shifts, 9 staggered letter spans'
+    );
+    expect(gpuMd).toContain('```wgsl\n@group(0) @binding(0) var<uniform> u_time');
+    expect(gpuMd).toContain('```wgsl\nstruct Params { t: f32 }; var<uniform> params: Params;');
+    expect(gpuMd).not.toContain('```glsl\n@group(0)');
+    expect(gpuMd).not.toContain('```glsl\nstruct Params');
+    const gpuReparsed = parseMotionMarkdown(gpuMd);
+    expect(gpuReparsed.choreographySummary?.some((l) => l.includes('Runtime GPU pipeline:'))).toBe(true);
+    expect(gpuReparsed.choreographySummary?.some((l) => l.includes('Interactive state transitions'))).toBe(true);
+    expect(
+      gpuReparsed.choreographySummary?.some((l) => l.includes('Background choreography density (96/100):'))
+    ).toBe(true);
+    expect(gpuReparsed.implementationSnippets?.[0]?.codeExcerpt).toContain('@fragment fn main');
+  });
 });
