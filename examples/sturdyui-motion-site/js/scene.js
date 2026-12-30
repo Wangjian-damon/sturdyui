@@ -2,8 +2,8 @@
 // Single 120fps requestAnimationFrame Scroll Choreographer
 // - ZERO DOM layout reads (getBoundingClientRect/offsetTop) inside rAF
 // - ZERO layout-property writes (style.width/height) inside rAF
-// - Frame-rate-independent exponential damping (Math.exp)
-// - Overlapping Hero -> Core live radial portal + Fractional-scrubbed 3D deck
+// - Frame-rate-independent dual-mass exponential damping (Math.exp)
+// - Overlapping Hero -> Core portal + Fractional 3D Deck + Organic Showcase
 // ==========================================================================
 
 import {
@@ -41,7 +41,7 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
   const coreSec = document.getElementById('core');
   const coreSticky = document.getElementById('core-sticky');
   const craftSec = document.getElementById('craft');
-  const themeSec = document.getElementById('theme');
+  const showcaseSec = document.getElementById('showcase');
   const featSec = document.getElementById('features');
   const installSec = document.getElementById('install');
   const footSec = document.getElementById('foot');
@@ -64,7 +64,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
   let deckManualTarget = null;
   let deckManualUntil = 0;
 
-  // Bottom SVG Vernier Chapter Ruler
   const railSvg = document.getElementById('rail-svg');
   const railChapterRow = document.getElementById('rail-chapters');
   const TICK_COUNT = 72;
@@ -73,11 +72,10 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
   let railBtns = [];
   let lang = 'zh';
 
-  // Cached layout geometry — ONLY refreshed in measure() outside rAF!
   let vh = window.innerHeight;
   let vw = window.innerWidth;
   let docHeight = document.documentElement.scrollHeight;
-  let orbPortalX = 73;
+  let orbPortalX = 74;
   let orbPortalY = 46;
   let sectionRects = new Map();
   let lastRenderedY = -1;
@@ -88,7 +86,7 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
     vw = window.innerWidth;
     docHeight = document.documentElement.scrollHeight;
 
-    const ids = ['top', 'core', 'inputs', 'craft', 'features', 'theme', 'personas', 'install', 'foot'];
+    const ids = ['top', 'core', 'craft', 'features', 'showcase', 'personas', 'install', 'foot'];
     ids.forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
@@ -107,17 +105,15 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
     waveSeams?.measure?.();
     themeEngine?.measure?.();
 
-    // Cache exact viewport percentage of Hero's Chaos Gate Orb so portal opens directly from it!
     if (gateOrb && heroSec) {
       const prevScale = gateOrb.style.scale;
       gateOrb.style.scale = '';
       const r = gateOrb.getBoundingClientRect();
-      // Only cache valid on-screen rest position near scroll top
       if (window.scrollY < 160 && r.width > 0) {
         orbPortalX = clamp(((r.left + r.width * 0.5) / Math.max(1, vw)) * 100, 15, 85);
         orbPortalY = clamp(((r.top + r.height * 0.5) / Math.max(1, vh)) * 100, 18, 82);
       } else {
-        orbPortalX = vw <= 899 ? 50 : 73;
+        orbPortalX = vw <= 899 ? 50 : 74;
         orbPortalY = vw <= 899 ? 66 : 45;
       }
       gateOrb.style.scale = prevScale;
@@ -131,7 +127,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
         renderDeck(deckPos);
       }
     } else {
-      // Clear mobile-pinned deck target when returning to desktop scroll scrubbing
       deckManualTarget = null;
     }
     lastRenderedY = -1;
@@ -172,7 +167,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
         const id = btn.dataset.railTarget;
         const rect = sectionRects.get(id);
         if (!rect) return;
-        // For #core (fully overlapping #top in normal motion), land right as radial portal completes
         const heroR = sectionRects.get('top');
         const portalEnd = heroR ? Math.max(0, heroR.height - vh) : vh;
         const targetY = id === 'core' && !prefersReducedMotion() ? rect.top + portalEnd : rect.top + 4;
@@ -184,7 +178,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
     });
   }
 
-  // TRUE CONTINUOUS FRACTIONAL 3D CARD DECK (zero Math.floor snapping!)
   function renderDeck(pos) {
     const compact = vw <= 540;
     const nearest = clamp(Math.round(pos), 0, deckCards.length - 1);
@@ -198,7 +191,7 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
     }
 
     deckCards.forEach((card, i) => {
-      const d = i - pos; // fractional offset: 0 = front, <0 = peeling off, >0 = fanned behind
+      const d = i - pos;
       let tx = 0;
       let ty = 0;
       let tz = 0;
@@ -207,7 +200,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
       let op = 1;
 
       if (d < 0) {
-        // Actively peeling off top-left pixel-by-pixel with scroll (hidden cleanly when stacked)
         const peel = clamp(-d, 0, 1.4);
         tx = -(compact ? 58 : 115) * peel;
         ty = -(compact ? 42 : 76) * peel;
@@ -218,7 +210,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
           ? clamp(1 - peel * 1.4, 0, 1)
           : clamp(1 - peel * 0.92, 0, 1);
       } else {
-        // Smoothly rising up from fanned stack behind
         tx = (compact ? 6 : 15) * d;
         ty = (compact ? 11 : 17) * d;
         tz = -52 * d;
@@ -261,7 +252,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
     });
   });
 
-  // Scroll state with dual-constant exponential inertia (tau=160ms follow, tau=220ms heavy mass)
   let lastY = window.scrollY;
   let smoothY = window.scrollY;
   let heavyY = window.scrollY;
@@ -293,8 +283,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
     lastY = rawY;
     const reduced = prefersReducedMotion();
 
-    // Frame-rate-independent dual-mass inertial damping (silky liquid scroll glide).
-    // Snap immediately on reduced-motion OR instantaneous multi-viewport teleports (e.g. hash jumps).
     if (reduced || Math.abs(rawY - smoothY) > vh * 2.0) {
       smoothY = rawY;
       heavyY = rawY;
@@ -314,20 +302,18 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
       Math.abs(rawY - heavyY) > 0.15;
     const isScrolling = now - lastScrollTime < 150;
 
-    // 1. Top floating pill auto-hide
     if (topBar && yChanged) {
       if (rawY < 90) topBar.classList.remove('away');
       else if (dy > 6) topBar.classList.add('away');
       else if (dy < -4) topBar.classList.remove('away');
     }
 
-    // 2. SEAMLESS OVERLAPPING HERO -> CORE PORTAL HANDOFF
+    // 1. Overlapping Hero -> Ratchet Core Portal
     const heroRect = sectionRects.get('top');
     const coreRect = sectionRects.get('core');
     let portalR = 0;
 
     if (heroSec && heroRect && coreSec && coreSticky) {
-      // Hero portal opens smoothly with 160ms inertial scroll follow; heavy copy/wordmark trail at 220ms
       const hp = sectionProgress('top', y);
       const hpHeavy = sectionProgress('top', heavyY);
       const portalT = reduced ? 1 : smoothstep(0.10, 0.96, hp);
@@ -363,7 +349,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
           }
         }
 
-        // Scroll-morphed Hero ambient sculptures + breathing CTA halo
         if (!reduced) {
           const morphT = smoothstep(0, 0.85, hp);
           const qT = Math.round(morphT * 100) / 100;
@@ -396,12 +381,11 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
             }
             const haloScale = 1 + portalT * 1.45;
             heroHaloSvg.style.transform = `translate(-50%, -50%) scale(${haloScale.toFixed(3)}) rotate(${(-hp * 85).toFixed(1)}deg)`;
-            heroHaloSvg.style.opacity = (0.62 * (1 - smoothstep(0.18, 0.62, portalT))).toFixed(3);
+            heroHaloSvg.style.opacity = (0.6 * (1 - smoothstep(0.18, 0.62, portalT))).toFixed(3);
           }
         }
       }
 
-      // Render live Ratchet Core Canvas ALREADY while portal is opening from top: 0!
       if (coreRect) {
         const portalEnd = Math.max(1, heroRect.height - vh);
         const portalIsOpen = portalR > 72 || reduced;
@@ -413,7 +397,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
           core.update(cp, dt, time, portalIsOpen);
           coreWasOpen = portalIsOpen;
         } else if (coreWasOpen && !reduced) {
-          // Keep edge progress (0 at Hero top, 1 past #core bottom) so layers NEVER snap while toggling inert
           const edgeCp = portalR <= 1.5 ? 0 : 1;
           core.update(edgeCp, dt, time, false);
           coreWasOpen = false;
@@ -421,7 +404,7 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
       }
     }
 
-    // 3. Chapter 4: Unified 3-Phase Continuous Craft & Responsive Morph Lens
+    // 2. Chapter 3: 4-Tier Gate Lens
     if (craftSec) {
       const cr = sectionRects.get('craft');
       if (cr && y + vh * 1.2 >= cr.top && y - vh * 0.4 <= cr.top + cr.height) {
@@ -429,7 +412,7 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
       }
     }
 
-    // 4. Chapter 5: Continuous Fractional-Scrubbed 3D Capability Card Deck
+    // 3. Chapter 4: Continuous Fractional-Scrubbed 3D Capability Card Deck
     if (featSec && deckCards.length > 0) {
       const fr = sectionRects.get('features');
       const inFeat = fr ? y + vh * 1.1 >= fr.top && y - vh * 0.4 <= fr.top + fr.height : false;
@@ -452,15 +435,15 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
       }
     }
 
-    // 5. Chapter 6A: Scroll-Driven Multi-Skin Organic Theme Wavefront
-    if (themeSec && yChanged) {
-      const tr = sectionRects.get('theme');
-      if (tr && y + vh * 1.1 >= tr.top && y - vh * 0.4 <= tr.top + tr.height) {
-        themeEngine?.updateScroll?.(sectionProgress('theme', y), reduced);
+    // 4. Chapter 5: Real Verified Showcase Organic Wavefront Reveal
+    if (showcaseSec && yChanged) {
+      const sr = sectionRects.get('showcase');
+      if (sr && y + vh * 1.1 >= sr.top && y - vh * 0.4 <= sr.top + sr.height) {
+        themeEngine?.updateScroll?.(sectionProgress('showcase', y), reduced);
       }
     }
 
-    // 5B. Chapter 6B Install Ambient Form Morph + Bidirectional Scroll Wave Seams
+    // 5. Wave Seams, Install Form & Cross-Chapter Chrome Accent Flow
     if (yChanged) {
       waveSeams?.update?.(y, vh, reduced);
       if (installSec && installFormSvg && installFormPath && !reduced) {
@@ -484,17 +467,15 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
         }
       }
 
-      // Cross-Chapter Scroll Accent Flow on fixed top pill & bottom vernier rail
-      // Automatically honors manual user theme choice once picked in #theme.
-      let targetChromeAccent = themeEngine?.getActiveAccent?.() || 'emerald';
-      if (!themeEngine?.isUserPicked?.() && accentZones.length > 0) {
+      let targetChromeAccent = 'emerald';
+      if (accentZones.length > 0) {
         const midY = y + vh * 0.45;
         let matched = accentZones[0];
         for (let i = 0; i < accentZones.length; i++) {
           if (accentZones[i].top <= midY) matched = accentZones[i];
         }
         targetChromeAccent =
-          matched.el.id === 'theme' ? themeEngine?.getActiveAccent?.() || matched.step : matched.step;
+          matched.el.id === 'showcase' ? themeEngine?.getActiveAccent?.() || matched.step : matched.step;
       }
       if (targetChromeAccent && targetChromeAccent !== lastChromeAccent) {
         lastChromeAccent = targetChromeAccent;
@@ -503,7 +484,7 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
       }
     }
 
-    // 6. Bottom SVG Vernier Ruler & Footer Variable Font ROND Parallax (idle-gated!)
+    // 6. Bottom SVG Vernier Ruler & Variable Font Footer Parallax
     if (yChanged) {
       lastRenderedY = y;
       const maxScroll = Math.max(1, docHeight - vh);
@@ -520,7 +501,6 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
         const dist = Math.abs(tx - needleX);
         const isMajor = el.dataset.major === '1';
         if (dist < 62) {
-          // Gaussian bell-curve proximity wave (silky organic falloff around scroll needle)
           const boost = Math.exp(-((dist / 26) ** 2));
           el.setAttribute('y1', lerp(isMajor ? 4 : 11, 1.5, boost).toFixed(1));
           el.setAttribute('stroke', 'var(--accent)');
@@ -576,7 +556,7 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
 
   return {
     setLocale(nextLang) {
-      lang = nextLang;
+      lang = nextLang === 'en' ? 'en' : 'zh';
       renderRailLabels();
       lastRenderedY = -1;
     },

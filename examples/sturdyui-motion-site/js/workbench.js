@@ -1,8 +1,8 @@
 // ==========================================================================
-// Chapter 4 (Phase 1): Zero-Reflow 120fps Canvas 2D Responsive Morph Engine
+// Chapter 3 (Phase 1): Zero-Reflow 120fps Canvas 2D Responsive Morph Engine
 // Morphs Mobile (375x812) <-> Desktop (1440x900) Sturdy UI Signoff Inspector
 // - ZERO DOM style.width/height writes inside rAF (100% Gate L1.5 compliant)
-// - Sub-pixel smooth cards, sidebar, traffic lights, notch & live sparklines
+// - 100% Bilingual ZH/EN canvas labels
 // ==========================================================================
 
 import { clamp, lerp, damp, easeInOutCubic, prefersReducedMotion } from './shared.js';
@@ -11,27 +11,49 @@ import { getShapePoints, tracePointsCanvas, traceRoundRect } from './shapes.js';
 const MOBILE_SHELL = { w: 268, h: 438, r: 34 };
 const DESKTOP_SHELL = { w: 620, h: 396, r: 22 };
 
-// 5 Bento cards normalized inside shell coordinates
 const CARDS_MOBILE = [
-  { x: 14, y: 36, w: 240, h: 92, r: 18 },  // 0: Hero Chaos Score
-  { x: 14, y: 136, w: 116, h: 86, r: 16 }, // 1: L1.5 Motion AST
-  { x: 138, y: 136, w: 116, h: 86, r: 16 },// 2: L3 SSIM
-  { x: 14, y: 230, w: 240, h: 62, r: 16 }, // 3: 4-Layer Gates
-  { x: 14, y: 300, w: 240, h: 78, r: 16 }, // 4: data-sturdy-loc log
+  { x: 14, y: 36, w: 240, h: 92, r: 18 },
+  { x: 14, y: 136, w: 116, h: 86, r: 16 },
+  { x: 138, y: 136, w: 116, h: 86, r: 16 },
+  { x: 14, y: 230, w: 240, h: 62, r: 16 },
+  { x: 14, y: 300, w: 240, h: 78, r: 16 },
 ];
 
 const CARDS_DESKTOP = [
-  { x: 142, y: 46, w: 254, h: 126, r: 18 }, // 0: Hero Chaos Score
-  { x: 406, y: 46, w: 200, h: 126, r: 18 }, // 1: L1.5 Motion AST
-  { x: 142, y: 182, w: 206, h: 96, r: 16 }, // 2: L3 SSIM
-  { x: 358, y: 182, w: 248, h: 96, r: 16 }, // 3: 4-Layer Gates
-  { x: 142, y: 288, w: 464, h: 94, r: 16 }, // 4: data-sturdy-loc log
+  { x: 142, y: 46, w: 254, h: 126, r: 18 },
+  { x: 406, y: 46, w: 200, h: 126, r: 18 },
+  { x: 142, y: 182, w: 206, h: 96, r: 16 },
+  { x: 358, y: 182, w: 248, h: 96, r: 16 },
+  { x: 142, y: 288, w: 464, h: 94, r: 16 },
 ];
+
+const LABELS = {
+  zh: {
+    nav: ['总览门禁', '5 态混沌', '动效 AST', 'SSIM 热图', '源码坐标'],
+    tabs: ['总览', '混沌', '动效', '热图'],
+    c0Title: '几何健康度 · Ratchet',
+    c0Sub: '5 态混沌全绿 · 零重排',
+    c1Title: 'L1.5 动效门禁',
+    c2Title: 'L3 像素 SSIM',
+    c3Title: '四层质量门禁矩阵',
+    c4Title: 'data-sturdy-loc 源码坐标轨迹',
+  },
+  en: {
+    nav: ['Gate Summary', '5-State Chaos', 'Motion AST', 'SSIM Heatmap', 'Source Locs'],
+    tabs: ['Gates', 'Chaos', 'Motion', 'SSIM'],
+    c0Title: 'Geometry · Ratchet',
+    c0Sub: '5-State Chaos Pass · 0 Reflow',
+    c1Title: 'L1.5 Motion AST',
+    c2Title: 'L3 Pixel SSIM',
+    c3Title: '4-Tier Quality Gate Matrix',
+    c4Title: 'data-sturdy-loc Source Trace',
+  },
+};
 
 export function createWorkbenchCanvas() {
   const canvas = document.getElementById('morph-canvas');
   const stageEl = document.getElementById('craft-stage');
-  if (!canvas || !stageEl) return { draw() {}, resize() {}, refreshTheme() {}, setTarget() {} };
+  if (!canvas || !stageEl) return { draw() {}, resize() {}, refreshTheme() {}, setTarget() {}, setLocale() {} };
 
   const ctx = canvas.getContext('2d');
   const barFill = document.getElementById('morph-bar-fill');
@@ -46,8 +68,8 @@ export function createWorkbenchCanvas() {
   let manualTarget = null;
   let manualUntil = 0;
   let lastReadoutText = '';
+  let lang = 'zh';
 
-  // Cached theme colors read ONLY on init/theme-change (zero getComputedStyle inside rAF!)
   let colors = {
     bg: '#f2f5ff',
     surface: '#ffffff',
@@ -55,9 +77,9 @@ export function createWorkbenchCanvas() {
     ink: '#121826',
     ink2: '#4b556b',
     ink3: '#737f96',
-    accent: '#3b5bfd',
-    accent2: '#2538a8',
-    accentSoft: '#e0e7ff',
+    accent: '#2563eb',
+    accent2: '#1d4ed8',
+    accentSoft: '#dbeafe',
     onAccent: '#ffffff',
     line: 'rgba(15, 23, 42, 0.12)',
   };
@@ -101,13 +123,12 @@ export function createWorkbenchCanvas() {
 
   function drawFrame(rawT, time) {
     const t = easeInOutCubic(clamp(rawT, 0, 1));
+    const copy = LABELS[lang] || LABELS.zh;
     ctx.clearRect(0, 0, width, height);
 
     const sw = lerp(MOBILE_SHELL.w, DESKTOP_SHELL.w, t);
     const sh = lerp(MOBILE_SHELL.h, DESKTOP_SHELL.h, t);
     const sr = lerp(MOBILE_SHELL.r, DESKTOP_SHELL.r, t);
-
-    // Responsive fit scale keeps 390px viewports 100% centered with generous padding
     const fit = Math.min(1, (width - 20) / sw, (height - 20) / sh);
 
     ctx.save();
@@ -115,7 +136,6 @@ export function createWorkbenchCanvas() {
     ctx.scale(fit, fit);
     ctx.translate(-sw * 0.5, -sh * 0.5);
 
-    // Drop shadow + Device Shell
     ctx.save();
     ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
     ctx.shadowBlur = 36;
@@ -125,12 +145,10 @@ export function createWorkbenchCanvas() {
     ctx.fill();
     ctx.restore();
 
-    // Clip all internals strictly inside shell rounded corners
     ctx.save();
     traceRoundRect(ctx, 0, 0, sw, sh, sr);
     ctx.clip();
 
-    // Desktop Top Window Chrome (fades & slides in for t > 0.35)
     const deskAlpha = clamp((t - 0.32) / 0.42);
     if (deskAlpha > 0.01) {
       ctx.save();
@@ -140,7 +158,6 @@ export function createWorkbenchCanvas() {
       ctx.fillStyle = colors.line;
       ctx.fillRect(0, 31.5, sw, 1);
 
-      // macOS Traffic Lights
       ['#ff5f57', '#febc2e', '#28c840'].forEach((hex, idx) => {
         ctx.beginPath();
         ctx.arc(16 + idx * 14, 16, 4.5, 0, Math.PI * 2);
@@ -156,7 +173,6 @@ export function createWorkbenchCanvas() {
       ctx.restore();
     }
 
-    // Desktop Sidebar (slides cleanly from left)
     if (deskAlpha > 0.01) {
       ctx.save();
       ctx.globalAlpha = deskAlpha;
@@ -166,8 +182,7 @@ export function createWorkbenchCanvas() {
       ctx.fillStyle = colors.line;
       ctx.fillRect(sideX + 127.5, 32, 1, sh - 32);
 
-      const navItems = ['总览门禁', '5 态混沌', '动效 AST', 'SSIM 热图', '源码坐标'];
-      navItems.forEach((label, i) => {
+      copy.nav.forEach((label, i) => {
         const ny = 46 + i * 32;
         if (i === 0) {
           traceRoundRect(ctx, sideX + 10, ny, 108, 26, 10);
@@ -188,7 +203,6 @@ export function createWorkbenchCanvas() {
       ctx.restore();
     }
 
-    // Mobile Dynamic Island Notch (fades out cleanly)
     const mobAlpha = clamp(1 - t / 0.42);
     if (mobAlpha > 0.01) {
       ctx.save();
@@ -197,7 +211,6 @@ export function createWorkbenchCanvas() {
       ctx.fillStyle = colors.ink;
       ctx.fill();
 
-      // Mobile Bottom Tab Bar
       const tabY = lerp(sh - 48, sh + 12, 1 - mobAlpha);
       traceRoundRect(ctx, 14, tabY, sw - 28, 36, 14);
       ctx.fillStyle = colors.surface;
@@ -206,9 +219,8 @@ export function createWorkbenchCanvas() {
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      const tabs = ['总览', '混沌', '动效', '热图'];
       const tw = (sw - 40) / 4;
-      tabs.forEach((label, i) => {
+      copy.tabs.forEach((label, i) => {
         const tx = 20 + i * tw;
         if (i === 0) {
           traceRoundRect(ctx, tx, tabY + 5, tw - 4, 26, 10);
@@ -224,7 +236,6 @@ export function createWorkbenchCanvas() {
       ctx.restore();
     }
 
-    // Draw all 5 continuously morphed Bento Cards
     const cookiePts = getShapePoints('cookie12');
     for (let i = 0; i < 5; i++) {
       const m = CARDS_MOBILE[i];
@@ -247,12 +258,11 @@ export function createWorkbenchCanvas() {
       ctx.clip();
 
       if (i === 0) {
-        // Card 0: Hero Chaos Gate Score + Rotating Scalloped Badge
         ctx.font = `600 10.5px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
         ctx.fillStyle = colors.ink3;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText('几何健康度 · Ratchet', x + 12, y + 11);
+        ctx.fillText(copy.c0Title, x + 12, y + 11);
 
         traceRoundRect(ctx, x + w - 70, y + 9, 58, 17, 9);
         ctx.fillStyle = colors.accentSoft;
@@ -265,11 +275,11 @@ export function createWorkbenchCanvas() {
         ctx.font = `800 ${lerp(22, 28, t).toFixed(1)}px 'Google Sans Flex', sans-serif`;
         ctx.fillStyle = colors.ink;
         ctx.textAlign = 'left';
-        ctx.fillText('99.4', x + 12, y + lerp(32, 46, t));
+        ctx.fillText('100', x + 12, y + lerp(32, 46, t));
 
         ctx.font = `500 10.5px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
         ctx.fillStyle = colors.ink2;
-        ctx.fillText('5 态混沌全绿 · 零重排', x + 12, y + h - 22);
+        ctx.fillText(copy.c0Sub, x + 12, y + h - 22);
 
         const badgeR = lerp(18, 24, t);
         tracePointsCanvas(
@@ -283,16 +293,15 @@ export function createWorkbenchCanvas() {
         ctx.fillStyle = colors.accent;
         ctx.fill();
       } else if (i === 1) {
-        // Card 1: L1.5 Motion AST + Live Sparkline
         ctx.font = `600 10px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
         ctx.fillStyle = colors.ink3;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText('L1.5 动效门禁', x + 11, y + 10);
+        ctx.fillText(copy.c1Title, x + 11, y + 10);
 
         ctx.font = `800 19px 'Google Sans Flex', sans-serif`;
         ctx.fillStyle = colors.ink;
-        ctx.fillText('0.004', x + 11, y + 28);
+        ctx.fillText('15/15', x + 11, y + 28);
 
         ctx.beginPath();
         const pts = [0.76, 0.72, 0.45, 0.54, 0.28, 0.18];
@@ -309,16 +318,15 @@ export function createWorkbenchCanvas() {
         ctx.lineJoin = 'round';
         ctx.stroke();
       } else if (i === 2) {
-        // Card 2: L3 SSIM Similarity + Wave
         ctx.font = `600 10px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
         ctx.fillStyle = colors.ink3;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText('L3 像素 SSIM', x + 11, y + 10);
+        ctx.fillText(copy.c2Title, x + 11, y + 10);
 
         ctx.font = `800 19px 'Google Sans Flex', sans-serif`;
         ctx.fillStyle = colors.ink;
-        ctx.fillText('0.974', x + 11, y + 28);
+        ctx.fillText('0.98', x + 11, y + 28);
 
         ctx.beginPath();
         const segs = 22;
@@ -334,12 +342,11 @@ export function createWorkbenchCanvas() {
         ctx.lineWidth = 2.2;
         ctx.stroke();
       } else if (i === 3) {
-        // Card 3: 4-Layer Gate Chips (clean single row)
         ctx.font = `600 10px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
         ctx.fillStyle = colors.ink3;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText('四层质量门禁矩阵', x + 12, y + 10);
+        ctx.fillText(copy.c3Title, x + 12, y + 10);
 
         const gates = ['L1 WCAG', 'L1.5 rAF', 'L2 Chaos', 'L3 SSIM'];
         const chipW = (w - 24 - 15) / 4;
@@ -356,15 +363,14 @@ export function createWorkbenchCanvas() {
           ctx.fillText(g, gx + chipW * 0.5, gy + 10.5);
         });
       } else if (i === 4) {
-        // Card 4: Exact Source Coordinate Log
         ctx.font = `600 10px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
         ctx.fillStyle = colors.ink3;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText('data-sturdy-loc 源码坐标轨迹', x + 12, y + 10);
+        ctx.fillText(copy.c4Title, x + 12, y + 10);
 
         const logs = [
-          ['LONG_3X_STRESS · CardHeader.tsx:42', 'PASS'],
+          ['LONG_3X_STRESS · BillingRow.tsx:42', 'PASS'],
           ['NARROW_320PT · BottomBar.vue:88', 'PASS'],
         ];
         logs.forEach(([line, badge], lIdx) => {
@@ -389,9 +395,8 @@ export function createWorkbenchCanvas() {
       ctx.restore();
     }
 
-    ctx.restore(); // end shell clip
+    ctx.restore();
 
-    // Crisp shell border stroke
     traceRoundRect(ctx, 0, 0, sw, sh, sr);
     ctx.strokeStyle = colors.line;
     ctx.lineWidth = 1.5;
@@ -422,7 +427,12 @@ export function createWorkbenchCanvas() {
     drawFrame(curT, time);
   }
 
+  function setLocale(nextLang) {
+    lang = nextLang === 'en' ? 'en' : 'zh';
+    drawFrame(curT, performance.now() / 1000);
+  }
+
   resize();
   drawFrame(0, 0);
-  return { draw, resize, refreshTheme, setTarget: pinTarget };
+  return { draw, resize, refreshTheme, setTarget: pinTarget, setLocale };
 }

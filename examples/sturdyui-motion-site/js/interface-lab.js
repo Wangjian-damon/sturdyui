@@ -1,8 +1,8 @@
 // ==========================================================================
-// Chapter 4: Unified 3-Phase Continuous Craft & Responsive Morph Lens
+// Chapter 3: 4-Tier Gate Lens
 // Phase 1 (0.00..0.38): Zero-Reflow Canvas 2D Mobile <-> Desktop Morph
-// Phase 2 (0.34..0.72): Isometric 3D Exploded Luminance Stack (preserve-3d)
-// Phase 3 (0.68..1.00): Macro G2 Superellipse vs Arc Mathematical Curvature Comb
+// Phase 2 (0.34..0.72): Isometric 3D Exploded 4-Tier Gate Stack (preserve-3d)
+// Phase 3 (0.68..1.00): Interactive Before/After data-sturdy-loc Self-Healing
 // ==========================================================================
 
 import {
@@ -10,7 +10,6 @@ import {
   lerp,
   damp,
   smoothstep,
-  easeInOutCubic,
   prefersReducedMotion,
 } from './shared.js';
 import { createShapeSvg } from './shapes.js';
@@ -40,15 +39,12 @@ export function createCraftLens() {
   if (stackBlob) stackBlob.innerHTML = createShapeSvg('ambientBlob');
   if (lvBadge) lvBadge.insertAdjacentHTML('afterbegin', createShapeSvg('cookie12'));
 
-  const combGuidePath = document.getElementById('comb-guide-path');
-  const combCurvePath = document.getElementById('comb-curve-path');
-  const combEnvelopePath = document.getElementById('comb-envelope-path');
-  const combWhiskersPath = document.getElementById('comb-whiskers-path');
-  const btnArc = document.getElementById('comb-btn-arc');
-  const btnSuper = document.getElementById('comb-btn-super');
-  const combExpReadout = document.getElementById('comb-exp-readout');
-  const combContReadout = document.getElementById('comb-cont-readout');
+  const healCard = document.getElementById('heal-card');
+  const healStatusPill = document.getElementById('heal-status-pill');
+  const btnBefore = document.getElementById('heal-btn-before');
+  const btnAfter = document.getElementById('heal-btn-after');
 
+  let lang = 'zh';
   let activePhase = 0;
   let manualPhase = null;
   let manualPhaseUntil = 0;
@@ -58,109 +54,29 @@ export function createCraftLens() {
   let curExplode = 0.72;
   let lastExplodeWritten = -1;
 
-  let targetN = 4.4;
-  let currentN = 4.4;
-  let manualCombUntil = 0;
+  let isHealed = true;
+  let manualHealUntil = 0;
 
-  // Exact equal-arc-length resampled superellipse curvature comb (|x|^n + |y|^n = 1)
-  // Stretches corner reach smoothly from 1.0x (n=2 circular arc) toward 1.53x Apple continuous corner
-  const CX = 278;
-  const CY = 268;
-  const BASE_R = 148;
-  const LEAD = 78;
-  const WHISKER_SCALE = 5400;
-
-  function evalSuperellipse(t, n, reach) {
-    const p = 2 / n;
-    const ce = Math.max(Math.cos(t), 1e-5);
-    const se = Math.max(Math.sin(t), 1e-5);
-    const x = CX - reach * Math.pow(ce, p);
-    const y = CY - reach * Math.pow(se, p);
-
-    const tx = reach * p * Math.pow(ce, p - 1) * se;
-    const ty = -reach * p * Math.pow(se, p - 1) * ce;
-    const speedSq = tx * tx + ty * ty;
-    const speed = Math.sqrt(speedSq) || 1;
-    const nx = ty / speed;
-    const ny = -tx / speed;
-    const num = reach * reach * p * p * Math.abs(2 - p) * Math.pow(se * ce, p - 1);
-    const kappa = num / (speedSq * speed);
-    return { x, y, nx, ny, kappa };
+  function syncExplodeLabel() {
+    if (!explodeToggle) return;
+    const flat = explodePinned !== null && explodePinned < 0.5;
+    explodeToggle.textContent =
+      lang === 'en'
+        ? flat ? 'Expand 3D Gate Stack' : 'Flatten Stack'
+        : flat ? '展开 3D 门禁栈' : '还原平面视图';
   }
 
-  function renderCurvatureComb(n) {
-    if (!combCurvePath || !combEnvelopePath || !combWhiskersPath) return;
-    const morph = clamp((n - 2.0) / 2.4, 0, 1);
-    const reach = BASE_R * lerp(1.0, 1.24, morph);
-    const leadLen = Math.max(24, LEAD - (reach - BASE_R));
-
-    // Dense raw evaluation -> equal arc-length resampling so every comb tooth stands at identical spacing
-    const raw = [];
-    for (let i = 0; i < 6; i++) {
-      raw.push({ x: CX - reach, y: CY + leadLen * (1 - i / 6), nx: -1, ny: 0, kappa: 0 });
+  function applyHealState(healed) {
+    isHealed = healed;
+    if (healCard) {
+      healCard.classList.toggle('is-healed', healed);
+      healCard.classList.toggle('is-broken', !healed);
     }
-    const eps = 0.012;
-    const denseN = 120;
-    for (let i = 0; i <= denseN; i++) {
-      const t = eps + (i / denseN) * (Math.PI / 2 - eps * 2);
-      raw.push(evalSuperellipse(t, n, reach));
+    if (healStatusPill) {
+      healStatusPill.textContent = healed ? 'G: 100 · PASS' : 'G: 62 · 2 BLOCKERS';
     }
-    for (let i = 1; i <= 6; i++) {
-      raw.push({ x: CX + leadLen * (i / 6), y: CY - reach, nx: 0, ny: -1, kappa: 0 });
-    }
-
-    const cumLen = new Float64Array(raw.length);
-    for (let i = 1; i < raw.length; i++) {
-      cumLen[i] = cumLen[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y);
-    }
-    const totalLen = cumLen[raw.length - 1] || 1;
-    const toothCount = 54;
-    const samples = [];
-    for (let i = 0, j = 0; i <= toothCount; i++) {
-      const targetS = (i / toothCount) * totalLen;
-      while (j < raw.length - 2 && cumLen[j + 1] < targetS) j++;
-      const span = Math.max(1e-6, cumLen[j + 1] - cumLen[j]);
-      const f = clamp((targetS - cumLen[j]) / span, 0, 1);
-      const a = raw[j];
-      const b = raw[j + 1];
-      samples.push({
-        x: lerp(a.x, b.x, f),
-        y: lerp(a.y, b.y, f),
-        nx: lerp(a.nx, b.nx, f),
-        ny: lerp(a.ny, b.ny, f),
-        kappa: lerp(a.kappa, b.kappa, f),
-      });
-    }
-
-    let curveD = '';
-    let envD = '';
-    let whiskersD = '';
-    samples.forEach((pt, idx) => {
-      const len = Math.min(pt.kappa * WHISKER_SCALE, 108);
-      const ex = pt.x + pt.nx * len;
-      const ey = pt.y + pt.ny * len;
-      const cmd = idx === 0 ? 'M' : 'L';
-      curveD += `${cmd} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} `;
-      envD += `${cmd} ${ex.toFixed(1)} ${ey.toFixed(1)} `;
-      if (len > 0.8) {
-        whiskersD += `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)} `;
-      }
-    });
-
-    combGuidePath?.setAttribute(
-      'd',
-      `M ${(CX - reach).toFixed(1)} ${(CY + leadLen).toFixed(1)} L ${(CX - reach).toFixed(1)} ${(CY - reach).toFixed(1)} L ${(CX + leadLen).toFixed(1)} ${(CY - reach).toFixed(1)}`
-    );
-    combCurvePath.setAttribute('d', curveD);
-    combEnvelopePath.setAttribute('d', envD);
-    combWhiskersPath.setAttribute('d', whiskersD);
-
-    if (combExpReadout) combExpReadout.textContent = `n = ${n.toFixed(2)}`;
-    if (combContReadout) {
-      combContReadout.textContent = n < 2.35 ? 'G1 · 曲率断崖突变' : 'G2 · 曲率连续归零';
-    }
-    if (btnArc) btnArc.classList.toggle('is-active', n < 3.1);
-    if (btnSuper) btnSuper.classList.toggle('is-active', n >= 3.1);
+    btnBefore?.classList.toggle('is-active', !healed);
+    btnAfter?.classList.toggle('is-active', healed);
   }
 
   function applyPane(el, alpha, scale, shiftY) {
@@ -175,7 +91,6 @@ export function createCraftLens() {
     }
   }
 
-  // Interactive phase pill jump (discrete in-place switch on mobile OR prefers-reduced-motion)
   const PHASE_ANCHORS = [0.16, 0.54, 0.88];
   phaseBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -201,25 +116,17 @@ export function createCraftLens() {
 
   explodeToggle?.addEventListener('click', () => {
     explodePinned = explodePinned === 0.08 ? 0.92 : 0.08;
-    explodeToggle.textContent = explodePinned < 0.5 ? '展开 3D 层级' : '还原平面视图';
+    syncExplodeLabel();
   });
 
-  btnArc?.addEventListener('click', () => {
-    targetN = 2.0;
-    manualCombUntil = performance.now() + 3800;
-    if (prefersReducedMotion()) {
-      currentN = targetN;
-      renderCurvatureComb(currentN);
-    }
+  btnBefore?.addEventListener('click', () => {
+    manualHealUntil = performance.now() + 4500;
+    applyHealState(false);
   });
 
-  btnSuper?.addEventListener('click', () => {
-    targetN = 4.4;
-    manualCombUntil = performance.now() + 3800;
-    if (prefersReducedMotion()) {
-      currentN = targetN;
-      renderCurvatureComb(currentN);
-    }
+  btnAfter?.addEventListener('click', () => {
+    manualHealUntil = performance.now() + 4500;
+    applyHealState(true);
   });
 
   if (stackScene && window.matchMedia('(hover: hover)').matches) {
@@ -255,7 +162,6 @@ export function createCraftLens() {
     curPhaseProgress = reduced ? desiredP : damp(curPhaseProgress, desiredP, 11, dt);
     const p = curPhaseProgress;
 
-    // Continuous overlapping envelopes across all 3 phases (ZERO hard cuts!)
     const a0 = 1 - smoothstep(0.32, 0.42, p);
     const a1 = smoothstep(0.32, 0.43, p) * (1 - smoothstep(0.65, 0.75, p));
     const a2 = smoothstep(0.66, 0.76, p);
@@ -269,15 +175,14 @@ export function createCraftLens() {
     );
     applyPane(copyPanes[2], a2, 1, reduced ? 0 : lerp(18, 0, smoothstep(0.66, 0.76, p)));
 
-    // Right stage camera continuity: morph zooms slightly out into 3D stack -> zooms into corner comb
     applyPane(stagePanes[0], a0, reduced ? 1 : lerp(1, 0.92, smoothstep(0.32, 0.42, p)), 0);
     applyPane(
       stagePanes[1],
       a1,
-      reduced ? 1 : lerp(0.92, 1, smoothstep(0.32, 0.43, p)) * lerp(1, 1.08, smoothstep(0.65, 0.75, p)),
+      reduced ? 1 : lerp(0.92, 1, smoothstep(0.32, 0.43, p)) * lerp(1, 1.06, smoothstep(0.65, 0.75, p)),
       0
     );
-    applyPane(stagePanes[2], a2, reduced ? 1 : lerp(0.9, 1, smoothstep(0.66, 0.76, p)), 0);
+    applyPane(stagePanes[2], a2, reduced ? 1 : lerp(0.92, 1, smoothstep(0.66, 0.76, p)), 0);
 
     const nextIdx = p < 0.37 ? 0 : p < 0.70 ? 1 : 2;
     if (nextIdx !== activePhase) {
@@ -285,17 +190,15 @@ export function createCraftLens() {
       phaseBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.craftPhase) === activePhase));
     }
 
-    // Phase 1: Zero-reflow Canvas 2D Mobile <-> Desktop Morph
     if (a0 > 0.02) {
       const morphT = clamp((p - 0.04) / 0.28, 0, 1);
       workbench.draw(morphT, dt, time, isScrolling);
     }
 
-    // Phase 2: 3D Exploded Layer Stack (opens cleanly 0.35 -> 0.55, collapses smoothly 0.62 -> 0.74 into corner!)
     if (a1 > 0.02) {
       const openUp = smoothstep(0.34, 0.52, p);
-      const flattenForCorner = 1 - smoothstep(0.62, 0.74, p) * 0.75;
-      const scrollExp = isDiscrete ? 0.75 : clamp(openUp * flattenForCorner, 0.12, 0.96);
+      const flattenForNext = 1 - smoothstep(0.62, 0.74, p) * 0.75;
+      const scrollExp = isDiscrete ? 0.75 : clamp(openUp * flattenForNext, 0.12, 0.96);
       const desiredExp = explodePinned !== null ? explodePinned : scrollExp;
       curExplode = reduced ? desiredExp : damp(curExplode, desiredExp, 10, dt);
       if (Math.abs(curExplode - lastExplodeWritten) > 0.0005) {
@@ -304,15 +207,11 @@ export function createCraftLens() {
       }
     }
 
-    // Phase 3: Mathematical Curvature Comb (scrubs Arc n=2.0 -> Superellipse n=4.4 smoothly!)
-    if (a2 > 0.02) {
-      if (!isDiscrete && isScrolling && now > manualCombUntil) {
-        const combT = clamp((p - 0.74) / 0.20, 0, 1);
-        targetN = lerp(2.0, 4.4, easeInOutCubic(combT));
-      }
-      if (Math.abs(targetN - currentN) > 0.004) {
-        currentN = reduced ? targetN : damp(currentN, targetN, 10, dt);
-        renderCurvatureComb(currentN);
+    // Phase 3: Scroll smoothly switches from Before (broken layout) -> After (self-healed G=100)
+    if (a2 > 0.02 && !isDiscrete && isScrolling && now > manualHealUntil) {
+      const shouldBeHealed = p >= 0.84;
+      if (shouldBeHealed !== isHealed) {
+        applyHealState(shouldBeHealed);
       }
     }
   }
@@ -322,7 +221,6 @@ export function createCraftLens() {
     if (window.innerWidth > 1060 && !prefersReducedMotion()) {
       manualPhase = null;
     } else {
-      // Snap to nearest discrete phase anchor so desktop->mobile mid-crossfade never ghosts
       const snapAnchor = PHASE_ANCHORS[activePhase] ?? 0.16;
       curPhaseProgress = snapAnchor;
       manualPhase = snapAnchor;
@@ -330,12 +228,20 @@ export function createCraftLens() {
     }
   }
 
-  renderCurvatureComb(currentN);
+  function setLocale(nextLang) {
+    lang = nextLang === 'en' ? 'en' : 'zh';
+    syncExplodeLabel();
+    workbench.setLocale(lang);
+  }
+
+  syncExplodeLabel();
+  applyHealState(true);
   update(0, 0.016, 0, false);
 
   return {
     update,
     resize,
+    setLocale,
     refreshTheme: () => workbench.refreshTheme(),
   };
 }
