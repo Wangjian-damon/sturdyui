@@ -2,6 +2,29 @@
 
 All notable changes to Sturdy UI (`sturdyui` and `@sturdyui/*`) are documented in this file.
 
+## [0.3.0] - 2026-12-30
+
+### Added
+- **Scroll Choreography DNA, Runtime GPU/Shader Interception & Safe Interactive State-Machine Probing (`@sturdyui/ingestors`)**:
+  - Multi-depth sticky scroll choreography analysis (prioritizing motion-bearing DOM/Canvas/SVG/3D layers with frame-damped sampling) plus bounded CSS 3D, Houdini `@property`, `linear()` spring, and Canvas 2D blueprint extraction into `MOTION.md` Section 6.
+  - Zero-side-effect `addInitScript` WebGL/WebGL2/WebGPU runtime shader & uniform interception (bypassing JS bundler minification and string obfuscation) plus external 3D/runtime asset sniffing (`.glb`, `.gltf`, `.hdr`, `.ktx2`, `.riv`, `.lottie`, `.splat`, 3D WASM).
+  - Project-agnostic safe non-scroll interactive state-machine & WAAPI transition probing (tabs, theme/accent switches, disclosures, dialogs, segmented controls) with strict navigation/destructive-action guards.
+- **Micro-Craft DNA & Ambient Motion Density Detection (`@sturdyui/protocol`, `@sturdyui/ingestors`)**:
+  - Linear-time `extractMicroCraftDna()` capturing typography fullness (H1 weight, tracking, loaded font faces, variable font axes), `corner-shape: superellipse(...)` exponents + visual radius compensation factors, exponential inertia time constants ($\tau$), Gaussian proximity waves, M3 `border-radius` spring shape-morphs, and tonal dissolve durations.
+  - Full-document `computeAmbientMotionDensity()` measuring live scroll-animated SVG `<path>` mutations, active scroll-mutating layers, organic `clip-path: path(...)` wavefronts, cross-chapter accent shifts, staggered split-letter parallax, and pointer parallax — eliminating presence-only false 100/100 scores.
+- **Objective Cross-Webpage Choreography Parity & Offline Filmstrip Board (`sturdyui parity`, 11th MCP tool `sturdyui_compare_choreography_parity`)**:
+  - Compares a reference webpage against a target implementation across rendering primitives, sticky choreography patterns, interactive state transitions, runtime GPU/3D assets, Micro-Craft fidelity, Ambient Background Density, and 96-frame scroll continuity telemetry (`p50`/`p95`, `CLS`, `hardJumps`).
+  - Exports a zero-CDN single-file HTML Choreography Parity & Synchronized Key-Frame Filmstrip board (`@sturdyui/probes-host`) with strict base64 raster URI validation and HTML escaping.
+- **Gate L1.5 rAF Reflow AST Guards (`@sturdyui/project-profiler`)**:
+  - Added `no-raf-layout-thrash` and `no-raf-layout-write` Babel AST rules (15 static motion rules total) plus lossless `MOTION.md` Section 6 round-trip serialization/parsing.
+- **Official One-Take 120fps Website (`examples/sturdyui-motion-site`) & GitHub Pages Promotion**:
+  - Dogfooded vanilla HTML/CSS/ESM official homepage featuring bidirectional scrolling wave seams, 180-sample morphing organic backdrop forms, scroll-driven multi-skin organic `clip-path: path(...)` theme wavefronts, cross-chapter accent flow, equal-arc-length G2 curvature comb, interactive 4-role capability/boundary & AI model pairing guide (`#personas`), and bilingual `中文`/`EN` switcher.
+  - Promoted to the GitHub Pages root homepage (`/`), with the 4-app interactive showcase gallery preserved at `/gallery/` and all direct demo paths unchanged.
+
+### Changed
+- Added transparent 4-role capability boundaries (AI Vibe Coders, Frontend Engineers, Backend Developers, PMs & UI Designers) and AI model pairing guidance to `README.md`, `README.zh-CN.md`, and the official website.
+- Tuned `vitest.config.ts` worker pool limits (`1..3` local / `1..2` on CI) and `testTimeout` (`60000` local / `90000` on CI) to prevent parallel Playwright Chromium starvation on multi-core hosts and software-rendered CI runners.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

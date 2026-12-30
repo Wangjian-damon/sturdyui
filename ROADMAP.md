@@ -40,12 +40,17 @@ Sturdy UI is a project-agnostic UI design/motion contract compiler and dual-loop
   - Added one-shot `--device mobile | web | both` verification and human-readable CLI check reports.
   - Lazy-loaded built-in `node:sqlite` so core workflows run on Node.js 20 LTS (`>= 20.0.0`) with optional `>= 22.13.0` SQLite persistence.
   - Added the React 19 + TypeScript MintLedger dark fintech dashboard showcase (`examples/mintledger-dashboard`) to the GitHub Pages interactive gallery.
+- [x] **v0.3.0 — Continuous Choreography DNA, Runtime GPU/Shader Hook, Micro-Craft & Ambient Density Parity Gate, Official One-Take Website**
+  - Upgraded `@sturdyui/ingestors` with multi-depth sticky scroll choreography probing (96 prioritized motion nodes + 6-frame damping), bounded CSS/3D/spring/Canvas reference blueprint extraction, zero-side-effect `addInitScript` WebGL/WebGL2/WebGPU runtime shader & uniform interception (bypassing JS bundler obfuscation), 3D/runtime asset sniffing (`.glb/.gltf/.hdr/.ktx2/.riv/.lottie/.splat`/3D WASM), safe non-scroll interactive state-machine + WAAPI animation probing, **Micro-Craft DNA** (typography fullness, `superellipse` curvature + visual radius compensation, inertial damping $\tau$, Gaussian proximity, M3 shape-morph springs), and **Ambient Motion Density** (scroll-animated SVG paths, cross-chapter scroll accent shifts, organic `clip-path: path(...)` wavefronts, staggered letter parallax, pointer parallax).
+  - Extended `@sturdyui/project-profiler` with Gate L1.5 Babel AST rules (`no-raf-layout-thrash`, `no-raf-layout-write`, 15 rules total) and lossless `MOTION.md` Section 6 blueprint/GPU/interaction/micro-craft/ambient-density round-trip sync.
+  - Added objective cross-webpage `compareChoreographyParity()`, zero-CDN offline HTML Parity & Synchronized Key-Frame Filmstrip board (`@sturdyui/probes-host`), CLI `sturdyui parity`, and MCP tool `sturdyui_compare_choreography_parity` (11 MCP tools total).
+  - Shipped the dogfooded one-take 120fps Sturdy UI official website (`examples/sturdyui-motion-site`) with bidirectional scrolling wave seams, 180-sample morphing organic backdrop forms, scroll-driven multi-skin organic `clip-path: path(...)` theme wavefronts, cross-chapter accent flow, equal-arc-length G2 curvature comb, split-letter parallax, and interactive 4-role/AI-model guidance — deployed as the GitHub Pages root homepage (`/`) alongside the 4-app gallery (`/gallery/`), validated at `100/100` static motion craft and `100/100 PASS` (`Ambient Density 100%`, `Micro-Craft 100%`, `CLS 0.0018`, `hardJumps = 0`) live parity against `FlClash/zh/`.
 
 ---
 
 ## Upcoming Roadmap
 
-- [ ] **v0.3 — Sturdy UI Studio (Interactive MCP App, SEP-1865)**
+- [ ] **v0.4 — Sturdy UI Studio (Interactive MCP App, SEP-1865)**
   - Inline and side-pane signoff cockpit rendered directly inside MCP App hosts (Antigravity, etc.) via SEP-1865 MCP Apps UI resources.
   - Interactive 5-state chaos switcher (`BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, `NARROW_320PT`) with live violation bounding-box overlays.
   - Click-to-jump source coordinate navigation (`data-sturdy-loc`) and selective fix dispatch back to coding agents.

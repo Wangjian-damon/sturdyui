@@ -1,6 +1,6 @@
 {
   "name": "sturdyui-monorepo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "description": "Sturdy UI — AI-generated UI that survives real content. Design/motion contract compiler & chaos-geometry verification harness.",

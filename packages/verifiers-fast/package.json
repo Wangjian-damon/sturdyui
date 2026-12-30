@@ -1,6 +1,6 @@
 {
   "name": "@sturdyui/verifiers-fast",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Playwright Chromium fast-loop verification engine: 4-tier gate (intent, WCAG/runtime hygiene, motion runtime, 5-state chaos geometry, SSIM pixel diff) and ratchet convergence.",
   "license": "MIT",
   "type": "module",
