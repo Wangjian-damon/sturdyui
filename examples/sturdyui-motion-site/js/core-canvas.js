@@ -228,10 +228,11 @@ export function createCoreEngine() {
 
     if (polarAnchor) {
       const pr = polarAnchor.getBoundingClientRect();
+      const isCompact = width <= 899;
       cachedPolar = {
         x: pr.left - hostRect.left + pr.width * 0.5,
         y: pr.top - hostRect.top + pr.height * 0.5,
-        r: Math.min(pr.width, pr.height) * 0.4,
+        r: Math.min(pr.width * (isCompact ? 0.27 : 0.30), pr.height * (isCompact ? 0.34 : 0.36)),
       };
     }
 
@@ -449,7 +450,7 @@ export function createCoreEngine() {
       ctx.restore();
     }
 
-    // 3. Stage C: Factual Engineering Coverage Polar Radar
+    // 3. Stage C Guides: Concentric Engineering Polar Grid & Spokes (underneath polygons)
     const metricObj = GATE_SPEC_DATA[activeMetric] || GATE_SPEC_DATA.coverage;
     const target = metricObj.modes[activeMode] || metricObj.modes.all;
     for (let i = 0; i < 6; i++) {
@@ -461,18 +462,17 @@ export function createCoreEngine() {
       ctx.save();
       ctx.globalAlpha = alphaC;
       const { x: px, y: py, r: maxR } = cachedPolar;
-      const axes = lang === 'en' ? metricObj.axesEn : metricObj.axesZh;
 
       const bgShape = morphShapePoints('cookie12', 'sunny10', 0.5);
-      tracePointsCanvas(ctx, bgShape, px, py, maxR * 1.18, reduced ? 0 : time * 0.08);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+      tracePointsCanvas(ctx, bgShape, px, py, maxR * 1.14, reduced ? 0 : time * 0.06);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
       ctx.fill();
 
-      [0.35, 0.68, 1].forEach((scale) => {
+      [0.33, 0.66, 1].forEach((scale) => {
         ctx.beginPath();
         ctx.arc(px, py, maxR * scale, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = scale === 1 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.20)';
+        ctx.lineWidth = scale === 1 ? 1.25 : 1;
         ctx.setLineDash(scale < 1 ? [3, 5] : []);
         ctx.stroke();
       });
@@ -483,26 +483,21 @@ export function createCoreEngine() {
         ctx.beginPath();
         ctx.moveTo(px, py);
         ctx.lineTo(px + Math.cos(ang) * maxR, py + Math.sin(ang) * maxR);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1;
         ctx.stroke();
-
-        ctx.font = `600 12px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(axes[i], px + Math.cos(ang) * (maxR + 24), py + Math.sin(ang) * (maxR + 18));
       }
       ctx.restore();
     }
 
-    // 4. Shared Hero White Anchor: A -> B Hub -> C Polar Contour
+    // 4. Shared Hero White Anchor: A -> B Hub (solid white) -> C Polar Radar (crisp translucent fill + solid stroke + vertices)
     const aToB = easeInOutCubic(smoothstep(0.20, 0.36, progress));
     const bToC = easeInOutCubic(smoothstep(0.60, 0.78, progress));
 
     const anchorX = lerp(lerp(centerX, cachedHub.x, aToB), cachedPolar.x, bToC);
     const anchorY = lerp(lerp(centerY, cachedHub.y, aToB), cachedPolar.y, bToC);
     const anchorR = lerp(lerp(baseR * 0.68, cachedHub.r, aToB), cachedPolar.r, bToC);
-    const anchorAlpha = lerp(0.22, 0.96, Math.max(aToB, bToC));
+    const anchorFillAlpha = lerp(lerp(0.22, 0.96, aToB), 0.24, bToC);
     const anchorRot = reduced ? 0 : (1 - bToC) * time * 0.32;
 
     const cookiePts = getShapePoints('cookie12');
@@ -517,22 +512,71 @@ export function createCoreEngine() {
 
     ctx.save();
     tracePointsCanvas(ctx, sharedPts, anchorX, anchorY, anchorR, anchorRot);
-    ctx.fillStyle = `rgba(255, 255, 255, ${anchorAlpha.toFixed(3)})`;
+    ctx.fillStyle = `rgba(255, 255, 255, ${anchorFillAlpha.toFixed(3)})`;
     ctx.fill();
+    if (bToC > 0.08) {
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.95 * bToC).toFixed(3)})`;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
     ctx.restore();
 
-    if (alphaC > 0.05) {
+    // 5. Stage C Baseline Inner Contour, Sturdy Vertex Dots & Top-Layer Non-Overlapping Labels
+    if (alphaC > 0.03) {
       ctx.save();
       ctx.globalAlpha = alphaC;
+      const { x: px, y: py, r: maxR } = cachedPolar;
+      const axes = lang === 'en' ? metricObj.axesEn : metricObj.axesZh;
+
+      // Baseline Raw Prompt inner dashed comparison polygon
       const basePts = sampleRadarPoints(curBase, 96);
-      tracePointsCanvas(ctx, basePts, cachedPolar.x, cachedPolar.y, cachedPolar.r, 0);
-      ctx.fillStyle = 'rgba(8, 18, 14, 0.24)';
+      tracePointsCanvas(ctx, basePts, px, py, maxR, 0);
+      ctx.fillStyle = 'rgba(6, 22, 16, 0.34)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 5]);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Crisp Sturdy UI vertex nodes on the 6 axes
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const vr = maxR * curSturdy[i];
+        const vx = px + Math.cos(ang) * vr;
+        const vy = py + Math.sin(ang) * vr;
+        ctx.beginPath();
+        ctx.arc(vx, vy, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(6, 48, 34, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // 6 Axis Labels painted LAST (above everything) with outward directional alignment — zero collision!
+      const isCompact = width <= 899;
+      const labelPad = isCompact ? 11 : 16;
+      const labelFontSize = isCompact ? 10.5 : 12.5;
+      ctx.font = `600 ${labelFontSize}px 'Google Sans Flex', system-ui, -apple-system, 'PingFang SC', sans-serif`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        const lx = px + cos * (maxR + labelPad);
+        const ly = py + sin * (maxR + labelPad);
+
+        if (Math.abs(cos) < 0.2) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = sin < 0 ? 'bottom' : 'top';
+        } else {
+          ctx.textAlign = cos > 0 ? 'left' : 'right';
+          ctx.textBaseline = 'middle';
+        }
+        ctx.fillText(axes[i], lx, ly);
+      }
       ctx.restore();
     }
   }
