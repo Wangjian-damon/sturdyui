@@ -1,16 +1,11 @@
 #!/usr/bin/env node
 /**
- * Renders 18-second, 1080p (1920x1080 @ 30fps) X/Twitter-ready native H.264 MP4
- * launch videos directly from the live Sturdy UI official website (`examples/sturdyui-motion-site/`).
+ * Renders 18-second, 1080p (1920x1080 @ 30fps) outcome-first X/Twitter launch videos:
+ * "Drop ANY reference (URL / design ref / screenshot / 1 sentence) -> Get a real app fast."
  *
  * Outputs (ignored by git under .sturdyui-out/launch/):
  *   - .sturdyui-out/launch/sturdyui-launch-en.mp4
  *   - .sturdyui-out/launch/sturdyui-launch-zh.mp4
- *
- * Usage:
- *   node scripts/render-launch-video.mjs            # renders both EN and ZH
- *   node scripts/render-launch-video.mjs --lang en  # renders EN only
- *   node scripts/render-launch-video.mjs --lang zh  # renders ZH only
  */
 import { execFileSync, spawn } from 'node:child_process';
 import http from 'node:http';
@@ -34,7 +29,7 @@ const OUT_DIR = join(REPO_ROOT, '.sturdyui-out', 'launch');
 
 const FPS = 30;
 const VIEWPORT = { width: 1280, height: 720 };
-const DEVICE_SCALE_FACTOR = 1.5; // 1280x720 @ 1.5x = exact native 1920x1080 Retina
+const DEVICE_SCALE_FACTOR = 1.5; // 1280x720 @ 1.5x = native 1920x1080
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -50,7 +45,7 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-const BRAND_MARK_SVG = `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+const BRAND_MARK_SVG = `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
   <path d="M16 2.5 C18.2 2.5 19.4 4.8 21.4 5.6 C23.4 6.4 25.9 5.5 27.3 7.1 C28.7 8.7 27.6 11.1 28.4 13.1 C29.2 15.1 31.2 16.5 30.8 18.7 C30.4 20.9 28 21.6 27.2 23.6 C26.4 25.6 27.2 28.1 25.4 29.3 C23.6 30.5 21.4 29.1 19.4 29.7 C17.4 30.3 15.9 32 13.8 31.4 C11.7 30.8 11.1 28.4 9.1 27.6 C7.1 26.8 4.6 27.7 3.4 26 C2.2 24.3 3.4 22 2.7 20 C2 18 0.3 16.4 0.8 14.3 C1.3 12.2 3.7 11.6 4.6 9.6 C5.5 7.6 4.8 5.1 6.5 3.9 C8.2 2.7 10.4 4 12.4 3.4 C14.2 2.8 14.7 2.5 16 2.5 Z" fill="currentColor" opacity="0.18"/>
   <rect x="6.5" y="6.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
   <path d="M11.5 16.3 L14.7 19.5 L20.8 13" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"/>
@@ -94,7 +89,7 @@ function spawnFfmpegPipe(outPath) {
       '-vcodec', 'mjpeg',
       '-framerate', String(FPS),
       '-i', '-',
-      '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
+      '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv,format=yuv420p',
       '-c:v', 'libx264',
       '-preset', 'medium',
       '-crf', '17',
@@ -133,6 +128,7 @@ function spawnFfmpegPipe(outPath) {
       await done;
     },
     abort() {
+      done.catch(() => {});
       try {
         proc.kill('SIGKILL');
       } catch {
@@ -142,50 +138,56 @@ function spawnFfmpegPipe(outPath) {
   };
 }
 
-async function installCaptionOverlay(page) {
+async function installOutcomePill(page) {
   await page.evaluate(() => {
-    if (document.getElementById('launch-caption-pill')) return;
+    if (document.getElementById('launch-outcome-pill')) return;
     const pill = document.createElement('div');
-    pill.id = 'launch-caption-pill';
+    pill.id = 'launch-outcome-pill';
     Object.assign(pill.style, {
       position: 'fixed',
-      top: '14px',
+      top: '12px',
       left: '50%',
       transform: 'translateX(-50%)',
       zIndex: '99999',
       display: 'inline-flex',
       alignItems: 'center',
-      gap: '9px',
-      padding: '7px 16px',
+      gap: '10px',
+      padding: '8px 18px',
       borderRadius: '999px',
-      background: 'rgba(10, 22, 18, 0.86)',
-      border: '1px solid rgba(52, 211, 153, 0.34)',
-      boxShadow: '0 10px 28px rgba(0, 0, 0, 0.28)',
+      background: 'rgba(9, 20, 17, 0.90)',
+      border: '1px solid rgba(52, 211, 153, 0.42)',
+      boxShadow: '0 12px 30px rgba(0, 0, 0, 0.30)',
       backdropFilter: 'blur(12px)',
-      color: '#ecfdf5',
+      color: '#f0fdf7',
       fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Inter", sans-serif',
-      fontSize: '13px',
-      fontWeight: '680',
+      fontSize: '13.5px',
+      fontWeight: '700',
       letterSpacing: '-0.01em',
       whiteSpace: 'nowrap',
       pointerEvents: 'none',
       opacity: '0',
-      transition: 'opacity 220ms ease',
+      transition: 'opacity 180ms ease',
     });
-    pill.innerHTML = `<span style="width:7px;height:7px;border-radius:999px;background:#34d399;box-shadow:0 0 8px #34d399;flex-shrink:0;"></span><span id="launch-caption-text"></span>`;
+    pill.innerHTML =
+      `<span id="launch-pill-tag" style="padding:2px 8px;border-radius:999px;background:rgba(52,211,153,0.18);color:#34d399;font-family:'SF Mono',ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:750;"></span>` +
+      `<span id="launch-pill-text"></span>`;
     document.body.appendChild(pill);
   });
 }
 
-async function setCaption(page, text, visible = true) {
+async function setOutcomePill(page, tag, text, visible = true) {
   await page.evaluate(
-    ({ t, vis }) => {
-      const pill = document.getElementById('launch-caption-pill');
-      const el = document.getElementById('launch-caption-text');
-      if (el && el.textContent !== t) el.textContent = t;
+    ({ tg, tx, vis }) => {
+      const pill = document.getElementById('launch-outcome-pill');
+      const tagEl = document.getElementById('launch-pill-tag');
+      const txtEl = document.getElementById('launch-pill-text');
+      const topBar = document.getElementById('top-bar');
+      if (tagEl && tagEl.textContent !== tg) tagEl.textContent = tg;
+      if (txtEl && txtEl.textContent !== tx) txtEl.textContent = tx;
       if (pill) pill.style.opacity = vis ? '1' : '0';
+      if (topBar) topBar.style.opacity = vis ? '0' : '';
     },
-    { t: text, vis: visible }
+    { tg: tag, tx: text, vis: visible }
   );
 }
 
@@ -204,24 +206,196 @@ async function tickAnimation(page, rAFCount = 2) {
   );
 }
 
+function buildIntroHookHtml(lang) {
+  const isZh = lang === 'zh';
+  const copy = isZh
+    ? {
+        eyebrow: 'Sturdy UI · Claude Code / Cursor / Antigravity 插件',
+        h1Top: '丢给 AI 任意参考，',
+        h1Acc: '几分钟拿到',
+        h1End: '真应用。',
+        sub: '不用懂前端、不吃廉价 AI 模板、也不用自己瞪眼改 CSS 错位',
+        cards: [
+          { tag: '1 个网页链接', out: '复刻同款 120fps 丝滑官网' },
+          { tag: '1 张设计参考', out: '桌面 + 手机双端真应用' },
+          { tag: '1 张随手截图', out: '高质感可点击 App' },
+          { tag: '只说 1 句话', out: '零设计稿出成品并自动修好错位' },
+        ],
+      }
+    : {
+        eyebrow: 'Sturdy UI · For Claude Code, Cursor & Antigravity',
+        h1Top: 'Drop any reference.',
+        h1Acc: 'Get a real app',
+        h1End: ' in minutes.',
+        sub: 'No generic AI templates. No manual CSS bug-hunting. Real Web Apps & Mini Programs.',
+        cards: [
+          { tag: '1 Webpage URL', out: '120fps Interactive Website' },
+          { tag: '1 Design Ref', out: 'Desktop + Mobile Web App' },
+          { tag: '1 Screenshot', out: 'Polished Clickable App' },
+          { tag: '1 Sentence', out: 'Zero-Figma App, Auto-Fixed' },
+        ],
+      };
+
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: #08110e;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Inter", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 44px 72px;
+    background:
+      radial-gradient(840px 520px at 50% 18%, rgba(16, 185, 129, 0.24), transparent 68%),
+      radial-gradient(560px 400px at 85% 90%, rgba(8, 145, 178, 0.14), transparent 64%),
+      linear-gradient(160deg, #091411 0%, #0d1117 62%, #08120f 100%);
+  }
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(52, 211, 153, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(52, 211, 153, 0.055) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 42%, transparent 100%);
+  }
+  .eyebrow {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(52, 211, 153, 0.12);
+    border: 1px solid rgba(52, 211, 153, 0.30);
+    color: #6ee7b7;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .eyebrow svg { color: #34d399; }
+  h1 {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    font-size: ${isZh ? 58 : 62}px;
+    line-height: ${isZh ? 1.15 : 1.07};
+    font-weight: 840;
+    letter-spacing: ${isZh ? '-0.025em' : '-0.04em'};
+    color: #f0fdf7;
+  }
+  h1 .acc { color: #34d399; }
+  .sub {
+    position: relative;
+    z-index: 2;
+    font-size: 20px;
+    color: #a6c4b8;
+    font-weight: 450;
+    text-align: center;
+  }
+  .cards {
+    position: relative;
+    z-index: 2;
+    margin-top: 10px;
+    width: 100%;
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 20px 24px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(52, 211, 153, 0.24);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  }
+  .tag {
+    padding: 7px 14px;
+    border-radius: 10px;
+    background: rgba(52, 211, 153, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.30);
+    color: #6ee7b7;
+    font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    font-size: 14.5px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .arrow {
+    color: #34d399;
+    font-size: 20px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .out {
+    flex: 1;
+    color: #f0fdf7;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="grid"></div>
+    <div class="eyebrow">${BRAND_MARK_SVG}<span>${copy.eyebrow}</span></div>
+    <h1>${copy.h1Top}<br><span class="acc">${copy.h1Acc}</span>${copy.h1End}</h1>
+    <p class="sub">${copy.sub}</p>
+    <div class="cards">
+      ${copy.cards
+        .map(
+          (c) => `
+      <div class="card">
+        <span class="tag">${c.tag}</span>
+        <span class="arrow">&rarr;</span>
+        <span class="out">${c.out}</span>
+      </div>`
+        )
+        .join('')}
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
 function buildOutroHtml(lang) {
   const isZh = lang === 'zh';
   const copy = isZh
     ? {
-        badge: 'v0.3.0 · MIT 开源 · MCP + CLI',
-        h1Top: 'AI 生成的界面，',
-        h1Acc: '经得起',
-        h1End: '真实内容考验。',
-        sub: '30 秒一行命令接入 Claude Code、Cursor 与 Antigravity · 100% 本地运行',
-        chips: ['设计稿 / 截图 / 网页 URL / 一句话', '5 态混沌几何 G = 100', '15 条动效与 rAF AST'],
+        badge: '30 秒装好 · 免费开源 MIT · 100% 本地',
+        h1Top: '把参考图变成真应用，',
+        h1Acc: '一行命令',
+        h1End: '直接开用。',
+        sub: '自动接入 Claude Code、Cursor 与 Antigravity · 快模型也能稳跑 G = 100',
+        chips: ['无需懂前端/CSS', '后台自动修好手机端与长文案错位', '网页 + 微信小程序通用'],
       }
     : {
-        badge: 'v0.3.0 · Open Source MIT · MCP + CLI',
-        h1Top: 'AI-generated UI that',
-        h1Acc: 'survives',
-        h1End: ' real content.',
-        sub: 'One command wires Claude Code, Cursor & Antigravity in 30s · 100% Local',
-        chips: ['Figma · Webpage URL · Screenshot · 1 Sentence', '5-State Chaos G = 100', '15 Motion & rAF AST'],
+        badge: '30s Setup · Free Open-Source MIT · 100% Local',
+        h1Top: 'Turn any reference into a real app,',
+        h1Acc: 'starting in 30s.',
+        h1End: '',
+        sub: 'Auto-wires Claude Code, Cursor & Antigravity · Even fast models ship clean UI',
+        chips: ['No Frontend Skills Needed', 'Auto-Fixes Overlaps & Clipping', 'Web Apps + Mini Programs'],
       };
 
   return `<!doctype html>
@@ -246,7 +420,7 @@ function buildOutroHtml(lang) {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 24px;
+    gap: 22px;
     padding: 48px 64px;
     background:
       radial-gradient(760px 500px at 50% 24%, rgba(16, 185, 129, 0.24), transparent 68%),
@@ -296,10 +470,10 @@ function buildOutroHtml(lang) {
     position: relative;
     z-index: 2;
     text-align: center;
-    font-size: ${isZh ? 56 : 60}px;
-    line-height: ${isZh ? 1.16 : 1.08};
+    font-size: ${isZh ? 54 : 52}px;
+    line-height: ${isZh ? 1.16 : 1.1};
     font-weight: 820;
-    letter-spacing: ${isZh ? '-0.025em' : '-0.04em'};
+    letter-spacing: ${isZh ? '-0.025em' : '-0.035em'};
     color: #f0fdf7;
   }
   h1 .acc { color: #34d399; }
@@ -318,13 +492,13 @@ function buildOutroHtml(lang) {
     display: inline-flex;
     align-items: center;
     gap: 14px;
-    padding: 18px 34px;
+    padding: 18px 36px;
     border-radius: 18px;
     background: #050a08;
     border: 1.5px solid rgba(52, 211, 153, 0.55);
-    box-shadow: 0 20px 54px rgba(16, 185, 129, 0.22), 0 0 0 4px rgba(52, 211, 153, 0.08);
+    box-shadow: 0 20px 54px rgba(16, 185, 129, 0.24), 0 0 0 4px rgba(52, 211, 153, 0.08);
     font-family: "SF Mono", ui-monospace, Menlo, monospace;
-    font-size: 28px;
+    font-size: 29px;
     font-weight: 750;
     color: #f0fdf7;
   }
@@ -388,28 +562,44 @@ function buildOutroHtml(lang) {
 
 async function renderLanguageVideo(browser, baseUrl, lang, workDir) {
   const isZh = lang === 'zh';
-  const captions = isZh
+  const pills = isZh
     ? {
-        hero: '--url 网页参考实时反解析 · 120fps 一镜到底官网',
-        core: '4 层自动化门禁 · 6 轴精密六边形雷达 HUD',
-        craft: '5 态混沌压测爆版 → 定位 file:line 自动自愈 (G = 100)',
-        showcase: '设计参考 · 截图 · 高密度图 · 一句话 → 迅速还原 4 套真应用',
+        url: { tag: '1 个网页 URL', text: '迅速复刻同款 120fps 一镜到底丝滑官网' },
+        mint: { tag: '1 张设计参考', text: '产出桌面 + 手机双端真应用 · MintLedger' },
+        echo: { tag: '1 张灵感截图', text: '拒绝廉价 AI 模板 · 暖色编辑风 EchoPod' },
+        volt: { tag: '1 张高密度图', text: '320px 手机窄屏零溢出 · 超充站 VoltGrid' },
+        pulse: { tag: '只说 1 句话', text: '零设计稿直接出成品 · 极简账单 PulseBill' },
+        heal: { tag: '附赠红利', text: '不用肉眼找 CSS 错位 · 后台自动修好长文案与小屏爆版' },
       }
     : {
-        hero: 'Live --url Webpage Extraction · 120fps One-Take Site',
-        core: '4-Tier Automated Gate · 6-Axis Hexagonal Radar HUD',
-        craft: '5-State Chaos Failure → Exact file:line Self-Heal (G = 100)',
-        showcase: 'Design Ref · Screenshot · Dense UI · 1 Sentence → 4 Real Apps',
+        url: { tag: '1 WEBPAGE URL', text: 'Replicate a 120fps smooth interactive website fast' },
+        mint: { tag: '1 DESIGN REF', text: 'Real Desktop + Mobile Fintech App · MintLedger' },
+        echo: { tag: '1 SCREENSHOT', text: 'No ugly AI templates · Warm editorial EchoPod' },
+        volt: { tag: '1 DENSE UI REF', text: 'Zero mobile overflow down to 320px · VoltGrid' },
+        pulse: { tag: '1 SENTENCE', text: 'Zero Figma needed · Minimal bill tracker PulseBill' },
+        heal: { tag: 'AUTO-FIX BONUS', text: 'Zero manual CSS hunting — fixes overlaps before you see it' },
       };
+
+  // -------------------------------------------------------------------------
+  // Beat 1 (2.5s): High-impact Outcome Hook Intro Card ("Drop any ref -> Get a real app")
+  // -------------------------------------------------------------------------
+  const introPng = join(workDir, `intro-${lang}.png`);
+  const introPage = await browser.newPage({
+    viewport: VIEWPORT,
+    deviceScaleFactor: DEVICE_SCALE_FACTOR,
+  });
+  await introPage.setContent(buildIntroHookHtml(lang), { waitUntil: 'load' });
+  await introPage.waitForTimeout(100);
+  await introPage.screenshot({ path: introPng, type: 'png' });
+  await introPage.close();
 
   const page = await browser.newPage({
     viewport: VIEWPORT,
     deviceScaleFactor: DEVICE_SCALE_FACTOR,
   });
-
   await page.goto(`${baseUrl}/?lang=${lang}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(450);
-  await installCaptionOverlay(page);
+  await installOutcomePill(page);
 
   const metrics = await page.evaluate(() => {
     const core = document.getElementById('core');
@@ -417,7 +607,6 @@ async function renderLanguageVideo(browser, baseUrl, lang, workDir) {
     const showcase = document.getElementById('showcase');
     const vh = window.innerHeight;
     return {
-      vh,
       coreTop: core.offsetTop,
       coreSpan: Math.max(1, core.offsetHeight - vh),
       craftTop: craft.offsetTop,
@@ -427,116 +616,105 @@ async function renderLanguageVideo(browser, baseUrl, lang, workDir) {
   });
 
   // -------------------------------------------------------------------------
-  // Clip 1 (6.2s = 186 frames): Hero -> Portal -> Flow Map -> Hex Radar HUD
+  // Beat 2 (4.2s = 126 frames): Outcome #1 — 1 Webpage URL -> 120fps Interactive Site
   // -------------------------------------------------------------------------
-  const clip1Path = join(workDir, `clip1-${lang}.mp4`);
-  const clip1Pipe = spawnFfmpegPipe(clip1Path);
-  const clip1Frames = Math.round(6.2 * FPS);
+  const clipUrlPath = join(workDir, `clip-url-${lang}.mp4`);
+  const clipUrlPipe = spawnFfmpegPipe(clipUrlPath);
+  const clipUrlFrames = Math.round(4.2 * FPS);
 
-  // Keep caption hidden on Hero (0..1.35s) so the live top navbar stays 100% unobstructed
   try {
-    await setCaption(page, captions.hero, false);
-    for (let f = 0; f < clip1Frames; f++) {
+    // Keep pill hidden on very top hero navbar for 0.85s, then fade in cleanly as scroll starts
+    await setOutcomePill(page, pills.url.tag, pills.url.text, false);
+    for (let f = 0; f < clipUrlFrames; f++) {
       const t = f / FPS;
-
-      // Click Hero Gate Pulse orb at 0.55s
-      if (f === Math.round(0.55 * FPS)) {
+      if (f === Math.round(0.35 * FPS)) {
         await page.click('#gate-orb');
       }
-
-      // Continuous eased one-take scroll from Hero (0) -> Core Stage C (90%)
-      if (t >= 1.15 && t <= 4.75) {
-        const u = (t - 1.15) / (4.75 - 1.15);
+      if (t >= 0.75 && t <= 3.75) {
+        const u = (t - 0.75) / (3.75 - 0.75);
         const targetY = Math.round(
           easeInOutCubic(u) * (metrics.coreTop + metrics.coreSpan * 0.90)
         );
         await page.evaluate((y) => window.scrollTo(0, y), targetY);
       }
-
-      if (f === Math.round(1.55 * FPS)) {
-        await setCaption(page, captions.hero, true);
+      if (f === Math.round(1.15 * FPS)) {
+        await setOutcomePill(page, pills.url.tag, pills.url.text, true);
       }
-      if (f === Math.round(2.85 * FPS)) {
-        await setCaption(page, captions.core, true);
-      }
-
-      // Click Hex Radar metric pill ("4 Live Demos") at 5.05s to animate radar live
-      if (f === Math.round(5.05 * FPS)) {
-        await page.click('[data-perf-metric="demos"]');
-      }
-
       await tickAnimation(page, 2);
       const frameBuf = await page.screenshot({ type: 'jpeg', quality: 93 });
-      await clip1Pipe.writeFrame(frameBuf);
+      await clipUrlPipe.writeFrame(frameBuf);
     }
-    await clip1Pipe.finish();
+    await clipUrlPipe.finish();
   } catch (err) {
-    clip1Pipe.abort();
+    clipUrlPipe.abort();
     throw err;
   }
 
   // -------------------------------------------------------------------------
-  // Clip 2 (4.2s = 126 frames): #craft Phase 3 Before -> After Chaos Self-Heal
+  // Beat 3 (6.8s = 204 frames): Outcomes #2-#5 — Design / Screenshot / Dense UI / 1-Sentence -> 4 Real Apps
   // -------------------------------------------------------------------------
-  const clip2Path = join(workDir, `clip2-${lang}.mp4`);
-  const clip2Pipe = spawnFfmpegPipe(clip2Path);
-  const clip2Frames = Math.round(4.2 * FPS);
+  const clipAppsPath = join(workDir, `clip-apps-${lang}.mp4`);
+  const clipAppsPipe = spawnFfmpegPipe(clipAppsPath);
+  const clipAppsFrames = Math.round(6.8 * FPS);
+
+  try {
+    await page.evaluate((y) => window.scrollTo(0, y), metrics.showcaseTop + 40);
+    await setOutcomePill(page, pills.mint.tag, pills.mint.text, true);
+    await page.waitForTimeout(350);
+
+    for (let f = 0; f < clipAppsFrames; f++) {
+      if (f === Math.round(1.65 * FPS)) {
+        await setOutcomePill(page, pills.echo.tag, pills.echo.text, true);
+        await page.click('#showcase-picker .showcase-pick-btn[data-app-idx="1"]');
+      } else if (f === Math.round(3.35 * FPS)) {
+        await setOutcomePill(page, pills.volt.tag, pills.volt.text, true);
+        await page.click('#showcase-picker .showcase-pick-btn[data-app-idx="2"]');
+      } else if (f === Math.round(5.05 * FPS)) {
+        await setOutcomePill(page, pills.pulse.tag, pills.pulse.text, true);
+        await page.click('#showcase-picker .showcase-pick-btn[data-app-idx="3"]');
+      }
+      await tickAnimation(page, 2);
+      const frameBuf = await page.screenshot({ type: 'jpeg', quality: 93 });
+      await clipAppsPipe.writeFrame(frameBuf);
+    }
+    await clipAppsPipe.finish();
+  } catch (err) {
+    clipAppsPipe.abort();
+    throw err;
+  }
+
+  // -------------------------------------------------------------------------
+  // Beat 4 (3.0s = 90 frames): Bonus Payoff — Zero Manual CSS Fixing (Before -> After Auto-Heal)
+  // -------------------------------------------------------------------------
+  const clipHealPath = join(workDir, `clip-heal-${lang}.mp4`);
+  const clipHealPipe = spawnFfmpegPipe(clipHealPath);
+  const clipHealFrames = Math.round(3.0 * FPS);
 
   try {
     const craftPhase3Y = Math.round(metrics.craftTop + metrics.craftSpan * 0.88);
     await page.evaluate((y) => window.scrollTo(0, y), craftPhase3Y);
     await page.waitForTimeout(350);
     await page.click('#heal-btn-before');
-    await setCaption(page, captions.craft);
+    await setOutcomePill(page, pills.heal.tag, pills.heal.text, true);
     await page.waitForTimeout(260);
 
-    for (let f = 0; f < clip2Frames; f++) {
-      if (f === Math.round(1.65 * FPS)) {
+    for (let f = 0; f < clipHealFrames; f++) {
+      if (f === Math.round(1.25 * FPS)) {
         await page.click('#heal-btn-after');
       }
       await tickAnimation(page, 2);
       const frameBuf = await page.screenshot({ type: 'jpeg', quality: 93 });
-      await clip2Pipe.writeFrame(frameBuf);
+      await clipHealPipe.writeFrame(frameBuf);
     }
-    await clip2Pipe.finish();
+    await clipHealPipe.finish();
   } catch (err) {
-    clip2Pipe.abort();
-    throw err;
-  }
-
-  // -------------------------------------------------------------------------
-  // Clip 3 (5.8s = 174 frames): #showcase 4 Reference Inputs -> 4 Real Apps
-  // -------------------------------------------------------------------------
-  const clip3Path = join(workDir, `clip3-${lang}.mp4`);
-  const clip3Pipe = spawnFfmpegPipe(clip3Path);
-  const clip3Frames = Math.round(5.8 * FPS);
-
-  try {
-    await page.evaluate((y) => window.scrollTo(0, y), metrics.showcaseTop + 40);
-    await setCaption(page, captions.showcase);
-    await page.waitForTimeout(350);
-
-    for (let f = 0; f < clip3Frames; f++) {
-      if (f === Math.round(1.35 * FPS)) {
-        await page.click('#showcase-picker .showcase-pick-btn[data-app-idx="1"]');
-      } else if (f === Math.round(2.85 * FPS)) {
-        await page.click('#showcase-picker .showcase-pick-btn[data-app-idx="2"]');
-      } else if (f === Math.round(4.30 * FPS)) {
-        await page.click('#showcase-picker .showcase-pick-btn[data-app-idx="3"]');
-      }
-      await tickAnimation(page, 2);
-      const frameBuf = await page.screenshot({ type: 'jpeg', quality: 93 });
-      await clip3Pipe.writeFrame(frameBuf);
-    }
-    await clip3Pipe.finish();
-  } catch (err) {
-    clip3Pipe.abort();
+    clipHealPipe.abort();
     throw err;
   }
   await page.close();
 
   // -------------------------------------------------------------------------
-  // Clip 4 (2.8s): High-contrast CTA End-Card
+  // Beat 5 (2.7s): Crisp 30-Second Setup CTA End-Card
   // -------------------------------------------------------------------------
   const outroPng = join(workDir, `outro-${lang}.png`);
   const outroPage = await browser.newPage({
@@ -549,34 +727,41 @@ async function renderLanguageVideo(browser, baseUrl, lang, workDir) {
   await outroPage.close();
 
   // -------------------------------------------------------------------------
-  // Assemble final X-compatible 1920x1080 H.264 MP4 with 0.35s xfade joins
+  // Assemble final X-compatible 1920x1080 H.264 BT.709 MP4 (17.8s total)
   // -------------------------------------------------------------------------
   const fade = 0.35;
-  const d1 = 6.2;
-  const d2 = 4.2;
-  const d3 = 5.8;
-  const d4 = 2.8;
-  const off1 = (d1 - fade).toFixed(2);
-  const off2 = (d1 + d2 - 2 * fade).toFixed(2);
-  const off3 = (d1 + d2 + d3 - 3 * fade).toFixed(2);
+  const d0 = 2.5;
+  const d1 = 4.2;
+  const d2 = 6.8;
+  const d3 = 3.0;
+  const d4 = 2.7;
+  const off1 = (d0 - fade).toFixed(2);
+  const off2 = (d0 + d1 - 2 * fade).toFixed(2);
+  const off3 = (d0 + d1 + d2 - 3 * fade).toFixed(2);
+  const off4 = (d0 + d1 + d2 + d3 - 4 * fade).toFixed(2);
 
   const outMp4 = join(OUT_DIR, `sturdyui-launch-${lang}.mp4`);
+  const tmpMp4 = join(workDir, `raw-${lang}.mp4`);
+
   execFileSync(
     'ffmpeg',
     [
       '-y',
-      '-i', clip1Path,
-      '-i', clip2Path,
-      '-i', clip3Path,
+      '-loop', '1', '-t', String(d0), '-r', String(FPS), '-i', introPng,
+      '-i', clipUrlPath,
+      '-i', clipAppsPath,
+      '-i', clipHealPath,
       '-loop', '1', '-t', String(d4), '-r', String(FPS), '-i', outroPng,
       '-filter_complex',
-      `[0:v]settb=AVTB,fps=${FPS},format=yuv420p[v0];` +
+      `[0:v]settb=AVTB,fps=${FPS},scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p[v0];` +
       `[1:v]settb=AVTB,fps=${FPS},format=yuv420p[v1];` +
       `[2:v]settb=AVTB,fps=${FPS},format=yuv420p[v2];` +
-      `[3:v]settb=AVTB,fps=${FPS},scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p[v3];` +
+      `[3:v]settb=AVTB,fps=${FPS},format=yuv420p[v3];` +
+      `[4:v]settb=AVTB,fps=${FPS},scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p[v4];` +
       `[v0][v1]xfade=transition=fade:duration=${fade}:offset=${off1}[f01];` +
       `[f01][v2]xfade=transition=fade:duration=${fade}:offset=${off2}[f02];` +
-      `[f02][v3]xfade=transition=fade:duration=${fade}:offset=${off3},setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv,format=yuv420p[out]`,
+      `[f02][v3]xfade=transition=fade:duration=${fade}:offset=${off3}[f03];` +
+      `[f03][v4]xfade=transition=fade:duration=${fade}:offset=${off4},setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv,format=yuv420p[out]`,
       '-map', '[out]',
       '-c:v', 'libx264',
       '-profile:v', 'high',
@@ -589,6 +774,19 @@ async function renderLanguageVideo(browser, baseUrl, lang, workDir) {
       '-preset', 'slow',
       '-crf', '19',
       '-r', String(FPS),
+      tmpMp4,
+    ],
+    { stdio: 'pipe' }
+  );
+
+  // Stamp explicit BT.709 VUI metadata & +faststart into H.264 SPS for strict X/Safari playback
+  execFileSync(
+    'ffmpeg',
+    [
+      '-y',
+      '-i', tmpMp4,
+      '-c', 'copy',
+      '-bsf:v', 'h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0',
       '-movflags', '+faststart',
       outMp4,
     ],
@@ -616,7 +814,7 @@ async function main() {
     server = srv.server;
     browser = await launchHeadlessChromium();
     for (const lang of langs) {
-      console.log(`[render-launch-video] Recording 1080p launch video (${lang.toUpperCase()})...`);
+      console.log(`[render-launch-video] Recording outcome-first 1080p launch video (${lang.toUpperCase()})...`);
       await renderLanguageVideo(browser, srv.baseUrl, lang, workDir);
     }
   } finally {
