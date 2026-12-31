@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -58,6 +59,16 @@ import {
   collectMotionAuditFilesFromDir,
   collectTaroAuditFilesFromDir,
 } from './file-collectors';
+import {
+  STUDIO_UI_MIME_TYPE,
+  STUDIO_UI_RESOURCE_URI,
+  buildAndPersistStudioSession,
+  getStudioShotsRoot,
+  loadLatestStudioSession,
+  loadStudioAppHtml,
+  loadWorkspaceContracts,
+  readStudioScenarioShotDataUrl,
+} from './studio/session-store';
 
 export {
   collectMotionAuditFilesFromDir,
@@ -818,14 +829,15 @@ export function createSturdyUiMcpServer(): McpServer {
     }
   );
 
-  // 10. sturdyui_check
+  // 10. sturdyui_check (renders inline Studio MCP App card & updates side-pane session)
   server.registerTool(
     'sturdyui_check',
     {
       description:
-        'Runs the one-shot Sturdy UI quality gate against a built dist/ directory, HTML file, or live URL: auto-serves local directories with SPA fallback, runs optional static MOTION.md audit, verifies one or more scenes with Playwright Chromium 5-state chaos + runtime motion probes, and optionally writes @2x screenshots and a zero-CDN multi-page signoff HTML board.',
+        'Runs the one-shot Sturdy UI quality gate against a built dist/ directory, HTML file, or live URL: auto-serves local directories with SPA fallback, runs optional static MOTION.md audit, verifies one or more scenes with Playwright Chromium 5-state chaos + runtime motion probes, persists interactive 5-state snapshots for Sturdy UI Studio, and optionally writes @2x screenshots and a zero-CDN multi-page signoff HTML board.',
       inputSchema: {
         targetUrlOrDir: z.string().min(1),
+        workspaceDir: z.string().optional(),
         srcDir: z.string().optional(),
         designMdPath: z.string().optional(),
         motionMdPath: z.string().optional(),
@@ -836,6 +848,7 @@ export function createSturdyUiMcpServer(): McpServer {
         htmlPath: z.string().optional(),
         outputPath: z.string().optional(),
         shotsDir: z.string().optional(),
+        captureStudioSnapshots: z.boolean().optional(),
         device: z.enum(['mobile', 'web', 'both']).optional(),
         viewportPt: z
           .object({
@@ -846,8 +859,21 @@ export function createSturdyUiMcpServer(): McpServer {
         minScore: z.number().min(0).max(100).optional(),
         strictWarnings: z.boolean().optional(),
       },
+      _meta: {
+        ui: {
+          resourceUri: STUDIO_UI_RESOURCE_URI,
+        },
+        'ui/resourceUri': STUDIO_UI_RESOURCE_URI,
+      },
     },
     async (args) => {
+      const workspaceRoot = resolve(args.workspaceDir ?? process.cwd());
+      const sessionId = `run-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
+      const shouldCaptureStudio = args.captureStudioSnapshots ?? true;
+      const studioShotsDir = shouldCaptureStudio
+        ? join(getStudioShotsRoot(workspaceRoot), sessionId)
+        : undefined;
+
       const result = await runSturdyUiCheck({
         targetUrlOrDir: args.targetUrlOrDir,
         srcDir: args.srcDir,
@@ -860,16 +886,27 @@ export function createSturdyUiMcpServer(): McpServer {
         htmlPath: args.htmlPath,
         outPath: args.outputPath,
         shotsDir: args.shotsDir,
+        captureStudioSnapshotsDir: studioShotsDir,
         device: args.device,
         viewportPt: args.viewportPt,
         minScore: args.minScore,
         strictWarnings: args.strictWarnings,
       });
 
+      const studioSession = buildAndPersistStudioSession({
+        workspaceRoot,
+        sessionId,
+        summary: result.summary,
+        studioScenes: result.studioScenes,
+        designMdPath: args.designMdPath,
+        motionMdPath: args.motionMdPath,
+      });
+
       return {
         content: [
           { type: 'text', text: JSON.stringify(result.summary, null, 2) },
         ],
+        structuredContent: studioSession as unknown as Record<string, unknown>,
       };
     }
   );
@@ -1199,6 +1236,272 @@ export function createSturdyUiMcpServer(): McpServer {
             },
           },
         ],
+      };
+    }
+  );
+
+  // =========================================================================
+  // v0.4 Sturdy UI Studio — SEP-1865 Interactive MCP App
+  // =========================================================================
+  server.registerResource(
+    'sturdyui_studio_app',
+    STUDIO_UI_RESOURCE_URI,
+    {
+      title: 'Sturdy UI Studio',
+      description:
+        'Interactive 5-state chaos inspector with live violation bounding-box overlays, data-sturdy-loc source navigation, selective fix dispatch, Ratchet trend chart, and visual DESIGN.md/MOTION.md contract lab.',
+      mimeType: STUDIO_UI_MIME_TYPE,
+      _meta: {
+        ui: {
+          prefersBorder: false,
+          permissions: {
+            clipboardWrite: {},
+          },
+        },
+      },
+    },
+    async () => ({
+      contents: [
+        {
+          uri: STUDIO_UI_RESOURCE_URI,
+          mimeType: STUDIO_UI_MIME_TYPE,
+          text: loadStudioAppHtml(),
+          _meta: {
+            ui: {
+              prefersBorder: false,
+              permissions: {
+                clipboardWrite: {},
+              },
+            },
+          },
+        },
+      ],
+    })
+  );
+
+  // Model-facing + side-pane/global entrypoint tool (all arguments optional for {} launch)
+  server.registerTool(
+    'sturdyui_open_studio',
+    {
+      title: 'Sturdy UI Studio',
+      description:
+        'Opens the interactive Sturdy UI Studio signoff cockpit in the side pane or inline: inspect all 5 chaos states with live violation bounding-box overlays, jump to data-sturdy-loc source lines, dispatch selected fixes back to the agent, track Ratchet convergence trends, and browse DESIGN.md / MOTION.md contracts.',
+      inputSchema: {
+        workspaceDir: z.string().optional(),
+        targetUrlOrDir: z.string().optional(),
+        srcDir: z.string().optional(),
+        designMdPath: z.string().optional(),
+        motionMdPath: z.string().optional(),
+        device: z.enum(['mobile', 'web', 'both']).optional(),
+        minScore: z.number().min(0).max(100).optional(),
+        strictWarnings: z.boolean().optional(),
+      },
+      _meta: {
+        ui: {
+          resourceUri: STUDIO_UI_RESOURCE_URI,
+        },
+        'ui/resourceUri': STUDIO_UI_RESOURCE_URI,
+        'com.google.antigravity/ui': {
+          entrypoints: [
+            {
+              type: 'aux_pane',
+              title: 'Sturdy UI Studio',
+              hideFloatingComposer: true,
+            },
+            {
+              type: 'global',
+              title: 'Sturdy UI Studio',
+            },
+          ],
+        },
+      },
+    },
+    async (args) => {
+      const workspaceRoot = resolve(args?.workspaceDir ?? process.cwd());
+      let session;
+      if (args?.targetUrlOrDir) {
+        const discovered = loadWorkspaceContracts(workspaceRoot, {
+          designMdPath: args.designMdPath,
+          motionMdPath: args.motionMdPath,
+        });
+        const sessionId = `run-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
+        const studioShotsDir = join(getStudioShotsRoot(workspaceRoot), sessionId);
+        const result = await runSturdyUiCheck({
+          targetUrlOrDir: args.targetUrlOrDir,
+          srcDir: args.srcDir,
+          designMdPath: discovered.designMdPath,
+          motionMdPath: discovered.motionMdPath,
+          device: args.device,
+          minScore: args.minScore,
+          strictWarnings: args.strictWarnings,
+          captureStudioSnapshotsDir: studioShotsDir,
+        });
+        session = buildAndPersistStudioSession({
+          workspaceRoot,
+          sessionId,
+          summary: result.summary,
+          studioScenes: result.studioScenes,
+          designMdPath: discovered.designMdPath,
+          motionMdPath: discovered.motionMdPath,
+        });
+      } else {
+        session = loadLatestStudioSession(workspaceRoot);
+      }
+
+      const summaryLine =
+        session.scenes.length > 0
+          ? `Sturdy UI Studio opened for "${session.projectName}" (${session.overallPassed ? 'PASS' : 'FAIL'}, G=${session.avgGeometryScore}/100, ${session.totalBlockers} blockers, ${session.totalWarnings} warnings across ${session.scenes.length} scene(s)).`
+          : `Sturdy UI Studio opened for workspace "${session.projectName}". No saved check session yet — enter a target path/URL in Studio or call sturdyui_check.`;
+
+      return {
+        content: [{ type: 'text', text: summaryLine }],
+        structuredContent: session as unknown as Record<string, unknown>,
+      };
+    }
+  );
+
+  // App-only tool 1: Fetch current Studio session state (hidden from model)
+  server.registerTool(
+    'sturdyui_studio_get_state',
+    {
+      description: 'Internal Sturdy UI Studio app tool: loads the latest persisted Studio session and Ratchet history.',
+      inputSchema: {
+        workspaceDir: z.string().optional(),
+      },
+      _meta: {
+        ui: {
+          visibility: ['app'],
+        },
+      },
+    },
+    async (args) => {
+      const workspaceRoot = resolve(args?.workspaceDir ?? process.cwd());
+      const session = loadLatestStudioSession(workspaceRoot);
+      return {
+        content: [{ type: 'text', text: `Loaded Studio state (${session.sessionId})` }],
+        structuredContent: session as unknown as Record<string, unknown>,
+      };
+    }
+  );
+
+  // App-only tool 2: Fetch a single chaos scenario screenshot on demand (keeps CallToolResult < 1 MiB)
+  server.registerTool(
+    'sturdyui_studio_get_scenario_shot',
+    {
+      description: 'Internal Sturdy UI Studio app tool: reads a captured 5-state chaos PNG screenshot on demand.',
+      inputSchema: {
+        workspaceDir: z.string().optional(),
+        screenshotRelPath: z.string().min(1),
+      },
+      _meta: {
+        ui: {
+          visibility: ['app'],
+        },
+      },
+    },
+    async (args) => {
+      const workspaceRoot = resolve(args.workspaceDir ?? process.cwd());
+      const shot = readStudioScenarioShotDataUrl(
+        workspaceRoot,
+        args.screenshotRelPath
+      );
+      if (!shot) {
+        return {
+          content: [{ type: 'text', text: 'Screenshot not found or outside Studio shots root.' }],
+          structuredContent: { error: 'not_found' },
+        };
+      }
+      return {
+        content: [{ type: 'text', text: `Loaded screenshot (${shot.byteLength} bytes)` }],
+        structuredContent: shot as unknown as Record<string, unknown>,
+      };
+    }
+  );
+
+  // App-only tool 3: Run a fresh live check directly from Studio toolbar
+  server.registerTool(
+    'sturdyui_studio_run_check',
+    {
+      description: 'Internal Sturdy UI Studio app tool: executes a live 5-state chaos & motion gate check and persists a new Studio session.',
+      inputSchema: {
+        targetUrlOrDir: z.string().min(1),
+        workspaceDir: z.string().optional(),
+        srcDir: z.string().optional(),
+        designMdPath: z.string().optional(),
+        motionMdPath: z.string().optional(),
+        device: z.enum(['mobile', 'web', 'both']).optional(),
+        minScore: z.number().min(0).max(100).optional(),
+        strictWarnings: z.boolean().optional(),
+      },
+      _meta: {
+        ui: {
+          visibility: ['app'],
+        },
+      },
+    },
+    async (args) => {
+      const workspaceRoot = resolve(args.workspaceDir ?? process.cwd());
+      const discovered = loadWorkspaceContracts(workspaceRoot, {
+        designMdPath: args.designMdPath,
+        motionMdPath: args.motionMdPath,
+      });
+      const sessionId = `run-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
+      const studioShotsDir = join(getStudioShotsRoot(workspaceRoot), sessionId);
+      const result = await runSturdyUiCheck({
+        targetUrlOrDir: args.targetUrlOrDir,
+        srcDir: args.srcDir,
+        designMdPath: discovered.designMdPath,
+        motionMdPath: discovered.motionMdPath,
+        device: args.device,
+        minScore: args.minScore,
+        strictWarnings: args.strictWarnings,
+        captureStudioSnapshotsDir: studioShotsDir,
+      });
+      const session = buildAndPersistStudioSession({
+        workspaceRoot,
+        sessionId,
+        summary: result.summary,
+        studioScenes: result.studioScenes,
+        designMdPath: discovered.designMdPath,
+        motionMdPath: discovered.motionMdPath,
+      });
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Studio check ${session.overallPassed ? 'PASSED' : 'FAILED'} (G=${session.avgGeometryScore}/100)`,
+          },
+        ],
+        structuredContent: session as unknown as Record<string, unknown>,
+      };
+    }
+  );
+
+  // App-only tool 4: Load and parse workspace DESIGN.md & MOTION.md for Contract Lab
+  server.registerTool(
+    'sturdyui_studio_load_contracts',
+    {
+      description: 'Internal Sturdy UI Studio app tool: loads and parses workspace DESIGN.md and MOTION.md for the visual Contract Lab.',
+      inputSchema: {
+        workspaceDir: z.string().optional(),
+        designMdPath: z.string().optional(),
+        motionMdPath: z.string().optional(),
+      },
+      _meta: {
+        ui: {
+          visibility: ['app'],
+        },
+      },
+    },
+    async (args) => {
+      const workspaceRoot = resolve(args?.workspaceDir ?? process.cwd());
+      const payload = loadWorkspaceContracts(workspaceRoot, {
+        designMdPath: args?.designMdPath,
+        motionMdPath: args?.motionMdPath,
+      });
+      return {
+        content: [{ type: 'text', text: 'Loaded workspace contracts' }],
+        structuredContent: payload as unknown as Record<string, unknown>,
       };
     }
   );

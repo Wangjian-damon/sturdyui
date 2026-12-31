@@ -45,16 +45,15 @@ Sturdy UI is a project-agnostic UI design/motion contract compiler and dual-loop
   - Extended `@sturdyui/project-profiler` with Gate L1.5 Babel AST rules (`no-raf-layout-thrash`, `no-raf-layout-write`, 15 rules total) and lossless `MOTION.md` Section 6 blueprint/GPU/interaction/micro-craft/ambient-density round-trip sync.
   - Added objective cross-webpage `compareChoreographyParity()`, zero-CDN offline HTML Parity & Synchronized Key-Frame Filmstrip board (`@sturdyui/probes-host`), CLI `sturdyui parity`, and MCP tool `sturdyui_compare_choreography_parity` (11 MCP tools total).
   - Shipped the dogfooded one-take 120fps Sturdy UI official website (`examples/sturdyui-motion-site`) with bidirectional scrolling wave seams, 180-sample morphing organic backdrop forms, scroll-driven multi-skin organic `clip-path: path(...)` theme wavefronts, cross-chapter accent flow, equal-arc-length G2 curvature comb, split-letter parallax, and interactive 4-role/AI-model guidance — deployed as the GitHub Pages root homepage (`/`) alongside the 4-app gallery (`/gallery/`), validated at `100/100` static motion craft and `100/100 PASS` (`Ambient Density 100%`, `Micro-Craft 100%`, `CLS 0.0018`, `hardJumps = 0`) live parity against `FlClash/zh/`.
+- [x] **v0.4 — Sturdy UI Studio (Interactive MCP App, SEP-1865)**
+  - Added SEP-1865 `ui://sturdyui/studio.html` (`text/html;profile=mcp-app`) zero-CDN self-contained Studio cockpit bundled with `@modelcontextprotocol/ext-apps`, wired to `sturdyui_open_studio` (`aux_pane` with `hideFloatingComposer: true` + `global` entrypoints), inline `sturdyui_check` rendering, and 4 app-only server tools (`sturdyui_studio_get_state`, `sturdyui_studio_get_scenario_shot`, `sturdyui_studio_run_check`, `sturdyui_studio_load_contracts`).
+  - Extended `InvariantViolationSchema` with optional `boxPt` and `runFastLoopVerification()` with winning-round 5-state chaos screenshot capture (`BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, `NARROW_320PT`) for live proportional violation bounding-box overlays.
+  - Built click-to-jump `data-sturdy-loc` source navigation (`com.google.antigravity/toggle-aux-pane` with clipboard fallback), selective fix dispatch (`app.sendMessage` / `app.updateModelContext` gated on host capabilities), Ratchet convergence SVG trend chart with persisted multi-run history, and interactive `DESIGN.md` / `MOTION.md` Contract Lab.
 
 ---
 
 ## Upcoming Roadmap
 
-- [ ] **v0.4 — Sturdy UI Studio (Interactive MCP App, SEP-1865)**
-  - Inline and side-pane signoff cockpit rendered directly inside MCP App hosts (Antigravity, etc.) via SEP-1865 MCP Apps UI resources.
-  - Interactive 5-state chaos switcher (`BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, `NARROW_320PT`) with live violation bounding-box overlays.
-  - Click-to-jump source coordinate navigation (`data-sturdy-loc`) and selective fix dispatch back to coding agents.
-  - Ratchet convergence trend chart across verification iterations plus a visual `DESIGN.md` / `MOTION.md` contract lab.
 - [ ] **PR Gate GitHub Action (`sturdyui/action`)**
   - Turnkey GitHub Action that builds preview bundles, runs `sturdyui check` across configured scenes, posts compact geometry/motion score tables on pull requests, and uploads the standalone HTML signoff report as a workflow artifact.
 - [ ] **Deeper Native Host Probes**

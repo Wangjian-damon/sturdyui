@@ -40,6 +40,7 @@ export const InvariantViolationSchema = z.object({
   intentNodeId: z.string().optional(),
   sourceLoc: z.string().optional(),
   selector: z.string().optional(),
+  boxPt: BoundingBoxPtSchema.optional(),
   measuredValue: z.string(),
   expectedConstraint: z.string(),
   suggestedFixHint: z.string(),

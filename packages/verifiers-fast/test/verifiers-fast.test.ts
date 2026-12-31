@@ -639,5 +639,67 @@ describe('@sturdyui/verifiers-fast M5 verification', () => {
     expect(occlusion?.intentNodeId).toBe('stacked-occluded-note');
     expect(occlusion?.sourceLoc).toBe('src/Stacked.vue:28:4');
     expect(occlusion?.measuredValue).toContain('footerTop=532.0px');
+    expect(occlusion?.boxPt).toBeDefined();
+    expect((occlusion?.boxPt?.width ?? 0)).toBeGreaterThan(0);
+  });
+
+  it('captures per-scenario 5-state chaos screenshots and populates violation boxPt for Sturdy UI Studio', async () => {
+    const dir = createTempDir('sturdyui-studio-shots-');
+    const shotsDir = join(dir, 'shots');
+    const htmlPath = join(dir, 'collision.html');
+    writeFileSync(
+      htmlPath,
+      `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8" /><style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: sans-serif; padding: 16px; }
+  .row { display: flex; align-items: center; }
+  .title { width: 280px; flex-shrink: 0; white-space: nowrap; }
+  .price { margin-left: -40px; width: 90px; }
+</style></head>
+<body>
+  <div class="row" data-sturdy-loc="src/Row.tsx:10:2">
+    <div class="title" data-sturdy-id="row-title">Annual Billing Plan</div>
+    <div class="price" data-sturdy-id="row-price" data-sturdy-loc="src/Row.tsx:12:4">$1,200</div>
+  </div>
+</body></html>`,
+      'utf8'
+    );
+
+    const captured: Array<{ scenario: string; width: number; path: string }> = [];
+    const report = await runFastLoopVerification({
+      targetUrlOrFilePath: htmlPath,
+      viewportPt: { width: 375, height: 640 },
+      captureScenarioShotsDir: shotsDir,
+      onScenarioCaptured: (info) => {
+        captured.push({
+          scenario: info.scenario,
+          width: info.viewportPt.width,
+          path: info.screenshotPath,
+        });
+      },
+      browser,
+    });
+
+    expect(captured).toHaveLength(5);
+    expect(captured.map((c) => c.scenario)).toEqual([
+      'BASELINE',
+      'EMPTY_STATE',
+      'SHORT_2CHAR',
+      'LONG_3X_STRESS',
+      'NARROW_320PT',
+    ]);
+    expect(captured.find((c) => c.scenario === 'NARROW_320PT')?.width).toBe(320);
+    for (const c of captured) {
+      expect(existsSync(c.path)).toBe(true);
+    }
+
+    const collision = report.violations.find(
+      (v) => v.ruleId === 'AABB_SIBLING_COLLISION' && v.scenario === 'BASELINE'
+    );
+    expect(collision).toBeDefined();
+    expect(collision?.sourceLoc).toBe('src/Row.tsx:12:4');
+    expect(collision?.boxPt).toBeDefined();
+    expect(collision?.boxPt?.width).toBeGreaterThan(50);
   });
 });

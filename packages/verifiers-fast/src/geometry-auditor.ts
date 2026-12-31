@@ -90,6 +90,7 @@ export async function auditPageGeometry(
         intentNodeId?: string;
         sourceLoc?: string;
         selector?: string;
+        boxPt?: { x: number; y: number; width: number; height: number };
         measuredValue: string;
         expectedConstraint: string;
         suggestedFixHint: string;
@@ -126,10 +127,21 @@ export async function auditPageGeometry(
         const closestLoc = el.getAttribute('data-sturdy-loc')
           ? el
           : el.closest('[data-sturdy-loc]');
+        const r = el.getBoundingClientRect();
+        const boxPt =
+          r.width > 0 && r.height > 0
+            ? {
+                x: Math.round((r.left + window.scrollX) * 10) / 10,
+                y: Math.round((r.top + window.scrollY) * 10) / 10,
+                width: Math.round(r.width * 10) / 10,
+                height: Math.round(r.height * 10) / 10,
+              }
+            : undefined;
         return {
           intentNodeId: closestId?.getAttribute('data-sturdy-id') ?? undefined,
           sourceLoc: closestLoc?.getAttribute('data-sturdy-loc') ?? undefined,
           selector: getSelector(el),
+          ...(boxPt ? { boxPt } : {}),
         };
       };
 

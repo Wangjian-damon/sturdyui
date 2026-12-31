@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -121,6 +121,14 @@ export interface FastLoopVerifyOptions {
   motionInteractionProbes?: MotionInteractionProbe[];
   /** Freeze CSS motion (`prefers-reduced-motion: reduce`) during L2/L3 static geometry & pixel capture to avoid mid-frame flakiness */
   freezeMotionForStaticGates?: boolean;
+  /** Optional directory where per-scenario chaos screenshots (BASELINE..NARROW_320PT.png) are persisted for Sturdy UI Studio */
+  captureScenarioShotsDir?: string;
+  /** Optional callback invoked for each captured scenario screenshot of the winning ratchet round */
+  onScenarioCaptured?: (info: {
+    scenario: ChaosScenario;
+    viewportPt: { width: number; height: number };
+    screenshotPath: string;
+  }) => void;
 }
 
 function normalizeTargetUrl(targetUrlOrFilePath: string): string {
@@ -171,6 +179,11 @@ export async function runFastLoopVerification(
     pixelViolations: InvariantViolation[];
     tempActualScreenshotPath?: string;
     tempDiffHeatmapPath?: string;
+    tempScenarioShots: Array<{
+      scenario: ChaosScenario;
+      viewportPt: { width: number; height: number };
+      tempPath: string;
+    }>;
   }
 
   const shouldEmitDiffHeatmap = options.emitDiffHeatmap ?? true;
@@ -379,14 +392,38 @@ export async function runFastLoopVerification(
             pixelViolations,
             tempActualScreenshotPath,
             tempDiffHeatmapPath,
+            tempScenarioShots: [],
           };
 
           // Gate L2: 5-State Chaos Geometry Audit
           const geometryViolations: InvariantViolation[] = [];
           let baselinePaddings: PaddingSnapshot[] = [];
+          const scenarioShotsDir = options.captureScenarioShotsDir
+            ? resolve(options.captureScenarioShotsDir)
+            : undefined;
+          if (scenarioShotsDir) {
+            mkdirSync(scenarioShotsDir, { recursive: true });
+          }
 
           for (const scenario of scenarios) {
             await applyChaosScenarioToPage(page, scenario, viewportPt);
+            const activeViewportPt =
+              scenario === 'NARROW_320PT'
+                ? { width: 320, height: viewportPt.height }
+                : viewportPt;
+            if (scenarioShotsDir) {
+              const tempShotPath = join(
+                scenarioShotsDir,
+                `.eval-${evalId}-${scenario}.png`
+              );
+              tempPixelArtifactPaths.push(tempShotPath);
+              await page.screenshot({ path: tempShotPath, fullPage: false });
+              evalSnapshot.tempScenarioShots.push({
+                scenario,
+                viewportPt: activeViewportPt,
+                tempPath: tempShotPath,
+              });
+            }
             const audit = await auditPageGeometry(
               page,
               scenario,
@@ -504,7 +541,32 @@ export async function runFastLoopVerification(
       hygieneViolations: [],
       motionViolations: [],
       pixelViolations: [],
+      tempScenarioShots: [],
     };
+
+    if (options.captureScenarioShotsDir && winningSnap.tempScenarioShots.length > 0) {
+      const scenarioShotsDir = resolve(options.captureScenarioShotsDir);
+      mkdirSync(scenarioShotsDir, { recursive: true });
+      const MAX_STUDIO_SHOT_BYTES = 480 * 1024;
+      for (const shot of winningSnap.tempScenarioShots) {
+        const canonicalPath = join(scenarioShotsDir, `${shot.scenario}.png`);
+        if (existsSync(shot.tempPath)) {
+          if (statSync(shot.tempPath).size > MAX_STUDIO_SHOT_BYTES) {
+            await sharp(shot.tempPath)
+              .resize({ width: 1280, withoutEnlargement: true })
+              .png({ compressionLevel: 9, palette: true, quality: 85 })
+              .toFile(canonicalPath);
+          } else {
+            copyFileSync(shot.tempPath, canonicalPath);
+          }
+          options.onScenarioCaptured?.({
+            scenario: shot.scenario,
+            viewportPt: shot.viewportPt,
+            screenshotPath: canonicalPath,
+          });
+        }
+      }
+    }
 
     // Promote the winning round's per-eval PNGs to canonical paths (skip disk persistence in ephemeral fast mode)
     let finalPixelSummary = winningSnap.pixelSummary;

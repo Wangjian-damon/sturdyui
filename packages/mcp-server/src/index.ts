@@ -12,6 +12,7 @@ export * from './mcp';
 export * from './node-version';
 export * from './setup';
 export * from './skill';
+export * from './studio/session-store';
 
 export function getSturdyUiCapabilitiesSummary() {
   return {
@@ -30,6 +31,7 @@ export function getSturdyUiCapabilitiesSummary() {
       'sturdyui_generate_signoff_board',
       'sturdyui_format_handoff_brief',
       'sturdyui_compare_choreography_parity',
+      'sturdyui_open_studio',
     ],
     mcpPrompts: [
       'build_from_webpage',

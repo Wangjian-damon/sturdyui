@@ -183,6 +183,11 @@ describe('sturdyui MCP server and CLI integration', () => {
         'sturdyui_generate_signoff_board',
         'sturdyui_generate_target_code',
         'sturdyui_harvest_project_profile',
+        'sturdyui_open_studio',
+        'sturdyui_studio_get_scenario_shot',
+        'sturdyui_studio_get_state',
+        'sturdyui_studio_load_contracts',
+        'sturdyui_studio_run_check',
         'sturdyui_verify_fast_loop',
       ]);
 
@@ -487,6 +492,7 @@ describe('sturdyui MCP server and CLI integration', () => {
       const mcpCheckRes = await client.callTool({
         name: 'sturdyui_check',
         arguments: {
+          workspaceDir: workDir,
           targetUrlOrDir: distDir,
           srcDir,
           designMdPath: exported.designMdPath,
@@ -1024,8 +1030,9 @@ describe('sturdyui MCP server and CLI integration', () => {
 
     const summary = getSturdyUiCapabilitiesSummary();
     expect(summary.name).toBe('sturdyui');
-    expect(summary.mcpTools).toHaveLength(11);
+    expect(summary.mcpTools).toHaveLength(12);
     expect(summary.mcpTools).toContain('sturdyui_check');
+    expect(summary.mcpTools).toContain('sturdyui_open_studio');
     expect(summary.mcpTools).toContain('sturdyui_audit_taro_static');
     expect(summary.mcpTools).toContain('sturdyui_audit_motion_craft');
     expect(summary.mcpTools).toContain('sturdyui_export_design_contracts');

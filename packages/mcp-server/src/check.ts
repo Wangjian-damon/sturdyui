@@ -19,10 +19,12 @@ import {
   parseMotionMarkdown,
 } from '@sturdyui/project-profiler';
 import type {
+  ChaosScenario,
   DesignSystemContract,
   FastLoopReport,
   MotionContract,
   MotionCraftAuditSummary,
+  RatchetIterationRecord,
 } from '@sturdyui/protocol';
 import {
   launchHeadlessChromium,
@@ -74,6 +76,8 @@ export interface SturdyUiCheckOptions {
   viewportPt?: { width: number; height: number };
   minScore?: number;
   strictWarnings?: boolean;
+  /** Optional directory where 5-state chaos screenshots per scene are saved for Sturdy UI Studio */
+  captureStudioSnapshotsDir?: string;
 }
 
 export interface CheckSceneSummary {
@@ -97,6 +101,7 @@ export interface CheckSceneSummary {
     scenario: string;
     selector?: string;
     sourceLoc?: string;
+    boxPt?: { x: number; y: number; width: number; height: number };
     measuredValue: string;
     expectedConstraint: string;
     suggestedFixHint: string;
@@ -130,6 +135,15 @@ export interface CheckSummary {
 export interface CheckRunResult {
   summary: CheckSummary;
   exitCode: number;
+  studioScenes?: Array<{
+    sceneId: string;
+    scenarioSnapshots: Array<{
+      scenario: ChaosScenario;
+      viewportPt: { width: number; height: number };
+      screenshotPath: string;
+    }>;
+    ratchetHistory: RatchetIterationRecord[];
+  }>;
 }
 
 const STATIC_MIME_TYPES: Record<string, string> = {
@@ -388,6 +402,11 @@ export async function runSturdyUiCheck(
       baselineScreenshotPath?: string;
       elapsedMs: number;
       summary: CheckSceneSummary;
+      scenarioSnapshots: Array<{
+        scenario: ChaosScenario;
+        viewportPt: { width: number; height: number };
+        screenshotPath: string;
+      }>;
     }> = [];
 
     for (const scene of scenes) {
@@ -405,6 +424,17 @@ export async function runSturdyUiCheck(
           name: runSceneName,
         };
 
+        const capturedScenarios: Array<{
+          scenario: ChaosScenario;
+          viewportPt: { width: number; height: number };
+          screenshotPath: string;
+        }> = [];
+        const safeSceneDirName =
+          runSceneId.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'scene';
+        const sceneShotsDir = options.captureStudioSnapshotsDir
+          ? join(resolve(options.captureStudioSnapshotsDir), safeSceneDirName)
+          : undefined;
+
         const report = await runFastLoopVerification({
           targetUrlOrFilePath: sceneUrl,
           viewportPt: vpRun.viewportPt,
@@ -415,6 +445,14 @@ export async function runSturdyUiCheck(
           freezeMotionForStaticGates: true,
           settleWaitMs: 250,
           browser,
+          ...(sceneShotsDir
+            ? {
+                captureScenarioShotsDir: sceneShotsDir,
+                onScenarioCaptured: (info) => {
+                  capturedScenarios.push(info);
+                },
+              }
+            : {}),
         });
 
         let baselineScreenshotPath: string | undefined;
@@ -487,6 +525,7 @@ export async function runSturdyUiCheck(
             scenario: v.scenario,
             ...(v.selector ? { selector: v.selector } : {}),
             ...(v.sourceLoc ? { sourceLoc: v.sourceLoc } : {}),
+            ...(v.boxPt ? { boxPt: v.boxPt } : {}),
             measuredValue: v.measuredValue,
             expectedConstraint: v.expectedConstraint,
             suggestedFixHint: v.suggestedFixHint,
@@ -499,6 +538,7 @@ export async function runSturdyUiCheck(
           baselineScreenshotPath,
           elapsedMs,
           summary,
+          scenarioSnapshots: capturedScenarios,
         });
       }
     }
@@ -597,6 +637,11 @@ export async function runSturdyUiCheck(
     return {
       summary,
       exitCode: overallPassed ? 0 : 1,
+      studioScenes: executedScenes.map((e) => ({
+        sceneId: e.scene.id,
+        scenarioSnapshots: e.scenarioSnapshots,
+        ratchetHistory: e.report.ratchetHistory,
+      })),
     };
   } finally {
     if (browser) {

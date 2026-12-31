@@ -17,6 +17,8 @@ import {
   ProjectProfileSchema,
   RawVisualDocumentSchema,
   RuntimeHygieneSummarySchema,
+  StudioContractsPayloadSchema,
+  StudioSessionSchema,
   TaroStaticAuditSummarySchema,
   ViolationRuleIdSchema,
 } from '../src/index';
@@ -527,5 +529,123 @@ describe('@sturdyui/protocol M1 contract verification', () => {
         targetDataUrl: 'data:image/jpeg;base64,/9j/4AAQ',
       })
     ).toThrow();
+  });
+
+  it('validates optional violation boxPt and v0.4 Studio session & contract schemas', () => {
+    const report = FastLoopReportSchema.parse({
+      passed: false,
+      finalGeometryScore: 75,
+      scenariosTested: ['BASELINE', 'LONG_3X_STRESS'],
+      violations: [
+        {
+          ruleId: 'AABB_SIBLING_COLLISION',
+          severity: 'blocker',
+          scenario: 'LONG_3X_STRESS',
+          sourceLoc: 'src/Card.tsx:42:4',
+          selector: '.card-price',
+          boxPt: { x: 240, y: 120, width: 92, height: 28 },
+          measuredValue: 'overlapArea=36px^2',
+          expectedConstraint: 'sibling AABB intersection area <= 1px^2',
+          suggestedFixHint: 'Add min-w-0 to left title and shrink-0 to price badge',
+        },
+      ],
+      ratchetHistory: [
+        {
+          round: 1,
+          geometryScore: 75,
+          blockerCount: 1,
+          warningCount: 0,
+          vlmInvoked: false,
+          actionTaken: 'accepted',
+        },
+      ],
+    });
+    expect(report.violations[0]?.boxPt?.width).toBe(92);
+
+    const session = StudioSessionSchema.parse({
+      schemaVersion: '1.0',
+      sessionId: 'sess-001',
+      createdAtIso: '2026-12-31T10:00:00.000Z',
+      workspaceRoot: '/tmp/app',
+      projectName: 'DemoApp',
+      target: './dist',
+      device: 'mobile',
+      overallPassed: false,
+      avgGeometryScore: 75,
+      totalBlockers: 1,
+      totalWarnings: 0,
+      scenes: [
+        {
+          id: 'main',
+          name: 'Main',
+          routePath: '/',
+          viewportPt: { width: 375, height: 812 },
+          geometryScore: 75,
+          motionScore: 100,
+          blockers: 1,
+          warnings: 0,
+          clsScore: 0,
+          clippedImages: 0,
+          overallPassed: false,
+          elapsedMs: 1200,
+          scenarioSnapshots: [
+            {
+              scenario: 'LONG_3X_STRESS',
+              viewportPt: { width: 375, height: 812 },
+              hasScreenshot: true,
+              screenshotRelPath: 'sess-001/main/LONG_3X_STRESS.png',
+              violationCount: 1,
+              blockerCount: 1,
+              warningCount: 0,
+            },
+          ],
+          violations: [
+            {
+              id: 'v-1',
+              severity: 'blocker',
+              ruleId: 'AABB_SIBLING_COLLISION',
+              scenario: 'LONG_3X_STRESS',
+              sourceLoc: 'src/Card.tsx:42:4',
+              resolvedFileUri: 'file:///tmp/app/src/Card.tsx',
+              boxPt: { x: 240, y: 120, width: 92, height: 28 },
+              measuredValue: 'overlapArea=36px^2',
+              expectedConstraint: 'sibling AABB intersection area <= 1px^2',
+              suggestedFixHint: 'Add min-w-0',
+            },
+          ],
+          ratchetHistory: [
+            {
+              round: 1,
+              geometryScore: 75,
+              blockerCount: 1,
+              warningCount: 0,
+              vlmInvoked: false,
+              actionTaken: 'accepted',
+            },
+          ],
+        },
+      ],
+      history: [
+        {
+          runId: 'sess-001',
+          timestampIso: '2026-12-31T10:00:00.000Z',
+          target: './dist',
+          overallPassed: false,
+          avgGeometryScore: 75,
+          totalBlockers: 1,
+          totalWarnings: 0,
+          motionScore: 100,
+          actionTaken: 'accepted',
+        },
+      ],
+    });
+    expect(session.scenes[0]?.scenarioSnapshots[0]?.scenario).toBe('LONG_3X_STRESS');
+
+    const contracts = StudioContractsPayloadSchema.parse({
+      workspaceRoot: '/tmp/app',
+      designMdPath: '/tmp/app/DESIGN.md',
+      motionMdPath: '/tmp/app/MOTION.md',
+    });
+    expect(contracts.workspaceRoot).toBe('/tmp/app');
   });
 });
