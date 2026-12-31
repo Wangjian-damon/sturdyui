@@ -519,9 +519,12 @@ function renderSceneAndChaosBars(): void {
       sceneBar.innerHTML = session.scenes
         .map((s) => {
           const active = s.id === scene?.id;
+          const score = Number.isFinite(Number(s.geometryScore))
+            ? Number(s.geometryScore)
+            : 0;
           return `<button type="button" class="pill-btn ${active ? 'is-active' : ''}" data-scene-id="${esc(s.id)}">
             <span>${esc(s.name)}</span>
-            <span class="mini-badge ${s.overallPassed ? 'ok' : 'err'}">G=${s.geometryScore}</span>
+            <span class="mini-badge ${s.overallPassed ? 'ok' : 'err'}">G=${score}</span>
           </button>`;
         })
         .join('');
@@ -535,8 +538,12 @@ function renderSceneAndChaosBars(): void {
     }
     chaosBar.innerHTML = ALL_SCENARIOS.map((sc) => {
       const snap = scene.scenarioSnapshots.find((item) => item.scenario === sc);
-      const blockers = snap?.blockerCount ?? 0;
-      const warnings = snap?.warningCount ?? 0;
+      const blockers = Number.isFinite(Number(snap?.blockerCount))
+        ? Number(snap?.blockerCount)
+        : 0;
+      const warnings = Number.isFinite(Number(snap?.warningCount))
+        ? Number(snap?.warningCount)
+        : 0;
       const active = state.activeScenario === sc;
       const badge =
         blockers > 0
@@ -596,6 +603,12 @@ function renderCanvasStage(): void {
     ? violations
         .map((v, idx) => ({ v, num: idx + 1 }))
         .filter(({ v }) => v.boxPt && v.boxPt.width > 0 && v.boxPt.height > 0)
+        // Paint larger container boxes first so smaller nested element boxes stay clickable on top
+        .sort(
+          (a, b) =>
+            b.v.boxPt!.width * b.v.boxPt!.height -
+            a.v.boxPt!.width * a.v.boxPt!.height
+        )
         .map(({ v, num }) => {
           const b = v.boxPt!;
           if (vp.width <= 0 || vp.height <= 0) return '';
@@ -740,17 +753,19 @@ function renderRatchetTab(): void {
 
   const W = 540;
   const H = 190;
-  const padL = 38;
-  const padR = 18;
-  const padT = 18;
+  const padL = 40;
+  const padR = 20;
+  const padT = 20;
   const padB = 28;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
+  const innerInsetX = 18;
+  const usableW = Math.max(1, plotW - innerInsetX * 2);
 
   const toX = (idx: number) =>
     points.length === 1
       ? padL + plotW / 2
-      : padL + (idx / (points.length - 1)) * plotW;
+      : padL + innerInsetX + (idx / (points.length - 1)) * usableW;
   const toY = (score: number) =>
     padT + plotH - (Math.max(0, Math.min(100, score)) / 100) * plotH;
 
@@ -795,8 +810,8 @@ function renderRatchetTab(): void {
     ${dots}
   </svg>`;
 
-  tableEl.innerHTML = `<table class="audit-table">
-    <thead><tr><th>Run</th><th>Geometry</th><th>Blockers</th><th>Warnings</th><th>Motion</th><th>Ratchet Action</th></tr></thead>
+  tableEl.innerHTML = `<div class="table-wrap"><table class="audit-table">
+    <thead><tr><th>Run</th><th>Score</th><th>Blk</th><th>Warn</th><th>Motion</th><th>Action</th></tr></thead>
     <tbody>
       ${points
         .slice()
@@ -809,16 +824,16 @@ function renderRatchetTab(): void {
           const motion = Number.isFinite(Number(p.motion)) ? Number(p.motion) : 0;
           return `<tr>
         <td><code>${esc(p.label)}</code> <span class="muted">${esc(p.time)}</span></td>
-        <td><strong>${score}/100</strong></td>
+        <td><strong>${score}</strong></td>
         <td>${blockers}</td>
         <td>${warnings}</td>
-        <td>${motion}/100</td>
+        <td>${motion}</td>
         <td><span class="action-tag is-${safeAction}">${esc(p.action)}</span></td>
       </tr>`;
         })
         .join('')}
     </tbody>
-  </table>`;
+  </table></div>`;
 }
 
 function renderContractsTab(): void {

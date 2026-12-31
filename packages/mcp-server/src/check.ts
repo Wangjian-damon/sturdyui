@@ -32,6 +32,10 @@ import {
   type MotionInteractionProbe,
 } from '@sturdyui/verifiers-fast';
 import { collectMotionAuditFilesFromDir } from './file-collectors';
+import {
+  formatPrGateMarkdown,
+  type FormatPrGateMarkdownOptions,
+} from './pr-comment';
 
 export const MotionInteractionProbeSchema = z.object({
   name: z.string().min(1),
@@ -70,6 +74,8 @@ export interface SturdyUiCheckOptions {
   probes?: MotionInteractionProbe[];
   htmlPath?: string;
   outPath?: string;
+  prCommentPath?: string;
+  prCommentOptions?: FormatPrGateMarkdownOptions;
   shotsDir?: string;
   /** Device viewport preset: 'mobile' (375x812), 'web' (1440x900), or 'both' (runs both viewports per scene) */
   device?: CheckDevicePreset;
@@ -632,6 +638,16 @@ export async function runSturdyUiCheck(
       const absOut = resolve(options.outPath);
       mkdirSync(dirname(absOut), { recursive: true });
       writeFileSync(absOut, JSON.stringify(summary, null, 2), 'utf8');
+    }
+
+    if (options.prCommentPath) {
+      const absPr = resolve(options.prCommentPath);
+      mkdirSync(dirname(absPr), { recursive: true });
+      writeFileSync(
+        absPr,
+        formatPrGateMarkdown(summary, options.prCommentOptions),
+        'utf8'
+      );
     }
 
     return {

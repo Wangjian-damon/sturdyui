@@ -43,7 +43,7 @@ Use when the user provides a Figma JSON export, Figma REST file/node key, Lanhu 
 
 1. **Ingest & Compile to Elastic IR**:
    - Call MCP `sturdyui_compile_design_to_ir` (with `sourceKind`: `"figma-json"`, `"figma-api"`, `"lanhu"`, or `"screenshot"`).
-   - Never ask an LLM to hand-author SVG `<path>` strings from screenshots; Sturdy UI extracts icons deterministically via `dHash` lookup or alpha cutout / `vtracer`.
+   - Never ask an LLM to hand-author SVG `<path>` strings from screenshots; Sturdy UI matches icons deterministically via custom `node:sqlite` registries and its **268 built-in ISC-licensed Lucide 64-bit `dHash` icons**, falling back to 4-corner alpha matting PNG / `vtracer`.
 2. **Profile Existing Repo (Brownfield Only)**:
    - Call MCP `sturdyui_harvest_project_profile` to extract component manifests, existing CSS/LESS/SCSS/Tailwind tokens, and target dialect rules (`h5-react`, `h5-vue`, `weapp-taro`, `ios-swiftui`).
 3. **Export Locked Contracts**:
@@ -181,7 +181,8 @@ Repeat until **every scene passes with `G = 100`, `0 blockers`, `0 warnings`, an
 | `sturdyui_audit_motion_craft` | Static `MOTION.md` & UI craft audit across source files (target `100/100`) |
 | `sturdyui_audit_taro_static` | Static WeChat Mini Program / Taro compatibility & token audit |
 | `sturdyui_verify_fast_loop` | Single-target 5-state chaos geometry + runtime hygiene + motion/probes + optional SSIM |
-| `sturdyui_check` | One-shot multi-scene verification pipeline (ephemeral server + static audit + gates + HTML board) |
+| `sturdyui_open_studio` | Open the interactive SEP-1865 **Sturdy UI Studio** side-pane/inline cockpit (5-state chaos boxes, `data-sturdy-loc` jump, selective fix dispatch, Ratchet trend, Contract Lab) |
+| `sturdyui_check` | One-shot multi-scene verification pipeline (ephemeral server + static audit + gates + HTML board + `--pr-comment` Markdown + Studio snapshots) |
 | `sturdyui_generate_signoff_board` | Render zero-CDN standalone `sturdyui-signoff-report.html` |
 | `sturdyui_format_handoff_brief` | Emit a concise human-by-exception Markdown delivery brief |
 | `sturdyui_compare_choreography_parity` | Compare scroll choreography, runtime GPU shaders, interactive states, micro-craft, and ambient density across two URLs (`npx sturdyui parity`) |

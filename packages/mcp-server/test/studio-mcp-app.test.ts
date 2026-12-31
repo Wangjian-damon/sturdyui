@@ -458,7 +458,7 @@ describe('v0.4 Sturdy UI Studio (SEP-1865 MCP App)', () => {
                 {
                   id: 'v-offscreen',
                   severity: 'blocker' as const,
-                  ruleId: 'TEXT_OVERFLOW_CLIP' as const,
+                  ruleId: 'UNHANDLED_TEXT_CLIP' as const,
                   scenario: 'BASELINE' as const,
                   boxPt: { x: 20, y: 2400, width: 120, height: 40 },
                   measuredValue: 'far below viewport fold',

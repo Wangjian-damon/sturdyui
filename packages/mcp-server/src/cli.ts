@@ -161,11 +161,11 @@ function writeOut(outPath: string | undefined, payload: unknown): string {
   return json;
 }
 
-const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.3.0
+const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.4.0
 
 Usage:
   sturdyui setup            [--client auto|all|claude|cursor|antigravity] [--dir <projectDir>] [--force] [--json]
-  sturdyui check            <targetUrlOrDir> [--target <urlOrDir>] [--device mobile|web|both] [--src <sourceDir>] [--design <DESIGN.md>] [--motion <MOTION.md>] [--scenes <scenes.json>] [--probes <probes.json>] [--html <signoffHtmlPath>] [--out <summaryJsonPath>] [--shots-dir <dir>] [--width 375] [--height 812] [--min-score 95] [--strict-warnings] [--json]
+  sturdyui check            <targetUrlOrDir> [--target <urlOrDir>] [--device mobile|web|both] [--src <sourceDir>] [--design <DESIGN.md>] [--motion <MOTION.md>] [--scenes <scenes.json>] [--probes <probes.json>] [--html <signoffHtmlPath>] [--pr-comment <markdownPath>] [--out <summaryJsonPath>] [--shots-dir <dir>] [--width 375] [--height 812] [--min-score 95] [--strict-warnings] [--json]
   sturdyui doctor           [--json]
   sturdyui init-skill       [--target agents|antigravity|cursor|claude] [--dir <projectDir>] [--out <filePath>] [--force] [--print]
   sturdyui ingest           --source <figma-json|figma-api|lanhu|screenshot> [--input <path>] [--file-key <key> --node-id <id> [--token <tok>]] [--ref <imgPath>] [--assets-dir <dir>] [--icon-db <sqlite>] [--out <json>]
@@ -256,6 +256,20 @@ export async function runCli(argv: string[]): Promise<CliResult> {
             stderr: 'check flag --device requires mobile, web, or both.',
           };
         }
+        for (const valueFlag of [
+          'pr-comment',
+          'artifact-name',
+          'commit-sha',
+          'workflow-url',
+        ] as const) {
+          if (valuelessFlags.has(valueFlag)) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `check flag --${valueFlag} requires a value.`,
+            };
+          }
+        }
         let devicePreset: CheckDevicePreset | undefined;
         if (flags.device !== undefined) {
           if (!isCheckDevicePreset(flags.device)) {
@@ -291,6 +305,21 @@ export async function runCli(argv: string[]): Promise<CliResult> {
           probesJsonPath: flags.probes,
           htmlPath: flags.html,
           outPath: flags.out,
+          prCommentPath: flags['pr-comment'],
+          prCommentOptions:
+            flags['pr-comment'] !== undefined
+              ? {
+                  ...(flags['artifact-name']
+                    ? { artifactName: flags['artifact-name'] }
+                    : {}),
+                  ...(flags['commit-sha']
+                    ? { commitSha: flags['commit-sha'] }
+                    : {}),
+                  ...(flags['workflow-url']
+                    ? { workflowRunUrl: flags['workflow-url'] }
+                    : {}),
+                }
+              : undefined,
           shotsDir: flags['shots-dir'],
           device: devicePreset,
           viewportPt:

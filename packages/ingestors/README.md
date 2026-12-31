@@ -20,7 +20,8 @@ Normalizes heterogeneous design sources into `@sturdyui/protocol`'s `RawVisualDo
 - **Figma & DTCG:** `ingestFigmaJson`, `ingestFigmaApi`, `mapFigmaNodeToRawVisualDocument`, `parseW3cDtcgTokens`
 - **Lanhu & Screenshot Segmentation:** `ingestLanhu`, `parseLanhuHtmlSnapshot`, `ingestScreenshot`, `detectScreenshotEdgesAndRegions`, `snapBoxToPhysicalEdges`, `generateCoordinateGridOverlay`
 - **Moodboard Visual DNA (Mode 3):** `extractMoodboardVisualSeed`
-- **Deterministic Icon & Asset Tooling:** `AssetRegistry`, `computeImageDHashHex`, `computeSvgDHashHex`, `computeHammingDistance`, `extractTransparentIconPng`, `auditAssetTransparency`, `cssColorToHex`
+- **Deterministic Icon & Asset Tooling:** `AssetRegistry` (with `seedBuiltinLucidePack`), `matchBuiltinLucideIcon`, `listBuiltinLucideIcons`, `getBuiltinLucideIconById`, `getBuiltinLucidePackInfo`, `renderBuiltinLucideSvg`, `computeImageDHashHex`, `computeSvgDHashHex`, `computeHammingDistance`, `extractTransparentIconPng`, `auditAssetTransparency`, `cssColorToHex`
+- **Built-in 268-Icon Lucide `dHash` Pack (New in v0.4.0):** Precomputed ISC/MIT Lucide UI icon fingerprints bundled in memory (works on Node 20 LTS without `node:sqlite`, and seeds `AssetRegistry` on Node 22.13+), used automatically as a deterministic fallback during `ingestScreenshot()` after any custom project icon registry.
 
 ## Example
 
@@ -36,4 +37,4 @@ console.log(seed.surfacePolarity, seed.suggestedAccentHex, seed.recommendedMotio
 - **Main Repository:** https://github.com/Wangjian-damon/sturdyui
 - **Live Demo:** https://wangjian-damon.github.io/sturdyui/
 - **CLI & MCP Server:** [`sturdyui`](https://www.npmjs.com/package/sturdyui)
-- **License:** [MIT](./LICENSE)
+- **License:** [MIT](./LICENSE) *(includes Lucide ISC & Feather MIT third-party notices for the bundled 268-icon dHash pack)*

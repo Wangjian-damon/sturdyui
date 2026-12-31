@@ -1,9 +1,20 @@
-import { mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, extname, resolve } from 'node:path';
 import type { DatabaseSync as NodeDatabaseSync } from 'node:sqlite';
 import { Resvg } from '@resvg/resvg-js';
 import sharp from 'sharp';
+import {
+  listBuiltinLucideIcons,
+  renderBuiltinLucideSvg,
+} from './builtin-icon-pack';
 
 const nodeRequire = createRequire(import.meta.url);
 let cachedDatabaseSync: (typeof import('node:sqlite'))['DatabaseSync'] | undefined;
@@ -217,6 +228,50 @@ export class AssetRegistry {
     return indexed;
   }
 
+  /**
+   * Bulk-seeds the built-in ISC-licensed Lucide 64-bit dHash icon pack into SQLite
+   * without overwriting any previously indexed project/brand icons (`ON CONFLICT DO NOTHING`).
+   */
+  seedBuiltinLucidePack(svgOutputDir: string): IndexedIconRecord[] {
+    const absDir = resolve(svgOutputDir);
+    mkdirSync(absDir, { recursive: true });
+    const icons = listBuiltinLucideIcons();
+    const stmt = this.db.prepare(`
+      INSERT INTO icons (id, name, svg_path, dhash_hex, aspect_ratio)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO NOTHING
+    `);
+    const seeded: IndexedIconRecord[] = [];
+    this.db.exec('BEGIN');
+    try {
+      for (const icon of icons) {
+        const svgPath = resolve(absDir, `${icon.id}.svg`);
+        if (!existsSync(svgPath)) {
+          writeFileSync(svgPath, renderBuiltinLucideSvg(icon), 'utf8');
+        }
+        stmt.run(
+          `lucide-${icon.id}`,
+          icon.name,
+          svgPath,
+          icon.dhashHex,
+          icon.aspectRatio
+        );
+        seeded.push({
+          id: `lucide-${icon.id}`,
+          name: icon.name,
+          svgPath,
+          dhashHex: icon.dhashHex,
+          aspectRatio: icon.aspectRatio,
+        });
+      }
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+    return seeded;
+  }
+
   listIcons(): IndexedIconRecord[] {
     const rows = this.db
       .prepare('SELECT id, name, svg_path, dhash_hex, aspect_ratio FROM icons ORDER BY id ASC')
@@ -250,7 +305,13 @@ export class AssetRegistry {
       const hammingDistance = computeHammingDistance(dhashHex, icon.dhashHex);
       if (hammingDistance <= maxDistance) {
         const confidence = Math.max(0, Math.min(1, (64 - hammingDistance) / 64));
-        if (!best || hammingDistance < best.hammingDistance) {
+        const isBetter =
+          !best ||
+          hammingDistance < best.hammingDistance ||
+          (hammingDistance === best.hammingDistance &&
+            best.icon.id.startsWith('lucide-') &&
+            !icon.id.startsWith('lucide-'));
+        if (isBetter) {
           best = { icon, hammingDistance, confidence };
         }
       }

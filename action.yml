@@ -1,0 +1,299 @@
+name: 'Sturdy UI PR Gate'
+description: 'Runs Sturdy UI 5-state chaos geometry + 15-rule motion craft verification on built UI previews, posts an idempotent PR score table, and uploads a zero-CDN HTML signoff report.'
+author: 'Sturdy UI'
+
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  target:
+    description: 'Built static directory (e.g. ./dist), local HTML file, or live preview URL.'
+    required: true
+  src-dir:
+    description: 'Optional source directory for static 15-rule MOTION.md AST craft audit.'
+    required: false
+    default: ''
+  design:
+    description: 'Optional path to DESIGN.md contract.'
+    required: false
+    default: ''
+  motion:
+    description: 'Optional path to MOTION.md contract.'
+    required: false
+    default: ''
+  scenes:
+    description: 'Optional path to multi-scene sturdyui.scenes.json.'
+    required: false
+    default: ''
+  probes:
+    description: 'Optional path to interactive motion probes JSON.'
+    required: false
+    default: ''
+  device:
+    description: 'Target viewport preset: mobile, web, or both.'
+    required: false
+    default: 'both'
+  min-score:
+    description: 'Minimum geometry score (0-100) required to pass.'
+    required: false
+    default: '95'
+  strict-warnings:
+    description: 'Fail the gate if any warning is reported (true/false).'
+    required: false
+    default: 'false'
+  node-version:
+    description: 'Node.js version to set up when skip-node-setup is false.'
+    required: false
+    default: '22'
+  skip-node-setup:
+    description: 'Skip actions/setup-node if the caller workflow already configured Node.'
+    required: false
+    default: 'false'
+  sturdyui-version:
+    description: 'npm version/tag of sturdyui to execute (ignored when local-cli-path is set).'
+    required: false
+    default: '0.4.0'
+  local-cli-path:
+    description: 'Optional path to a locally built sturdyui CLI entrypoint (e.g. packages/mcp-server/dist/bin.js) for monorepo CI self-testing.'
+    required: false
+    default: ''
+  post-pr-comment:
+    description: 'Post or update a compact score table comment on pull requests (true/false).'
+    required: false
+    default: 'true'
+  upload-artifact:
+    description: 'Upload the zero-CDN standalone HTML signoff report as a workflow artifact (true/false).'
+    required: false
+    default: 'true'
+  artifact-name:
+    description: 'Name of the uploaded HTML signoff report workflow artifact.'
+    required: false
+    default: 'sturdyui-signoff-report'
+  fail-on-error:
+    description: 'Fail the GitHub Actions step when the Sturdy UI gate fails (true/false).'
+    required: false
+    default: 'true'
+  github-token:
+    description: 'GitHub token with pull-requests: write permission for posting PR comments.'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  passed:
+    description: 'Whether all checked scenes passed the Sturdy UI gate (true/false).'
+    value: ${{ steps.run-gate.outputs.passed }}
+  exit-code:
+    description: 'Raw exit code from sturdyui check.'
+    value: ${{ steps.run-gate.outputs.exit_code }}
+  geometry-score:
+    description: 'Average geometry score (0-100) across all verified scenes.'
+    value: ${{ steps.run-gate.outputs.geometry_score }}
+  blockers:
+    description: 'Total blocker violation count across all scenes.'
+    value: ${{ steps.run-gate.outputs.blockers }}
+  warnings:
+    description: 'Total warning violation count across all scenes.'
+    value: ${{ steps.run-gate.outputs.warnings }}
+  signoff-html-path:
+    description: 'Path to the generated standalone offline HTML signoff report.'
+    value: ${{ steps.run-gate.outputs.signoff_html_path }}
+  summary-json-path:
+    description: 'Path to the generated JSON summary report.'
+    value: ${{ steps.run-gate.outputs.summary_json_path }}
+  pr-comment-path:
+    description: 'Path to the generated Markdown PR comment file.'
+    value: ${{ steps.run-gate.outputs.pr_comment_path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      if: ${{ inputs.skip-node-setup != 'true' }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install Sturdy UI CLI & Playwright Chromium
+      shell: bash
+      env:
+        STURDYUI_VERSION: ${{ inputs.sturdyui-version }}
+        LOCAL_CLI_PATH: ${{ inputs.local-cli-path }}
+      run: |
+        set -euo pipefail
+        TOOL_DIR="${RUNNER_TEMP}/sturdyui-action-cli"
+        mkdir -p "${TOOL_DIR}"
+        if [ -n "${LOCAL_CLI_PATH}" ]; then
+          echo "Using local Sturdy UI CLI at ${LOCAL_CLI_PATH}"
+          if [ -z "${STURDYUI_CHROMIUM_PATH:-}" ]; then
+            npx --yes playwright@1.49.1 install --with-deps chromium
+          fi
+        else
+          npm install --no-audit --no-fund --prefix "${TOOL_DIR}" "sturdyui@${STURDYUI_VERSION}"
+          if [ -z "${STURDYUI_CHROMIUM_PATH:-}" ]; then
+            "${TOOL_DIR}/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+        fi
+
+    - name: Run Sturdy UI PR Gate
+      id: run-gate
+      shell: bash
+      env:
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_SRC_DIR: ${{ inputs.src-dir }}
+        INPUT_DESIGN: ${{ inputs.design }}
+        INPUT_MOTION: ${{ inputs.motion }}
+        INPUT_SCENES: ${{ inputs.scenes }}
+        INPUT_PROBES: ${{ inputs.probes }}
+        INPUT_DEVICE: ${{ inputs.device }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_STRICT_WARNINGS: ${{ inputs.strict-warnings }}
+        INPUT_ARTIFACT_NAME: ${{ inputs.artifact-name }}
+        LOCAL_CLI_PATH: ${{ inputs.local-cli-path }}
+        COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        WORKFLOW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -uo pipefail
+        OUT_DIR="${RUNNER_TEMP}/sturdyui-pr-gate-out"
+        mkdir -p "${OUT_DIR}"
+        HTML_PATH="${OUT_DIR}/sturdyui-signoff-report.html"
+        SUMMARY_PATH="${OUT_DIR}/summary.json"
+        PR_MD_PATH="${OUT_DIR}/pr-comment.md"
+
+        if [ -n "${LOCAL_CLI_PATH}" ]; then
+          CLI_CMD=(node "${LOCAL_CLI_PATH}")
+        else
+          CLI_CMD=("${RUNNER_TEMP}/sturdyui-action-cli/node_modules/.bin/sturdyui")
+        fi
+
+        ARGS=(
+          check "${INPUT_TARGET}"
+          --device "${INPUT_DEVICE}"
+          --min-score "${INPUT_MIN_SCORE}"
+          --html "${HTML_PATH}"
+          --out "${SUMMARY_PATH}"
+          --pr-comment "${PR_MD_PATH}"
+          --artifact-name "${INPUT_ARTIFACT_NAME}"
+          --commit-sha "${COMMIT_SHA}"
+          --workflow-url "${WORKFLOW_RUN_URL}"
+        )
+        [ -n "${INPUT_SRC_DIR}" ] && ARGS+=(--src "${INPUT_SRC_DIR}")
+        [ -n "${INPUT_DESIGN}" ] && ARGS+=(--design "${INPUT_DESIGN}")
+        [ -n "${INPUT_MOTION}" ] && ARGS+=(--motion "${INPUT_MOTION}")
+        [ -n "${INPUT_SCENES}" ] && ARGS+=(--scenes "${INPUT_SCENES}")
+        [ -n "${INPUT_PROBES}" ] && ARGS+=(--probes "${INPUT_PROBES}")
+        [ "${INPUT_STRICT_WARNINGS}" = "true" ] && ARGS+=(--strict-warnings)
+
+        set +e
+        "${CLI_CMD[@]}" "${ARGS[@]}"
+        GATE_EXIT=$?
+        set -e
+
+        echo "exit_code=${GATE_EXIT}" >> "${GITHUB_OUTPUT}"
+        echo "signoff_html_path=${HTML_PATH}" >> "${GITHUB_OUTPUT}"
+        echo "summary_json_path=${SUMMARY_PATH}" >> "${GITHUB_OUTPUT}"
+        echo "pr_comment_path=${PR_MD_PATH}" >> "${GITHUB_OUTPUT}"
+
+        SUMMARY_PATH="${SUMMARY_PATH}" node -e '
+          const fs = require("node:fs");
+          const outFile = process.env.GITHUB_OUTPUT;
+          const summaryPath = process.env.SUMMARY_PATH;
+          if (!fs.existsSync(summaryPath)) {
+            fs.appendFileSync(outFile, "passed=false\ngeometry_score=0\nblockers=1\nwarnings=0\n");
+            process.exit(0);
+          }
+          const s = JSON.parse(fs.readFileSync(summaryPath, "utf8"));
+          const scenes = Array.isArray(s.scenes) ? s.scenes : [];
+          const avg = scenes.length > 0
+            ? Math.round(scenes.reduce((acc, item) => acc + (Number(item.geometryScore) || 0), 0) / scenes.length)
+            : 100;
+          const blockers =
+            scenes.reduce((acc, item) => acc + (Number(item.blockers) || 0), 0) +
+            (Number(s.staticMotionAudit?.blockerCount) || 0);
+          const warnings =
+            scenes.reduce((acc, item) => acc + (Number(item.warnings) || 0), 0) +
+            (Number(s.staticMotionAudit?.warningCount) || 0);
+          fs.appendFileSync(
+            outFile,
+            `passed=${Boolean(s.overallPassed)}\ngeometry_score=${avg}\nblockers=${blockers}\nwarnings=${warnings}\n`
+          );
+        '
+
+    - name: Upload Offline HTML Signoff Report
+      if: ${{ always() && inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.run-gate.outputs.signoff_html_path }}
+        if-no-files-found: ignore
+
+    - name: Post or Update PR Gate Comment
+      if: ${{ always() && inputs.post-pr-comment == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target') }}
+      uses: actions/github-script@v7
+      env:
+        PR_COMMENT_PATH: ${{ steps.run-gate.outputs.pr_comment_path }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('node:fs');
+          const mdPath = process.env.PR_COMMENT_PATH;
+          if (!mdPath || !fs.existsSync(mdPath)) {
+            core.warning('Sturdy UI PR comment markdown file not found; skipping PR comment.');
+            return;
+          }
+          const body = fs.readFileSync(mdPath, 'utf8');
+          const marker = '<!-- sturdyui-pr-gate -->';
+          const issue_number = context.payload.pull_request?.number;
+          if (!issue_number) return;
+
+          try {
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number,
+            });
+            const existing = comments.find(
+              (c) => typeof c.body === 'string' && c.body.trimStart().startsWith(marker)
+            );
+            if (existing) {
+              try {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: existing.id,
+                  body,
+                });
+              } catch (updateErr) {
+                if (updateErr?.status === 403) {
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number,
+                    body,
+                  });
+                } else {
+                  throw updateErr;
+                }
+              }
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number,
+                body,
+              });
+            }
+          } catch (err) {
+            core.warning(`Could not post Sturdy UI PR comment (check pull-requests: write permission): ${err.message}`);
+          }
+
+    - name: Enforce Gate Exit Code
+      if: ${{ inputs.fail-on-error == 'true' }}
+      shell: bash
+      env:
+        GATE_EXIT: ${{ steps.run-gate.outputs.exit_code }}
+      run: |
+        if [ "${GATE_EXIT}" != "0" ]; then
+          echo "::error::Sturdy UI PR Gate failed (exit code ${GATE_EXIT}). Download the signoff HTML artifact or inspect the PR comment for data-sturdy-loc pointers."
+          exit "${GATE_EXIT}"
+        fi

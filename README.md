@@ -36,9 +36,9 @@
 
 ---
 
-| `G = 100` Chaos Geometry | `15` Motion & rAF AST Rules | `11` MCP Tools + `4` Prompts | `100%` Local · MIT |
+| `G = 100` Chaos Geometry | `15` Motion & rAF AST Rules | `12` MCP Tools + Studio App | `268` Lucide dHash + PR Gate |
 | :---: | :---: | :---: | :---: |
-| 5-state live browser stress sandbox (`320pt`–`1440px`) | Blocks layout reflow, hard cuts & missing `reduced-motion` | Native stdio MCP for Claude Code, Cursor & Antigravity | Zero cloud accounts, zero C++ native DB compile |
+| 5-state live browser stress sandbox (`320pt`–`1440px`) | Blocks layout reflow, hard cuts & missing `reduced-motion` | Interactive SEP-1865 MCP App for Claude Code, Cursor & Antigravity | Built-in ISC Lucide icons + turnkey GitHub PR Action · MIT |
 
 > **Why Sturdy UI?** AI coding agents generate layouts that look fine in a lucky screenshot, then shatter under long text, narrow mobile screens, or real interaction. **Sturdy UI** plugs into your AI editor in one command: it compiles your reference (Figma, webpage URL, screenshot, or 1 sentence) into locked `DESIGN.md` + `MOTION.md` contracts, runs a real headless browser behind the scenes to catch overlaps, clipping, contrast failures, and janky animations, and guides your AI to fix exact `file:line` pointers until `G = 100`.
 
@@ -63,7 +63,51 @@ Automatically configures **Claude Code**, **Cursor**, and **Antigravity**, check
 • From 1 sentence:      "Use Sturdy UI to design and build a calm personal bill-tracker app."
 ```
 
-*(You can also trigger the 4 built-in MCP prompts directly: `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`.)*
+*(You can also trigger the 4 built-in MCP prompts directly: `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`, or launch the interactive **Sturdy UI Studio** side-pane via `sturdyui_open_studio`.)*
+
+---
+
+## New in v0.4.0 — Interactive Studio MCP App, PR Gate Action & 268 Lucide Icons
+
+### 1. Sturdy UI Studio (SEP-1865 Interactive MCP App)
+
+Inspect all 5 chaos states live inside your AI editor without leaving the conversation — toggle violation bounding boxes on real screenshots, click `data-sturdy-loc` to jump straight to source lines, dispatch selected fixes back to your agent, track Ratchet convergence (`G = 72 → 100`), and replay `MOTION.md` curves in the **Contract Lab**:
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/studio-cockpit-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/studio-cockpit-light.png" />
+    <img src="./docs/assets/studio-cockpit-dark.png" width="100%" alt="Sturdy UI v0.4.0 Studio SEP-1865 MCP App triptych: 5-state Chaos Inspector with live bounding boxes, Ratchet convergence trend, and Contract Lab" />
+  </picture>
+</div>
+
+### 2. Turnkey PR Gate GitHub Action (Auto PR Score Table + Offline HTML Artifact)
+
+Catch AI layout regressions on every pull request in 10 lines of YAML:
+
+```yaml
+name: Sturdy UI PR Gate
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  ui-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm run build
+      - uses: Wangjian-damon/sturdyui@v0.4.0
+        with:
+          target: ./dist
+          src-dir: ./src
+          device: both
+          min-score: '95'
+```
+
+### 3. Built-In 268-Icon Lucide 64-Bit `dHash` Pack (Zero-Config Screenshot Icons)
+
+Drop any product screenshot without setting up an icon library first: `@sturdyui/ingestors` ships **268 precomputed ISC-licensed Lucide UI icons** (working in-memory on Node 20 LTS and seeding `node:sqlite` on Node 22.13+), routing standard UI icons deterministically to clean `<svg>` files instead of LLM-handwritten paths.
 
 ---
 
@@ -180,7 +224,7 @@ No silver-bullet hype — here is transparently what works out of the box today,
 | **AI Vibe Coders**<br>*(Moodboard / URL / 1 Sentence)* | **85%–95% ship-ready**: locks palette, typography, radii & motion contracts automatically; `--device both` runs 5-state chaos checks and self-heals to `G = 100` | Multi-page IA and business rules absent from a single reference remain AI-inferred (logged in the Inference Ledger); bespoke illustrations/3D models can't be conjured from a blurry crop | `npx sturdyui export-contracts --name MyApp --moodboard ./ref.png --out-dir .` |
 | **Frontend Engineers**<br>*(Figma/Lanhu & Brownfield Repos)* | **85%–90% fidelity + guardrails**: harvests existing components & CSS/LESS/Tailwind tokens; routes icons via 64-bit `dHash` (banning LLM hand-coded SVG paths); L3 SSIM heatmaps, Taro audits & live `parity` | Focused on visual fidelity, motion craft & layout resilience — not complex state machines, auth/API wiring, or custom map/chart canvases. Chromium Web/H5 is mature; deep native WeChat & iOS probes are on the roadmap | `npx sturdyui check ./dist --src ./src --device both --html signoff.html` |
 | **Backend Developers**<br>*(Basic Frontend · Solo Shipping)* | **80%–90% pro frontend bar**: turns UI craft into a backend-native loop — strict contracts → automated CI-style gates → fix exact `file:line` diagnostics to green | Audits UI & motion hygiene rather than build tooling; complex Vite/Webpack conflicts, SSR hydration bugs, or native SDK bridges still need standard debugging | `npx sturdyui setup && npx sturdyui check ./dist --device both` |
-| **PMs & UI Designers**<br>*(Prototypes & Visual Sign-Off)* | **Prototypes & sign-off ready**: 4 built-in plain-language prompts build clickable animated prototypes; inspect heatmaps, filmstrips & Inference Ledger in a single offline HTML file | Requires Node 20+ inside an AI editor/CLI today; pixel tweaks happen via prompt/code rather than Figma drag handles (v0.4 Sturdy UI Studio visual side-pane is next on the roadmap) | `npx sturdyui setup` + Offline Signoff HTML |
+| **PMs & UI Designers**<br>*(Prototypes & Visual Sign-Off)* | **Prototypes & live Studio sign-off**: 4 plain-language prompts build clickable prototypes; inspect 5-state chaos boxes, Ratchet trends & `DESIGN.md` tokens inside **Sturdy UI Studio** or a zero-CDN HTML board | Requires Node 20+ inside an AI editor/CLI; direct layout edits happen via `Fix Selected` / code rather than Figma drag handles | `npx sturdyui setup` + `sturdyui_open_studio` |
 
 ### Do You Need an Expensive Frontier Model?
 
@@ -216,7 +260,7 @@ No silver-bullet hype — here is transparently what works out of the box today,
 ## Developers, CLI & Technical Architecture
 
 <details>
-<summary><strong>Manual MCP Config, CLI Commands, 11 MCP Tools &amp; 4 Prompts</strong></summary>
+<summary><strong>Manual MCP Config, CLI Commands, 12 MCP Tools (+ Studio App) &amp; 4 Prompts</strong></summary>
 
 ### Manual MCP Registration
 
@@ -249,8 +293,8 @@ npx sturdyui export-contracts --name MyApp --dialect h5-react --url https://exam
 npx sturdyui export-contracts --name MyApp --dialect h5-vue --moodboard ./ref.png --brief "Podcast player" --out-dir ./my-app
 npx sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype apple-tactile --brief "Calm bill tracker" --out-dir ./my-app
 
-# Run the 4-tier verification gate on Desktop + Mobile in one command (+ offline HTML board)
-npx sturdyui check ./dist --device both --src ./src --html ./.sturdyui-out/signoff-board.html
+# Run the 4-tier verification gate on Desktop + Mobile in one command (+ offline HTML board & PR Markdown)
+npx sturdyui check ./dist --device both --src ./src --html ./.sturdyui-out/signoff-board.html --pr-comment ./.sturdyui-out/pr-comment.md
 
 # Compare scroll choreography, GPU shaders, interactive states, micro-craft & ambient density against a reference URL
 npx sturdyui parity --ref https://example.com --target http://127.0.0.1:4173 --device web --html ./.sturdyui-out/parity-report.html
@@ -259,7 +303,7 @@ npx sturdyui parity --ref https://example.com --target http://127.0.0.1:4173 --d
 npx sturdyui init-skill --target cursor
 ```
 
-**11 Exposed MCP Tools:** `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`, and `sturdyui_compare_choreography_parity`.
+**12 Exposed MCP Tools (+ 4 App-Only Studio Tools):** `sturdyui_open_studio`, `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`, and `sturdyui_compare_choreography_parity`.
 
 **4 Built-In MCP Prompts:** `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, and `build_from_idea`.
 
@@ -286,9 +330,9 @@ npx sturdyui init-skill --target cursor
 
 | Maturity | Capabilities | Notes |
 | :--- | :--- | :--- |
-| **Stable** | `sturdyui` & `@sturdyui/*` npm packages, `npx sturdyui setup`, Figma JSON/API + W3C DTCG + screenshot + live webpage URL style & choreography DNA extraction, `DESIGN.md` / `MOTION.md` synthesis, static motion & Taro auditors, Playwright Chromium 4-Tier Gate, `sturdyui check` & `parity` & `doctor` & `init-skill`, H5 WebKit probe, zero-CDN HTML signoff & parity boards, MCP stdio server (11 tools + 4 prompts) | 100% deterministic offline test coverage |
+| **Stable** | `sturdyui` & `@sturdyui/*` npm packages, `npx sturdyui setup`, **Sturdy UI Studio** (SEP-1865 Interactive MCP App), **PR Gate GitHub Action** (`action.yml` + `--pr-comment`), **268 built-in Lucide `dHash` icons**, Figma JSON/API + W3C DTCG + screenshot + live webpage URL style & choreography DNA extraction, `DESIGN.md` / `MOTION.md` synthesis, static motion & Taro auditors, Playwright Chromium 4-Tier Gate, `sturdyui check` & `parity` & `doctor` & `init-skill`, H5 WebKit probe, zero-CDN HTML signoff & parity boards, MCP stdio server (12 tools + 4 app-only tools + 4 prompts) | 100% deterministic offline test coverage |
 | **Experimental** | Pure screenshot layout segmentation + `dHash`/`vtracer` icon extraction, WeChat Mini Program probe, iOS Simulator probe, optional LLM semantic pass (`STURDYUI_LLM_API_KEY`) | WeChat probe requires WeChat DevTools or a custom driver; iOS Simulator probe is macOS-only (`xcrun simctl` + `idb`) |
-| **Planned** | **Sturdy UI Studio** (Interactive MCP App, SEP-1865, v0.4), Next.js + Tailwind showcase, PR Gate GitHub Action | Tracked in [`ROADMAP.md`](./ROADMAP.md) |
+| **Planned** | Deeper native host probes (headless WeChat CI driver, live SwiftUI Dynamic Type, Android Compose), Tabler/SF Symbols icon packs, Figma Variables API & Style Dictionary v4 adapters | Tracked in [`ROADMAP.md`](./ROADMAP.md) |
 
 ```bash
 git clone https://github.com/Wangjian-damon/sturdyui.git

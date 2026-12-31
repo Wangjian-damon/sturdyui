@@ -10,6 +10,7 @@ export * from './cli';
 export * from './doctor';
 export * from './mcp';
 export * from './node-version';
+export * from './pr-comment';
 export * from './setup';
 export * from './skill';
 export * from './studio/session-store';
@@ -17,7 +18,7 @@ export * from './studio/session-store';
 export function getSturdyUiCapabilitiesSummary() {
   return {
     name: 'sturdyui',
-    version: '0.3.0',
+    version: '0.4.0',
     schemas: Object.keys(exportProtocolJsonSchemas()),
     mcpTools: [
       'sturdyui_audit_taro_static',

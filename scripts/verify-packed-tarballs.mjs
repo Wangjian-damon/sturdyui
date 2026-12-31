@@ -167,6 +167,11 @@ async function main() {
             `Tarball ${entry.filename} is missing bundled skill file: package/skills/sturdyui/SKILL.md`
           );
         }
+        if (!entrySet.has('package/dist/studio-app.html')) {
+          throw new Error(
+            `Tarball ${entry.filename} is missing bundled Studio MCP App HTML: package/dist/studio-app.html`
+          );
+        }
         if (pkgJson.bin?.sturdyui !== './dist/bin.js') {
           throw new Error(
             `Tarball ${entry.filename} missing bin.sturdyui === "./dist/bin.js"`
@@ -270,13 +275,15 @@ async function main() {
     writeFileSync(
       smokeScriptPath,
       [
-        "import { getSturdyUiCapabilitiesSummary } from 'sturdyui';",
+        "import { getSturdyUiCapabilitiesSummary, loadStudioAppHtml } from 'sturdyui';",
         'const summary = getSturdyUiCapabilitiesSummary();',
         "if (summary.name !== 'sturdyui') throw new Error(`Unexpected name: ${summary.name}`);",
-        'if (summary.mcpTools.length !== 11) throw new Error(`Expected 11 MCP tools, got ${summary.mcpTools.length}`);',
+        'if (summary.mcpTools.length !== 12) throw new Error(`Expected 12 MCP tools, got ${summary.mcpTools.length}`);',
         'if (summary.cliCommands.length !== 16) throw new Error(`Expected 16 CLI commands, got ${summary.cliCommands.length}`);',
         'if (summary.mcpPrompts.length !== 4) throw new Error(`Expected 4 MCP prompts, got ${summary.mcpPrompts.length}`);',
         'if (summary.schemas.length === 0) throw new Error("Expected exported protocol schemas");',
+        'const studioHtml = loadStudioAppHtml();',
+        'if (!studioHtml.includes("Sturdy UI Studio")) throw new Error("Studio MCP App HTML failed to load from tarball");',
         'console.log(JSON.stringify(summary));',
       ].join('\n'),
       'utf8'
@@ -362,7 +369,9 @@ async function main() {
         "if (doctor.exitCode !== 0 || parsed.ok !== true) throw new Error('doctor failed under Node 20 simulation');",
         "const sqliteCheck = parsed.checks.find((c) => c.id === 'node-sqlite');",
         "if (sqliteCheck?.status !== 'warn') throw new Error(`Expected node-sqlite warn, got ${sqliteCheck?.status}`);",
-        'console.log(JSON.stringify({ ok: true, imported: pkgs.length, sqliteStatus: sqliteCheck.status }));',
+        'const lucideInfo = mods[2].getBuiltinLucidePackInfo();',
+        'if (!lucideInfo || lucideInfo.count < 250) throw new Error(`Expected >=250 built-in Lucide icons under Node 20, got ${lucideInfo?.count}`);',
+        'console.log(JSON.stringify({ ok: true, imported: pkgs.length, sqliteStatus: sqliteCheck.status, lucideIcons: lucideInfo.count }));',
       ].join('\n'),
       'utf8'
     );

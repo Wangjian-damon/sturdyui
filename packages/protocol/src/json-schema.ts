@@ -9,6 +9,10 @@ import { DesignIntentDocumentSchema } from './intent-ir';
 import { ProjectProfileSchema } from './project-profile';
 import { RawVisualDocumentSchema } from './raw-visual';
 import {
+  StudioContractsPayloadSchema,
+  StudioSessionSchema,
+} from './studio';
+import {
   FastLoopReportSchema,
   HostRenderSnapshotSchema,
   HumanHandoffBriefSchema,
@@ -36,6 +40,11 @@ export function exportProtocolJsonSchemas() {
     InferredDecisionItem: zodToJsonSchema(
       InferredDecisionItemSchema,
       'InferredDecisionItem'
+    ),
+    StudioSession: zodToJsonSchema(StudioSessionSchema, 'StudioSession'),
+    StudioContractsPayload: zodToJsonSchema(
+      StudioContractsPayloadSchema,
+      'StudioContractsPayload'
     ),
   };
 }

@@ -11,6 +11,10 @@ import {
   type RawVisualNode,
 } from '@sturdyui/protocol';
 import { AssetRegistry } from '../asset-registry';
+import {
+  matchBuiltinLucideIcon,
+  renderBuiltinLucideSvg,
+} from '../builtin-icon-pack';
 
 const execFileAsync = promisify(execFile);
 
@@ -37,6 +41,10 @@ export interface IngestScreenshotOptions {
   iconRegistryDbPath?: string;
   assetOutputDir: string;
   maxHammingDistance?: number;
+  /** Enable automatic fallback to the bundled ISC-licensed Lucide 64-bit dHash icon pack (default true) */
+  useBuiltinIconPack?: boolean;
+  /** Max Hamming distance for built-in Lucide icon pack matching (default 7, stricter to prevent false positives) */
+  builtinIconMaxHammingDistance?: number;
   /** Optional externally proposed candidate boxes (e.g. from VLM Stage 2) to snap to real edges */
   candidateBoxes?: Array<{
     id: string;
@@ -639,6 +647,8 @@ async function dissociateIconAsset(params: {
   assetOutputDir: string;
   registry?: AssetRegistry;
   maxHammingDistance: number;
+  useBuiltinIconPack?: boolean;
+  builtinIconMaxHammingDistance?: number;
   imageWidth: number;
   imageHeight: number;
 }): Promise<AssetItem> {
@@ -689,6 +699,44 @@ async function dissociateIconAsset(params: {
         intrinsicHeight: height,
         matchedIconName: bestMatch.icon.name,
         confidence: bestMatch.confidence,
+      };
+    }
+  }
+
+  // Step 1b: Fall back to bundled ISC-licensed Lucide 64-bit dHash icon pack (zero-config, Node 20+ compatible)
+  if (params.useBuiltinIconPack !== false) {
+    const builtinMaxDist = params.builtinIconMaxHammingDistance ?? 7;
+    const rawBuiltin = await matchBuiltinLucideIcon(croppedBuffer, {
+      maxHammingDistance: builtinMaxDist,
+    });
+    const mattedBuiltin = await matchBuiltinLucideIcon(matted.pngBuffer, {
+      maxHammingDistance: builtinMaxDist,
+    });
+    const bestBuiltin =
+      rawBuiltin && mattedBuiltin
+        ? rawBuiltin.hammingDistance <= mattedBuiltin.hammingDistance
+          ? rawBuiltin
+          : mattedBuiltin
+        : rawBuiltin ?? mattedBuiltin;
+
+    if (bestBuiltin) {
+      const targetSvgPath = resolve(
+        params.assetOutputDir,
+        `${params.assetId}-lucide-${bestBuiltin.icon.id}.svg`
+      );
+      writeFileSync(
+        targetSvgPath,
+        renderBuiltinLucideSvg(bestBuiltin.icon),
+        'utf8'
+      );
+      return {
+        id: params.assetId,
+        kind: 'matched-library-svg',
+        localPath: targetSvgPath,
+        intrinsicWidth: width,
+        intrinsicHeight: height,
+        matchedIconName: bestBuiltin.icon.name,
+        confidence: bestBuiltin.confidence,
       };
     }
   }
@@ -808,6 +856,8 @@ export async function ingestScreenshot(
           assetOutputDir: assetDir,
           registry,
           maxHammingDistance,
+          useBuiltinIconPack: options.useBuiltinIconPack,
+          builtinIconMaxHammingDistance: options.builtinIconMaxHammingDistance,
           imageWidth: detection.width,
           imageHeight: detection.height,
         });

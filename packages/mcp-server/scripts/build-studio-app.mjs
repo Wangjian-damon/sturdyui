@@ -467,24 +467,31 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 .svg-gate { font-size: 9.5px; font-weight: 700; fill: var(--accent); font-family: var(--font-mono); }
 .svg-val { font-size: 10.5px; font-weight: 700; fill: var(--ink); font-family: var(--font-mono); }
 
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
 .audit-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 .audit-table th, .audit-table td {
-  padding: 7px 8px;
+  padding: 6px 5px;
   border-bottom: 1px solid var(--line);
   text-align: left;
+  white-space: nowrap;
 }
 .audit-table th { color: var(--ink-2); font-weight: 700; }
 
 .action-tag {
+  display: inline-block;
   padding: 2px 7px;
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
   background: var(--surface-2);
 }
 .action-tag.is-converged-exit { background: var(--accent-soft); color: var(--accent); }

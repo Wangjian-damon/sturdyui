@@ -4,6 +4,7 @@ import { ingestLanhu } from './lanhu/index';
 import { ingestScreenshot } from './screenshot/index';
 
 export * from './asset-registry';
+export * from './builtin-icon-pack';
 export * from './asset-transparency';
 export * from './moodboard';
 export * from './runtime-probes';
@@ -16,7 +17,13 @@ export type DesignInputSource =
   | { kind: 'figma-json'; jsonPath: string; referenceImagePath: string; assetOutputDir: string }
   | { kind: 'figma-api'; fileKey: string; nodeId: string; token: string; assetOutputDir: string }
   | { kind: 'lanhu'; urlOrSnapshotPath: string; storageStatePath?: string; assetOutputDir: string }
-  | { kind: 'screenshot'; imagePath: string; iconRegistryDbPath?: string; assetOutputDir: string };
+  | {
+      kind: 'screenshot';
+      imagePath: string;
+      iconRegistryDbPath?: string;
+      useBuiltinIconPack?: boolean;
+      assetOutputDir: string;
+    };
 
 /**
  * M3 Core Entry: Normalizes Figma, Lanhu, or pure Screenshot inputs into a unified RawVisualDocument
@@ -54,6 +61,7 @@ export async function ingestDesignSource(
       rawDoc = await ingestScreenshot({
         imagePath: source.imagePath,
         iconRegistryDbPath: source.iconRegistryDbPath,
+        useBuiltinIconPack: source.useBuiltinIconPack,
         assetOutputDir: source.assetOutputDir,
       });
       break;

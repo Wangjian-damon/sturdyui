@@ -36,9 +36,9 @@
 
 ---
 
-| `G = 100` 混沌几何验证 | `15` 条动效与 rAF AST | `11` 项 MCP 工具 + `4` 模板 | `100%` 本地运行 · MIT |
+| `G = 100` 混沌几何验证 | `15` 条动效与 rAF AST | `12` 项 MCP 工具 + Studio | `268` Lucide 图标 + PR 门禁 |
 | :---: | :---: | :---: | :---: |
-| 5 态真实浏览器压测（`320pt`–`1440px`） | 拦截布局重排、硬切弹窗与缺失降敏 | 一键接入 Claude Code、Cursor 与 Antigravity | 零云端账号、零 C++ 原生编译依赖 |
+| 5 态真实浏览器压测（`320pt`–`1440px`） | 拦截布局重排、硬切弹窗与缺失降敏 | SEP-1865 交互式侧栏驾驶舱（Claude Code / Cursor / Antigravity） | 内置 Lucide dHash 矢量匹配 + 开箱即用 GitHub PR Action · MIT |
 
 > **为什么需要 Sturdy UI？** 直接让 AI 写界面，运气好截一张图看着还行，一遇到超长文案、空数据或小屏手机就会按钮重叠、文字裁断、动效掉帧。**Sturdy UI** 一行命令接入你的 AI 编程工具：把你手头的任意参考（Figma、网页 URL、截图或一句话）编译为锁定的 `DESIGN.md` + `MOTION.md` 契约，在后台用真实浏览器跑完 4 层自动化门禁，按精确 `文件:行号` 驱动 AI 自愈到 `G = 100` 再交付。
 
@@ -63,7 +63,51 @@ npx sturdyui setup
 · 一句话零稿成稿：    "用 Sturdy UI 从零设计并做一个极简清新的个人订阅账单管家。"
 ```
 
-*（也可以在编辑器里直接选用 4 个内置 MCP 引导模板：`build_from_webpage`、`build_from_screenshot`、`build_from_figma`、`build_from_idea`。）*
+*（也可以在编辑器里直接选用 4 个内置 MCP 引导模板：`build_from_webpage`、`build_from_screenshot`、`build_from_figma`、`build_from_idea`，或调用 `sturdyui_open_studio` 直接在侧边栏打开交互式 **Sturdy UI Studio** 驾驶舱。）*
+
+---
+
+## v0.4.0 重磅升级 — 交互式 Studio MCP App、PR 门禁 Action 与 268 个内置 Lucide 图标
+
+### 1. Sturdy UI Studio（SEP-1865 交互式 MCP App）
+
+无需离开 AI 编辑器即可在侧边栏/内联面板实时排障：一键切换 5 态混沌截图与违规红框、点击 `data-sturdy-loc` 秒跳源码行号、勾选指定项一键 `Fix Selected` 派发给 AI 修复、查看防震荡棘轮收敛折线（`G = 72 → 100`），并在 **Contract Lab** 里实时回放 `MOTION.md` 动效曲线：
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/studio-cockpit-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/studio-cockpit-light.png" />
+    <img src="./docs/assets/studio-cockpit-dark.png" width="100%" alt="Sturdy UI v0.4.0 Studio 交互式 MCP App 三联视图：5 态混沌红框检查器、防震荡棘轮收敛趋势与 Contract Lab" />
+  </picture>
+</div>
+
+### 2. 开箱即用 PR Gate GitHub Action（自动 PR 打分评论 + 离线 HTML 看板）
+
+10 行 YAML 把 Sturdy UI 接入团队 CI，每个 PR 自动跑双端 5 态压测、幂等更新折叠评分表并上传零 CDN 签收报告：
+
+```yaml
+name: Sturdy UI PR Gate
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  ui-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm run build
+      - uses: Wangjian-damon/sturdyui@v0.4.0
+        with:
+          target: ./dist
+          src-dir: ./src
+          device: both
+          min-score: '95'
+```
+
+### 3. 内置 268 个 Lucide 64-bit `dHash` 矢量图标包（零配置截图识图标）
+
+甩进一张产品截图无需先自建图标库：`@sturdyui/ingestors` 已预置 **268 个 ISC 协议标准 Lucide UI 图标**的 64-bit 感知哈希索引（Node 20 LTS 内存即用，Node 22.13+ 支持一键灌入 `node:sqlite`），常见导航/操作/电商/金融图标确定性还原为干净 `.svg`，杜绝大模型手写畸形路径。
 
 ---
 
@@ -180,7 +224,7 @@ flowchart LR
 | **AI Vibe Coding 者**<br>*(意向图 / 网页 / 一句话)* | **85%–95% 成品感**：自动锁死配色、排版、圆角与动效契约，`--device both` 5 态混沌自动修到 `G = 100`，消除廉价 AI 模板味与崩版 | 单图之外的多页面信息架构与业务规则仍由 AI 推断（见《推断清单》），需作者拍板；定制品牌插画/3D 资产无法凭糊图凭空变出 | `npx sturdyui export-contracts --name MyApp --moodboard ./ref.png --out-dir .` |
 | **传统前端工程师**<br>*(设计稿 & 存量/新增项目)* | **85%–90% 还原 + 存量护栏**：先扫描老项目已有组件与 CSS/LESS/Tailwind Token；纯截图走 64-bit `dHash` 禁止 LLM 手写畸形 SVG；配 L3 SSIM 热图、Taro 静态审计与网页动效 `parity` | 专注视觉还原、动效合规与几何稳健，不管复杂业务状态机、鉴权联调或地图/K 线画布；Web/H5 Chromium 闭环最成熟，微信真机与 iOS 深度探针在路线图推进中 | `npx sturdyui check ./dist --src ./src --device both --html signoff.html` |
 | **后端工程师**<br>*(懂一点前端 · 单人交付)* | **80%–90% 专业前端水准**：把前端隐性审美翻译成后端熟悉的「强契约 Schema → 自动化单测门禁 → 按精确行号修到全绿」闭环，单人稳出中后台、工具站、H5 与官网 | 只审计界面与动效产出；若遇复杂构建插件冲突、SSR 水合报错或原生 SDK 桥接，仍需基础工程排障 | `npx sturdyui setup && npx sturdyui check ./dist --device both` |
-| **产品经理 / UI 设计师**<br>*(高保真原型 & 看图签收)* | **原型 & 签收已可用**：30 秒配好后用 4 套内置大白话模板产出可点击、带滚动动效的高保真原型；直接双击离线 HTML 看板对照热图、逐帧对比与《推断清单》拍板 | 目前仍需 Node 20+ 与 AI 编辑器/终端环境，微调像素尚不能像 Figma 鼠标拖拽；零命令行可视化侧栏（v0.4 Sturdy UI Studio MCP App）正在规划中 | `npx sturdyui setup` + 离线签收看板 |
+| **产品经理 / UI 设计师**<br>*(高保真原型 & 可视化签收)* | **原型 & Studio 实时签收**：30 秒配好后用 4 套大白话模板出可点击原型；直接在 **Sturdy UI Studio** 侧边栏切 5 态看红框、看棘轮收敛图与 `DESIGN.md` 色板，或双击零 CDN 离线 HTML 拍板 | 仍需 Node 20+ 与 AI 编辑器环境，精细改版通过勾选 `Fix Selected` / 代码驱动而非 Figma 拖拽 | `npx sturdyui setup` + `sturdyui_open_studio` |
 
 ### 对 AI 模型强弱的要求高不高？
 
@@ -216,7 +260,7 @@ flowchart LR
 ## 面向开发者与进阶用户
 
 <details>
-<summary><strong>手工 MCP 配置、命令行快捷用法、11 项工具与 4 项模板</strong></summary>
+<summary><strong>手工 MCP 配置、命令行快捷用法、12 项工具（+ Studio）与 4 项模板</strong></summary>
 
 ### 手工注册 MCP Server
 
@@ -249,8 +293,8 @@ npx sturdyui export-contracts --name MyApp --dialect h5-react --url https://exam
 npx sturdyui export-contracts --name MyApp --dialect h5-vue --moodboard ./ref.png --brief "我的播客播放器" --out-dir ./my-app
 npx sturdyui export-contracts --name PulseBill --dialect h5-vue --archetype apple-tactile --brief "极简个人订阅账单管家" --out-dir ./my-app
 
-# 一条命令同时验桌面 Web + 手机移动端，并生成单文件离线可视化报告
-npx sturdyui check ./dist --device both --src ./src --html ./.sturdyui-out/signoff-board.html
+# 一条命令同时验桌面 Web + 手机移动端，并生成单文件离线可视化报告与 PR 评论 Markdown
+npx sturdyui check ./dist --device both --src ./src --html ./.sturdyui-out/signoff-board.html --pr-comment ./.sturdyui-out/pr-comment.md
 
 # 客观对比目标页与参考网站的滚动编排、Shader/3D、交互状态、微工艺与背景动态密度（输出离线逐帧看板）
 npx sturdyui parity --ref https://example.com --target http://127.0.0.1:4173 --device web --html ./.sturdyui-out/parity-report.html
@@ -259,7 +303,7 @@ npx sturdyui parity --ref https://example.com --target http://127.0.0.1:4173 --d
 npx sturdyui init-skill --target cursor
 ```
 
-**内置 11 项 MCP 工具**：`sturdyui_check`、`sturdyui_export_design_contracts`、`sturdyui_compile_design_to_ir`、`sturdyui_harvest_project_profile`、`sturdyui_generate_target_code`、`sturdyui_verify_fast_loop`、`sturdyui_audit_motion_craft`、`sturdyui_audit_taro_static`、`sturdyui_generate_signoff_board`、`sturdyui_format_handoff_brief`、`sturdyui_compare_choreography_parity`。
+**内置 12 项模型可见 MCP 工具（+ 4 项 Studio 应用专用工具）**：`sturdyui_open_studio`、`sturdyui_check`、`sturdyui_export_design_contracts`、`sturdyui_compile_design_to_ir`、`sturdyui_harvest_project_profile`、`sturdyui_generate_target_code`、`sturdyui_verify_fast_loop`、`sturdyui_audit_motion_craft`、`sturdyui_audit_taro_static`、`sturdyui_generate_signoff_board`、`sturdyui_format_handoff_brief`、`sturdyui_compare_choreography_parity`。
 
 **内置 4 项 MCP 引导模板**：`build_from_webpage`、`build_from_screenshot`、`build_from_figma`、`build_from_idea`。
 
@@ -286,9 +330,9 @@ npx sturdyui init-skill --target cursor
 
 | 成熟度 | 涵盖能力 | 说明与前置条件 |
 | :--- | :--- | :--- |
-| **Stable（稳定可用）** | `sturdyui` 与 `@sturdyui/*` npm 包、`npx sturdyui setup`、Figma JSON/API + W3C DTCG + 截图 + 已有网页 URL 风格与动效 DNA 提取、`DESIGN.md` / `MOTION.md` 合成、动效与 Taro 审计、Playwright Chromium 4 层门禁、`check` / `parity` / `doctor` / `init-skill`、H5 WebKit 探针、离线签收与对标看板、MCP 服务（11 工具 + 4 引导模板） | 100% 离线确定性单测覆盖 |
+| **Stable（稳定可用）** | `sturdyui` 与 `@sturdyui/*` npm 包、`npx sturdyui setup`、**Sturdy UI Studio（SEP-1865 交互式 MCP App）**、**PR Gate GitHub Action（`action.yml` + `--pr-comment`）**、**268 个内置 Lucide `dHash` 图标包**、Figma JSON/API + W3C DTCG + 截图 + 已有网页 URL 风格与动效 DNA 提取、`DESIGN.md` / `MOTION.md` 合成、动效与 Taro 审计、Playwright Chromium 4 层门禁、`check` / `parity` / `doctor` / `init-skill`、H5 WebKit 探针、离线签收与对标看板、MCP 服务（12 工具 + 4 应用专用工具 + 4 引导模板） | 100% 离线确定性单测覆盖 |
 | **Experimental（实验阶段）** | 纯截图布局分割 + `dHash`/`vtracer` 资产提取、微信小程序探针、iOS 模拟器探针、可选 LLM 语义增强通道（`STURDYUI_LLM_API_KEY`） | 微信小程序探针需微信开发者工具或自定义驱动；iOS 模拟器探针仅限 macOS（`xcrun simctl` + `idb`） |
-| **Planned（规划中）** | **Sturdy UI Studio**（交互式 MCP App，SEP-1865，v0.4）、Next.js + Tailwind 示例、PR 门禁自动评论 GitHub Action | 进展详见 [`ROADMAP.md`](./ROADMAP.md) |
+| **Planned（规划中）** | 更深入端侧探针（无头微信 CI 驱动、iOS SwiftUI Dynamic Type、Android Compose）、Tabler / SF Symbols 图标包、Figma Variables API 与 Style Dictionary v4 适配器 | 进展详见 [`ROADMAP.md`](./ROADMAP.md) |
 
 ```bash
 git clone https://github.com/Wangjian-damon/sturdyui.git

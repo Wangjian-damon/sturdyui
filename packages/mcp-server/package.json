@@ -1,6 +1,6 @@
 {
   "name": "sturdyui",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Sturdy UI CLI & MCP server — design/motion contract compiler and 4-tier chaos-geometry verification harness",
   "type": "module",
   "license": "MIT",

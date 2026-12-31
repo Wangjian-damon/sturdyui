@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/sturdyui.svg)](https://www.npmjs.com/package/sturdyui)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827.svg)](./LICENSE)
 [![Node >= 20.0.0](https://img.shields.io/badge/Node-%3E%3D20.0.0%20%28LTS%29-339933.svg)](#requirements)
-[![MCP Ready](https://img.shields.io/badge/MCP-11%20Tools%20%2B%204%20Prompts%20%2B%2016%20CLI-2563EB.svg)](#mcp-server-setup)
+[![MCP Ready](https://img.shields.io/badge/MCP-12%20Tools%20%2B%20Studio%20App%20%2B%2016%20CLI-2563EB.svg)](#mcp-server-setup)
 [![Official Site](https://img.shields.io/badge/Official%20Site-One--Take%20Showcase-0F9D6E.svg)](https://wangjian-damon.github.io/sturdyui/)
 [![Live Demo](https://img.shields.io/badge/Demo-Interactive%20Gallery-0EA5E9.svg)](https://wangjian-damon.github.io/sturdyui/gallery/)
 
@@ -43,13 +43,14 @@ npx sturdyui doctor
 # 1b. Or export only the bundled agent skill into your repo (no git clone needed)
 npx sturdyui init-skill                 # ./.agents/skills/sturdyui/SKILL.md (or --target cursor|claude / --print)
 
-# 2. One-shot 4-tier UI quality gate on Desktop + Mobile (or pass --device mobile|web)
+# 2. One-shot 4-tier UI quality gate on Desktop + Mobile (+ offline HTML board & PR comment Markdown)
 npx sturdyui check ./dist \
   --device both \
   --src ./src \
   --design ./DESIGN.md \
   --motion ./MOTION.md \
   --html ./.sturdyui-out/signoff-board.html \
+  --pr-comment ./.sturdyui-out/pr-comment.md \
   --out ./.sturdyui-out/sturdyui-gate-summary.json \
   --min-score 95
 
@@ -85,9 +86,9 @@ npx sturdyui parity --ref https://example.com --target http://127.0.0.1:4173 --d
 
 ---
 
-## MCP Server Setup
+## MCP Server Setup & Sturdy UI Studio (SEP-1865 MCP App)
 
-Run `sturdyui` as a stdio MCP server exposing **11 tools + 4 built-in starter prompts** directly inside Claude Code, Cursor, or Antigravity:
+Run `sturdyui` as a stdio MCP server exposing **12 model-facing tools + 4 app-only Studio tools + 4 built-in starter prompts** and the bundled zero-CDN **Sturdy UI Studio** interactive MCP App (`ui://sturdyui/studio.html`, `sturdyui_open_studio`) directly inside Claude Code, Cursor, or Antigravity:
 
 ### Claude Code
 
@@ -149,9 +150,11 @@ Or add to `.mcp.json` in your repository root:
 
 ## Exposed CLI Commands, MCP Tools & Prompts
 
-- **16 CLI commands:** `setup`, `check`, `parity`, `doctor`, `init-skill`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
-- **11 MCP tools:** `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`, `sturdyui_compare_choreography_parity`
+- **16 CLI commands:** `setup`, `check` (with `--pr-comment`), `parity`, `doctor`, `init-skill`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
+- **12 Model-Facing MCP tools (+ 4 App-Only Studio tools):** `sturdyui_open_studio`, `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`, `sturdyui_compare_choreography_parity`
 - **4 Built-in MCP prompts:** `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`
+- **Turnkey PR Gate GitHub Action:** `uses: Wangjian-damon/sturdyui@v0.4.0` (posts idempotent PR score tables and uploads zero-CDN HTML signoff artifacts)
+- **Built-in 268 Lucide `dHash` Icons:** Deterministic screenshot icon matching in `@sturdyui/ingestors` (zero LLM-handwritten SVGs, Node 20+ compatible)
 
 ---
 

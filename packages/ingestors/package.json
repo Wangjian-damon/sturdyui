@@ -1,6 +1,6 @@
 {
   "name": "@sturdyui/ingestors",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Multi-source design ingestors (Figma, DTCG tokens, Lanhu, screenshots, moodboard DNA) and SQLite dHash icon registry for Sturdy UI.",
   "license": "MIT",
   "type": "module",
@@ -43,6 +43,7 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
+    "build:lucide-pack": "node scripts/build-lucide-dhash-pack.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -51,5 +52,8 @@
     "@sturdyui/protocol": "workspace:*",
     "playwright": "^1.49.1",
     "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "lucide-static": "^1.98.0"
   }
 }

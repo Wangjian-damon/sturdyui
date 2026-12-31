@@ -2,6 +2,24 @@
 
 All notable changes to Sturdy UI (`sturdyui` and `@sturdyui/*`) are documented in this file.
 
+## [0.4.0] - 2026-12-31
+
+### Added
+- **Sturdy UI Studio — Interactive SEP-1865 MCP App (`@sturdyui/protocol`, `@sturdyui/verifiers-fast`, `sturdyui`)**:
+  - Bundled zero-CDN single-file Studio cockpit (`dist/studio-app.html`, served via `ui://sturdyui/studio.html`, MIME `text/html;profile=mcp-app`) using `@modelcontextprotocol/ext-apps`, with `prefersBorder: false` and `permissions.clipboardWrite`.
+  - Registered model-facing & side-pane/global entrypoint `sturdyui_open_studio` (`aux_pane` with `hideFloatingComposer: true` + `global`), inline UI metadata on `sturdyui_check`, and 4 app-only tools (`visibility: ['app']`: `sturdyui_studio_get_state`, `sturdyui_studio_get_scenario_shot`, `sturdyui_studio_run_check`, `sturdyui_studio_load_contracts`).
+  - Added document-origin `boxPt` coordinates across all 7 geometry invariants and winning-round 5-state chaos screenshot capture (`BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, `NARROW_320PT`) with automatic `sharp` compression (`< 480 KB` raw) to stay strictly under SEP-1865's 1 MiB `CallToolResult` cap.
+  - Built 3 interactive Studio views: **Chaos Inspector** (5-state switcher, proportional clipped violation bounding-box overlays aligned with finding indices, `com.google.antigravity/toggle-aux-pane` click-to-jump `data-sturdy-loc` source navigation, and capability-gated `Fix Selected` / `Attach Context` dispatch), **Ratchet Trend** (multi-run convergence SVG chart with `G >= 95` line & rollback markers), and **Contract Lab** (`DESIGN.md` color swatches + typography scale and `MOTION.md` tempo bars + live easing curve replay respecting `prefers-reduced-motion`).
+  - Hardened Studio path and client security with `realpathSync` symlink containment, null-byte rejection, PNG magic-byte verification, workspace-confined contract resolution, shot-session pruning (latest 10 runs), and strict client-side PNG data-URL / hex / easing allowlists.
+- **Turnkey PR Gate GitHub Action (`action.yml`, `formatPrGateMarkdown`, `--pr-comment`)**:
+  - Added composite root `action.yml` (`uses: Wangjian-damon/sturdyui@v0.4.0`) passing all user inputs strictly through `env:` (zero raw `${{ inputs.* }}` shell interpolation), posting/updating idempotent PR score tables (`<!-- sturdyui-pr-gate -->`) via `actions/github-script@v7`, and uploading standalone zero-CDN HTML signoff boards via `actions/upload-artifact@v4`.
+  - Added `formatPrGateMarkdown()` and `sturdyui check --pr-comment <path>` (`--artifact-name`, `--commit-sha`, `--workflow-url`) emitting blocker-first collapsible findings tables with escaped Markdown cells.
+- **Built-In 268-Icon Lucide 64-Bit `dHash` Pack (`@sturdyui/ingestors`)**:
+  - Precomputed 268 visually distinct ISC-licensed Lucide UI icons (`packages/ingestors/src/data/lucide-dhash-pack.json`, ~59.8 KB) using `@resvg/resvg-js` + `sharp`.
+  - Added `matchBuiltinLucideIcon()`, `listBuiltinLucideIcons()`, `getBuiltinLucidePackInfo()`, `renderBuiltinLucideSvg()` (works purely in-memory on Node 20 LTS and Node 22+), `AssetRegistry.seedBuiltinLucidePack()`, and automatic zero-config Lucide matching inside `ingestScreenshot()` (`useBuiltinIconPack`, default `true`, while still prioritizing custom project icon registries first).
+- **Protocol JSON Schema Exports**:
+  - Added `StudioSession` and `StudioContractsPayload` to `exportProtocolJsonSchemas()`.
+
 ## [0.3.0] - 2026-12-30
 
 ### Added
