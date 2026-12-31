@@ -24,6 +24,7 @@ jobs:
   release:
     name: Verify & Publish npm Packages
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository

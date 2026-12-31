@@ -54,9 +54,6 @@ importers:
 
   packages/mcp-server:
     dependencies:
-      '@modelcontextprotocol/ext-apps':
-        specifier: ^2.2.0
-        version: 2.2.0(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/core@2.6.0)(zod@3.25.76)
       '@modelcontextprotocol/sdk':
         specifier: ^1.13.0
         version: 1.32.3(zod@3.25.76)
@@ -84,6 +81,10 @@ importers:
       zod:
         specifier: ^3.24.1
         version: 3.25.76
+    devDependencies:
+      '@modelcontextprotocol/ext-apps':
+        specifier: ^2.2.0
+        version: 2.2.0(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/core@2.6.0)(zod@3.25.76)
 
   packages/probes-host:
     dependencies:
