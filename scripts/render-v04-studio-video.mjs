@@ -325,20 +325,20 @@ async function mountStudioInHostFrame(page, { studioHtml, session, shotMap, cont
       const styleVars =
         th === 'dark'
           ? {
-              '--color-background-primary': '#0d1117',
-              '--color-background-secondary': '#141b22',
-              '--color-background-tertiary': '#1b242d',
-              '--color-text-primary': '#edf7f2',
-              '--color-text-secondary': '#9eb7ab',
-              '--color-border-primary': 'rgba(237, 247, 242, 0.14)',
+              '--color-background-primary': '#09090b',
+              '--color-background-secondary': '#111113',
+              '--color-background-tertiary': '#18181b',
+              '--color-text-primary': '#fafafa',
+              '--color-text-secondary': '#a1a1aa',
+              '--color-border-primary': 'rgba(255, 255, 255, 0.09)',
             }
           : {
-              '--color-background-primary': '#f6fbf8',
+              '--color-background-primary': '#f8f8fa',
               '--color-background-secondary': '#ffffff',
-              '--color-background-tertiary': '#edf5f1',
-              '--color-text-primary': '#0b1c16',
-              '--color-text-secondary': '#3b564b',
-              '--color-border-primary': 'rgba(11, 28, 22, 0.12)',
+              '--color-background-tertiary': '#f2f2f5',
+              '--color-text-primary': '#09090b',
+              '--color-text-secondary': '#52525b',
+              '--color-border-primary': 'rgba(9, 9, 11, 0.09)',
             };
 
       window.addEventListener('message', (ev) => {
@@ -412,29 +412,29 @@ async function captureStudioTriptych(browser, { studioHtml, brokenSession, fixed
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     width: 1440px; height: 820px; overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
-    background: ${isDark ? 'radial-gradient(circle at 18% 12%, #103326 0%, #070b0f 65%)' : 'radial-gradient(circle at 18% 12%, #dcfce7 0%, #eef5f1 65%)'};
-    color: ${isDark ? '#edf7f2' : '#0b1c16'};
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    background: ${isDark ? 'radial-gradient(circle at 50% 0%, #18181b 0%, #09090b 70%)' : 'radial-gradient(circle at 50% 0%, #ffffff 0%, #f1f1f4 75%)'};
+    color: ${isDark ? '#fafafa' : '#09090b'};
     padding: 28px 32px;
     display: flex; flex-direction: column; gap: 18px;
   }
   .top { display: flex; align-items: center; justify-content: space-between; }
-  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; background: ${isDark ? 'rgba(52,211,153,0.14)' : 'rgba(12,133,92,0.12)'}; color: ${isDark ? '#34d399' : '#0c855c'}; border: 1px solid ${isDark ? 'rgba(52,211,153,0.3)' : 'rgba(12,133,92,0.22)'}; }
-  h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.025em; margin-top: 6px; }
-  .sub { font-size: 13.5px; color: ${isDark ? '#9eb7ab' : '#3b564b'}; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; background: ${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(9,9,11,0.06)'}; color: ${isDark ? '#e4e4e7' : '#27272a'}; border: 1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(9,9,11,0.12)'}; }
+  h1 { font-size: 24px; font-weight: 750; letter-spacing: -0.03em; margin-top: 6px; }
+  .sub { font-size: 13px; color: ${isDark ? '#a1a1aa' : '#52525b'}; }
   .grid { flex: 1; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 18px; min-height: 0; }
-  .pane { display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; border: 1px solid ${isDark ? 'rgba(237,247,242,0.14)' : 'rgba(11,28,22,0.12)'}; background: ${isDark ? '#0d1117' : '#ffffff'}; box-shadow: 0 20px 50px rgba(0,0,0,${isDark ? '0.45' : '0.12'}); }
-  .chrome { height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; background: ${isDark ? '#141b22' : '#f1f7f4'}; border-bottom: 1px solid ${isDark ? 'rgba(237,247,242,0.1)' : 'rgba(11,28,22,0.08)'}; font-size: 11.5px; font-weight: 700; color: ${isDark ? '#9eb7ab' : '#3b564b'}; }
+  .pane { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 1px solid ${isDark ? 'rgba(255,255,255,0.10)' : 'rgba(9,9,11,0.10)'}; background: ${isDark ? '#09090b' : '#ffffff'}; box-shadow: ${isDark ? '0 24px 54px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06)' : '0 16px 40px rgba(9,9,11,0.08), 0 1px 2px rgba(9,9,11,0.04)'}; }
+  .chrome { height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; background: ${isDark ? '#111113' : '#f8f8fa'}; border-bottom: 1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.08)'}; font-size: 11.5px; font-weight: 650; color: ${isDark ? '#a1a1aa' : '#52525b'}; }
   .dots { display: flex; gap: 6px; }
-  .dots span { width: 9px; height: 9px; border-radius: 999px; background: ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(11,28,22,0.18)'}; }
+  .dots span { width: 8px; height: 8px; border-radius: 999px; background: ${isDark ? 'rgba(255,255,255,0.16)' : 'rgba(9,9,11,0.16)'}; }
   iframe { flex: 1; width: 100%; border: 0; }
 </style></head><body>
   <div class="top">
     <div>
-      <div class="badge">STURDY UI v0.4 · INTERACTIVE MCP APP (SEP-1865)</div>
-      <h1>Inspect 5-state chaos boxes, jump to <code>data-sturdy-loc</code>, and self-heal inside your editor</h1>
+      <div class="badge">STURDY UI · CUSTOMIZABLE AESTHETICS + INTERACTIVE MCP APP</div>
+      <h1>Inspect 5-state chaos boxes, enforce custom 6-axis aesthetics, and self-heal live</h1>
     </div>
-    <div class="sub">Zero-CDN · Inline &amp; Side-Pane Cockpit · 100% Local</div>
+    <div class="sub">90/9/1 Neutral Craft · Gate L1.6 + L2 · 100% Local</div>
   </div>
   <div class="grid">
     <div class="pane">
@@ -446,7 +446,7 @@ async function captureStudioTriptych(browser, { studioHtml, brokenSession, fixed
       <iframe id="frame-2"></iframe>
     </div>
     <div class="pane">
-      <div class="chrome"><div class="dots"><span></span><span></span><span></span></div><span>3 · Contract Lab (DESIGN.md + MOTION.md)</span></div>
+      <div class="chrome"><div class="dots"><span></span><span></span><span></span></div><span>3 · Contract Lab (6-Axis Aesthetic + Surface Switcher)</span></div>
       <iframe id="frame-3"></iframe>
     </div>
   </div>

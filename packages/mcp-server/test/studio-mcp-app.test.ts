@@ -315,6 +315,42 @@ describe('v0.4 Sturdy UI Studio (SEP-1865 MCP App)', () => {
       expect(contracts.design?.colorTokens.length).toBeGreaterThan(0);
       expect(contracts.motion?.id).toBe('apple');
 
+      // 3b. Studio run_check & open_studio forward aestheticPresetOrPath + enforceAestheticGate
+      // and confine custom pack paths inside workspaceDir
+      const brutalistRun = await client.callTool({
+        name: 'sturdyui_studio_run_check',
+        arguments: {
+          workspaceDir: workspace,
+          targetUrlOrDir: distDir,
+          device: 'mobile',
+          aestheticPresetOrPath: 'brutalist-studio',
+          enforceAestheticGate: true,
+          strictAestheticGate: true,
+        },
+      });
+      const brutalistSession = StudioSessionSchema.parse(
+        brutalistRun.structuredContent
+      );
+      expect(brutalistSession.scenes[0]?.aestheticAudit?.presetId).toBe(
+        'brutalist-studio'
+      );
+      expect(
+        brutalistSession.scenes[0]?.violations.some(
+          (v) => v.ruleId === 'AESTHETIC_CRAFT_VIOLATION'
+        )
+      ).toBe(true);
+
+      const escapedPackRun = await client.callTool({
+        name: 'sturdyui_studio_run_check',
+        arguments: {
+          workspaceDir: workspace,
+          targetUrlOrDir: distDir,
+          device: 'mobile',
+          aestheticPresetOrPath: '../../../etc/passwd',
+        },
+      });
+      expect(escapedPackRun.isError).toBe(true);
+
       // 4. Live Playwright browser verification of compiled studio-app.html with SEP-1865 mock host
       const studioHtml = loadStudioAppHtml();
       const browser = await launchHeadlessChromium();
@@ -521,8 +557,15 @@ describe('v0.4 Sturdy UI Studio (SEP-1865 MCP App)', () => {
         await frame.locator('#tab-ratchet').click();
         await frame.locator('.trend-svg circle').first().waitFor({ state: 'visible', timeout: 5000 });
         await frame.locator('.audit-table tbody tr').first().waitFor({ state: 'visible', timeout: 5000 });
-        // Switch to Contract Lab tab -> color swatches & motion bars must render
+        // Switch to Contract Lab tab -> 6-axis Aesthetic Profile, Studio Skin Switcher, swatches & motion bars must render
         await frame.locator('#tab-contracts').click();
+        await frame.locator('.axis-grid').first().waitFor({ state: 'visible', timeout: 5000 });
+        await frame.locator('[data-studio-skin-pick="swiss"]').click();
+        const appliedSkin = await page.evaluate(() =>
+          (document.getElementById('app-frame') as HTMLIFrameElement)
+            .contentDocument!.documentElement.getAttribute('data-studio-skin')
+        );
+        expect(appliedSkin).toBe('swiss');
         await frame.locator('.swatch-card').first().waitFor({ state: 'visible', timeout: 5000 });
         await frame.locator('#studio-replay-curve').click();
 

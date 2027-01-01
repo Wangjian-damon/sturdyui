@@ -33,9 +33,12 @@ import {
   type MotionPresetId,
 } from '@sturdyui/project-profiler';
 import {
+  AestheticDensitySchema,
   ChaosScenarioSchema,
+  ColorStrategySchema,
   DesignIntentDocumentSchema,
   FastLoopReportSchema,
+  GeometryGrammarSchema,
   HostRenderSnapshotSchema,
   HumanHandoffBriefSchema,
   InvariantViolationSchema,
@@ -43,6 +46,7 @@ import {
   ProjectProfileSchema,
   QuantizeModeSchema,
   RawVisualDocumentSchema,
+  SurfaceCraftSchema,
   TargetDialectSchema,
   type HostRenderSnapshot,
   type ProductionGateSummary,
@@ -82,6 +86,8 @@ export interface CliResult {
 
 const BOOLEAN_FLAGS = new Set([
   'strict-warnings',
+  'aesthetic-gate',
+  'strict-aesthetic',
   'json',
   'no-heatmap',
   'no-filmstrip',
@@ -165,7 +171,7 @@ const HELP_TEXT = `Sturdy UI (sturdyui) CLI v0.4.0
 
 Usage:
   sturdyui setup            [--client auto|all|claude|cursor|antigravity] [--dir <projectDir>] [--force] [--json]
-  sturdyui check            <targetUrlOrDir> [--target <urlOrDir>] [--device mobile|web|both] [--src <sourceDir>] [--design <DESIGN.md>] [--motion <MOTION.md>] [--scenes <scenes.json>] [--probes <probes.json>] [--html <signoffHtmlPath>] [--pr-comment <markdownPath>] [--out <summaryJsonPath>] [--shots-dir <dir>] [--width 375] [--height 812] [--min-score 95] [--strict-warnings] [--json]
+  sturdyui check            <targetUrlOrDir> [--target <urlOrDir>] [--device mobile|web|both] [--src <sourceDir>] [--design <DESIGN.md>] [--motion <MOTION.md>] [--aesthetic <preset|pack.json>] [--aesthetic-gate] [--strict-aesthetic] [--scenes <scenes.json>] [--probes <probes.json>] [--html <signoffHtmlPath>] [--pr-comment <markdownPath>] [--out <summaryJsonPath>] [--shots-dir <dir>] [--width 375] [--height 812] [--min-score 95] [--strict-warnings] [--json]
   sturdyui doctor           [--json]
   sturdyui init-skill       [--target agents|antigravity|cursor|claude] [--dir <projectDir>] [--out <filePath>] [--force] [--print]
   sturdyui ingest           --source <figma-json|figma-api|lanhu|screenshot> [--input <path>] [--file-key <key> --node-id <id> [--token <tok>]] [--ref <imgPath>] [--assets-dir <dir>] [--icon-db <sqlite>] [--out <json>]
@@ -174,7 +180,7 @@ Usage:
   sturdyui verify-fast      --target <urlOrHtmlPath> [--intent <intentJson>] [--motion <MOTION.md>] [--motion-runtime] [--probes <probes.json>] [--ref-image <pngPath>] [--diff-dir <dir>] [--no-heatmap] [--width 375] [--height 812] [--scenarios BASELINE,LONG_3X_STRESS] [--out <reportJson>]
   sturdyui audit-taro       --dir <generatedDir> [--profile <profileJson>] [--check-virtual-host] [--out <auditJson>]
   sturdyui audit-motion     --dir <sourceDir> [--motion <MOTION.md>] [--max-ms <450>] [--out <auditJson>]
-  sturdyui export-contracts --name <projectName> [--repo <dir>] [--dialect h5-react|h5-vue|weapp-taro|ios-swiftui] [--moodboard <imgPath|https://url>] [--url <https://url>] [--device web|mobile] [--archetype wechat-utility|apple-tactile|linear-craft|editorial-warm] [--brief "<app description>"] [--accent <#HEX>] [--profile <profileJson>] [--intents <a.json,b.json>] [--motion-preset standard|wechat|linear|apple] [--out-dir <dir>]
+  sturdyui export-contracts --name <projectName> [--repo <dir>] [--dialect h5-react|h5-vue|weapp-taro|ios-swiftui] [--moodboard <imgPath|https://url>] [--url <https://url>] [--device web|mobile] [--archetype wechat-utility|apple-tactile|linear-craft|editorial-warm] [--aesthetic <preset|pack.json>] [--density airy|balanced|compact|editorial] [--surface-craft borderless-tonal|hairline-precision|tactile-layered|glass-translucent|brutalist-ink] [--color-strategy monochrome-90-9-1|chromatic-accent|warm-paper|high-contrast-swiss] [--geometry-grammar sharp-swiss|precision-crisp|tactile-soft|organic-pill] [--max-accent-pct 8] [--max-card-nesting 1] [--min-display-ratio 1.8] [--max-radius 12] [--brief "<app description>"] [--accent <#HEX>] [--profile <profileJson>] [--intents <a.json,b.json>] [--motion-preset standard|wechat|linear|apple] [--out-dir <dir>]
   sturdyui parity           --ref <refUrl> --target <targetUrl> [--device web|mobile] [--html <parityHtmlPath>] [--no-filmstrip] [--out <jsonPath>] [--json]
   sturdyui probe-host       --platform <h5-webkit|ios-simulator> --target <urlOrHtmlPath> --out-dir <dir> [--out <snapshotsJson>]
   sturdyui brief            --input <briefJson> [--out <handoffBriefMd>]
@@ -261,6 +267,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
           'artifact-name',
           'commit-sha',
           'workflow-url',
+          'aesthetic',
         ] as const) {
           if (valuelessFlags.has(valueFlag)) {
             return {
@@ -331,6 +338,13 @@ export async function runCli(argv: string[]): Promise<CliResult> {
               : undefined,
           minScore: minScoreOpt,
           strictWarnings: flags['strict-warnings'] === 'true',
+          ...(flags.aesthetic ? { aestheticPresetOrPath: flags.aesthetic } : {}),
+          ...(flags['aesthetic-gate'] === 'true'
+            ? { enforceAestheticGate: true }
+            : {}),
+          ...(flags['strict-aesthetic'] === 'true'
+            ? { enforceAestheticGate: true, strictAestheticGate: true }
+            : {}),
         });
 
         const stdout =
@@ -835,7 +849,7 @@ export async function runCli(argv: string[]): Promise<CliResult> {
         const resolvedArchetype: DesignArchetypeId | undefined =
           rawArchetype !== undefined
             ? (rawArchetype as DesignArchetypeId)
-            : intentDocs.length === 0 && !hasRepoColors
+            : intentDocs.length === 0 && !hasRepoColors && !flags.aesthetic
               ? moodboardSeed
                 ? moodboardSeed.recommendedArchetype
                 : flags.brief
@@ -875,6 +889,52 @@ export async function runCli(argv: string[]): Promise<CliResult> {
                     ? 'apple'
                     : 'standard';
 
+        for (const valueFlag of [
+          'aesthetic',
+          'density',
+          'surface-craft',
+          'color-strategy',
+          'geometry-grammar',
+        ] as const) {
+          if (valuelessFlags.has(valueFlag)) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `export-contracts flag --${valueFlag} requires a value.`,
+            };
+          }
+        }
+        const parsedDensity = flags.density
+          ? AestheticDensitySchema.parse(flags.density)
+          : undefined;
+        const parsedSurfaceCraft = flags['surface-craft']
+          ? SurfaceCraftSchema.parse(flags['surface-craft'])
+          : undefined;
+        const parsedColorStrategy = flags['color-strategy']
+          ? ColorStrategySchema.parse(flags['color-strategy'])
+          : undefined;
+        const parsedGeometryGrammar = flags['geometry-grammar']
+          ? GeometryGrammarSchema.parse(flags['geometry-grammar'])
+          : undefined;
+        const maxAccentPctOpt = parseNumericFlag(flags, 'max-accent-pct', 1, 60);
+        const maxCardNestingOpt = parseNumericFlag(flags, 'max-card-nesting', 0, 4);
+        const minDisplayRatioOpt = parseNumericFlag(
+          flags,
+          'min-display-ratio',
+          1.2,
+          4.0
+        );
+        const maxRadiusOpt = parseNumericFlag(flags, 'max-radius', 0, 999);
+        const hasAestheticAxisOverrides =
+          parsedDensity !== undefined ||
+          parsedSurfaceCraft !== undefined ||
+          parsedColorStrategy !== undefined ||
+          parsedGeometryGrammar !== undefined ||
+          maxAccentPctOpt !== undefined ||
+          maxCardNestingOpt !== undefined ||
+          minDisplayRatioOpt !== undefined ||
+          maxRadiusOpt !== undefined;
+
         let designContract;
         try {
           designContract = synthesizeDesignContract({
@@ -885,6 +945,33 @@ export async function runCli(argv: string[]): Promise<CliResult> {
             brief: flags.brief,
             moodboardSeed,
             accentHex: flags.accent,
+            ...(flags.aesthetic ? { aestheticPresetOrPath: flags.aesthetic } : {}),
+            ...(hasAestheticAxisOverrides
+              ? {
+                  aestheticOverrides: {
+                    ...(parsedDensity ? { density: parsedDensity } : {}),
+                    ...(parsedSurfaceCraft ? { surfaceCraft: parsedSurfaceCraft } : {}),
+                    ...(parsedColorStrategy
+                      ? { colorStrategy: parsedColorStrategy }
+                      : {}),
+                    ...(parsedGeometryGrammar
+                      ? { geometryGrammar: parsedGeometryGrammar }
+                      : {}),
+                    ...(maxAccentPctOpt !== undefined
+                      ? { maxAccentAreaPct: maxAccentPctOpt }
+                      : {}),
+                    ...(maxCardNestingOpt !== undefined
+                      ? { maxCardNestingDepth: Math.round(maxCardNestingOpt) }
+                      : {}),
+                    ...(minDisplayRatioOpt !== undefined
+                      ? { minDisplayToBodyRatio: minDisplayRatioOpt }
+                      : {}),
+                    ...(maxRadiusOpt !== undefined
+                      ? { maxRadiusPt: maxRadiusOpt }
+                      : {}),
+                  },
+                }
+              : {}),
             targetPlatforms: parsedDialect ? [parsedDialect] : undefined,
             genre: flags.genre,
           });

@@ -64,6 +64,7 @@ interface StudioUiState {
   session: StudioSession | null;
   contracts: StudioContractsPayload | null;
   activeTab: StudioTabId;
+  studioSkin: 'linear' | 'ceramic' | 'swiss';
   activeSceneId: string;
   activeScenario: ChaosScenario;
   selectedViolationIds: Set<string>;
@@ -79,6 +80,7 @@ const state: StudioUiState = {
   session: null,
   contracts: null,
   activeTab: 'inspector',
+  studioSkin: 'linear',
   activeSceneId: '',
   activeScenario: 'BASELINE',
   selectedViolationIds: new Set<string>(),
@@ -924,7 +926,44 @@ function renderContractsTab(): void {
       </section>`
     : `<section class="lab-card"><p class="muted">No <code>MOTION.md</code> found in <code>${esc(c.workspaceRoot)}</code>.</p></section>`;
 
-  host.innerHTML = designHtml + motionHtml;
+  const skinSwitcherHtml = `<section class="lab-card">
+    <div class="lab-head">
+      <div>
+        <h3>Studio Surface · Customizable Aesthetics</h3>
+        <p class="muted">Switch Studio's own surface grammar live to preview Linear, Ceramic, or Swiss Sharp craft.</p>
+      </div>
+      <div class="skin-bar" role="group" aria-label="Studio surface preset">
+        ${(['linear', 'ceramic', 'swiss'] as const)
+          .map(
+            (skin) =>
+              `<button type="button" class="pill-btn ${state.studioSkin === skin ? 'is-active' : ''}" data-studio-skin-pick="${skin}" aria-pressed="${state.studioSkin === skin ? 'true' : 'false'}">${skin[0]!.toUpperCase()}${skin.slice(1)}</button>`
+          )
+          .join('')}
+      </div>
+    </div>
+  </section>`;
+
+  const ap = c.design?.aestheticProfile;
+  const aestheticHtml = ap
+    ? `<section class="lab-card">
+        <div class="lab-head">
+          <div>
+            <h3>Aesthetic Profile · ${esc(String(ap.presetId ?? 'custom'))}</h3>
+            <p class="muted">Gate L1.6 contract-driven 6-axis aesthetic targets (overrides &amp; custom packs supported).</p>
+          </div>
+        </div>
+        <div class="axis-grid">
+          <div class="axis-cell"><span class="axis-k">Density</span><span class="axis-v">${esc(String(ap.density ?? ''))}</span></div>
+          <div class="axis-cell"><span class="axis-k">Surface Craft</span><span class="axis-v">${esc(String(ap.surfaceCraft ?? ''))}</span></div>
+          <div class="axis-cell"><span class="axis-k">Color Strategy</span><span class="axis-v">${esc(String(ap.colorStrategy ?? ''))}</span></div>
+          <div class="axis-cell"><span class="axis-k">Geometry</span><span class="axis-v">${esc(String(ap.geometryGrammar ?? ''))} (&le;${Number(ap.maxRadiusPt) || 0}pt)</span></div>
+          <div class="axis-cell"><span class="axis-k">Accent Budget</span><span class="axis-v">&le; ${Number(ap.maxAccentAreaPct) || 0}% · Nest &le; ${Number(ap.maxCardNestingDepth) || 0}</span></div>
+          <div class="axis-cell"><span class="axis-k">Type Tension</span><span class="axis-v">&ge; ${Number(ap.minDisplayToBodyRatio) || 1.5}x · ${ap.requireTabularNums ? 'tabular' : 'proportional'}</span></div>
+        </div>
+      </section>`
+    : '';
+
+  host.innerHTML = skinSwitcherHtml + aestheticHtml + designHtml + motionHtml;
 }
 
 function renderAll(): void {
@@ -1024,6 +1063,18 @@ function bindEvents(): void {
     const jumpBtn = target.closest<HTMLButtonElement>('[data-jump-uri]');
     if (jumpBtn) {
       void openFileInHost(jumpBtn.dataset.jumpUri, jumpBtn.dataset.jumpLabel);
+      return;
+    }
+
+    const skinBtn = target.closest<HTMLButtonElement>('[data-studio-skin-pick]');
+    if (skinBtn?.dataset.studioSkinPick) {
+      const nextSkin = skinBtn.dataset.studioSkinPick;
+      if (nextSkin === 'linear' || nextSkin === 'ceramic' || nextSkin === 'swiss') {
+        state.studioSkin = nextSkin;
+        document.documentElement.setAttribute('data-studio-skin', nextSkin);
+        renderContractsTab();
+        setToast(`Studio surface switched to ${nextSkin}.`);
+      }
       return;
     }
 

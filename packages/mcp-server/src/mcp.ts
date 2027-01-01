@@ -36,9 +36,12 @@ import {
   type TaroAuditFile,
 } from '@sturdyui/project-profiler';
 import {
+  AestheticDensitySchema,
   ChaosScenarioSchema,
+  ColorStrategySchema,
   DesignIntentDocumentSchema,
   FastLoopReportSchema,
+  GeometryGrammarSchema,
   HostRenderSnapshotSchema,
   HumanHandoffBriefSchema,
   InvariantViolationSchema,
@@ -46,6 +49,7 @@ import {
   ProjectProfileSchema,
   QuantizeModeSchema,
   RawVisualDocumentSchema,
+  SurfaceCraftSchema,
   TargetDialectSchema,
   type ProductionGateSummary,
 } from '@sturdyui/protocol';
@@ -659,6 +663,29 @@ export function createSturdyUiMcpServer(): McpServer {
         referenceDevice: z.enum(['web', 'mobile']).optional(),
         brief: z.string().min(1).optional(),
         accentHex: z.string().min(1).optional(),
+        aestheticPresetOrPath: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            'Built-in aesthetic pack (linear-monochrome, apple-ceramic, swiss-editorial, stripe-luminous, wechat-utility, brutalist-studio) or path to a custom AestheticPack JSON file'
+          ),
+        aestheticOverrides: z
+          .object({
+            density: AestheticDensitySchema.optional(),
+            surfaceCraft: SurfaceCraftSchema.optional(),
+            colorStrategy: ColorStrategySchema.optional(),
+            geometryGrammar: GeometryGrammarSchema.optional(),
+            maxAccentAreaPct: z.number().min(1).max(60).optional(),
+            maxCardNestingDepth: z.number().int().min(0).max(4).optional(),
+            minDisplayToBodyRatio: z.number().min(1.2).max(4.0).optional(),
+            displayTrackingEm: z.number().min(-0.1).max(0.1).optional(),
+            requireTabularNums: z.boolean().optional(),
+            maxRadiusPt: z.number().min(0).max(999).optional(),
+            forbidUniformCardWall: z.boolean().optional(),
+            bannedPatterns: z.array(z.string().min(1)).optional(),
+          })
+          .optional(),
         motionPreset: z.enum(['standard', 'wechat', 'linear', 'apple']).optional(),
         motionMdPath: z.string().optional(),
         authorityRule: z
@@ -723,7 +750,7 @@ export function createSturdyUiMcpServer(): McpServer {
 
       const resolvedArchetype: DesignArchetypeId | undefined =
         args.archetype ??
-        (intentDocs.length === 0 && !hasRepoColors
+        (intentDocs.length === 0 && !hasRepoColors && !args.aestheticPresetOrPath
           ? moodboardSeed
             ? moodboardSeed.recommendedArchetype
             : args.brief
@@ -739,6 +766,17 @@ export function createSturdyUiMcpServer(): McpServer {
         brief: args.brief,
         moodboardSeed,
         accentHex: args.accentHex,
+        ...(args.aestheticPresetOrPath
+          ? {
+              aestheticPresetOrPath: args.aestheticPresetOrPath,
+              aestheticPackBaseDir: resolve(
+                args.repoRoot ?? args.outputDir ?? process.cwd()
+              ),
+            }
+          : {}),
+        ...(args.aestheticOverrides
+          ? { aestheticOverrides: args.aestheticOverrides }
+          : {}),
         targetPlatforms: args.targetDialect ? [args.targetDialect] : undefined,
         authorityRule: args.authorityRule,
         genre: args.genre,
@@ -858,6 +896,9 @@ export function createSturdyUiMcpServer(): McpServer {
           .optional(),
         minScore: z.number().min(0).max(100).optional(),
         strictWarnings: z.boolean().optional(),
+        aestheticPresetOrPath: z.string().min(1).optional(),
+        enforceAestheticGate: z.boolean().optional(),
+        strictAestheticGate: z.boolean().optional(),
       },
       _meta: {
         ui: {
@@ -891,6 +932,18 @@ export function createSturdyUiMcpServer(): McpServer {
         viewportPt: args.viewportPt,
         minScore: args.minScore,
         strictWarnings: args.strictWarnings,
+        ...(args.aestheticPresetOrPath
+          ? {
+              aestheticPresetOrPath: args.aestheticPresetOrPath,
+              aestheticPackBaseDir: workspaceRoot,
+            }
+          : {}),
+        ...(args.enforceAestheticGate !== undefined
+          ? { enforceAestheticGate: args.enforceAestheticGate }
+          : {}),
+        ...(args.strictAestheticGate !== undefined
+          ? { strictAestheticGate: args.strictAestheticGate }
+          : {}),
       });
 
       const studioSession = buildAndPersistStudioSession({
@@ -1295,6 +1348,9 @@ export function createSturdyUiMcpServer(): McpServer {
         device: z.enum(['mobile', 'web', 'both']).optional(),
         minScore: z.number().min(0).max(100).optional(),
         strictWarnings: z.boolean().optional(),
+        aestheticPresetOrPath: z.string().min(1).optional(),
+        enforceAestheticGate: z.boolean().optional(),
+        strictAestheticGate: z.boolean().optional(),
       },
       _meta: {
         ui: {
@@ -1334,6 +1390,18 @@ export function createSturdyUiMcpServer(): McpServer {
           device: args.device,
           minScore: args.minScore,
           strictWarnings: args.strictWarnings,
+          ...(args.aestheticPresetOrPath
+            ? {
+                aestheticPresetOrPath: args.aestheticPresetOrPath,
+                aestheticPackBaseDir: workspaceRoot,
+              }
+            : {}),
+          ...(args.enforceAestheticGate !== undefined
+            ? { enforceAestheticGate: args.enforceAestheticGate }
+            : {}),
+          ...(args.strictAestheticGate !== undefined
+            ? { strictAestheticGate: args.strictAestheticGate }
+            : {}),
           captureStudioSnapshotsDir: studioShotsDir,
         });
         session = buildAndPersistStudioSession({
@@ -1432,6 +1500,9 @@ export function createSturdyUiMcpServer(): McpServer {
         device: z.enum(['mobile', 'web', 'both']).optional(),
         minScore: z.number().min(0).max(100).optional(),
         strictWarnings: z.boolean().optional(),
+        aestheticPresetOrPath: z.string().min(1).optional(),
+        enforceAestheticGate: z.boolean().optional(),
+        strictAestheticGate: z.boolean().optional(),
       },
       _meta: {
         ui: {
@@ -1455,6 +1526,18 @@ export function createSturdyUiMcpServer(): McpServer {
         device: args.device,
         minScore: args.minScore,
         strictWarnings: args.strictWarnings,
+        ...(args.aestheticPresetOrPath
+          ? {
+              aestheticPresetOrPath: args.aestheticPresetOrPath,
+              aestheticPackBaseDir: workspaceRoot,
+            }
+          : {}),
+        ...(args.enforceAestheticGate !== undefined
+          ? { enforceAestheticGate: args.enforceAestheticGate }
+          : {}),
+        ...(args.strictAestheticGate !== undefined
+          ? { strictAestheticGate: args.strictAestheticGate }
+          : {}),
         captureStudioSnapshotsDir: studioShotsDir,
       });
       const session = buildAndPersistStudioSession({

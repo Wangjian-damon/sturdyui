@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  AestheticCraftAuditSummarySchema,
+  AestheticProfileSchema,
+} from './aesthetic';
 import { BoundingBoxPtSchema } from './raw-visual';
 import {
   ChaosScenarioSchema,
@@ -45,6 +49,8 @@ export const StudioSceneSnapshotSchema = z.object({
   }),
   geometryScore: z.number().min(0).max(100),
   motionScore: z.number().min(0).max(100),
+  aestheticScore: z.number().min(0).max(100).optional(),
+  aestheticAudit: AestheticCraftAuditSummarySchema.optional(),
   blockers: z.number().int().nonnegative(),
   warnings: z.number().int().nonnegative(),
   clsScore: z.number().nonnegative(),
@@ -121,6 +127,7 @@ export const StudioContractsPayloadSchema = z.object({
       radiiPt: z.array(z.number()),
       layoutRules: z.array(z.string()),
       doNotRules: z.array(z.string()),
+      aestheticProfile: AestheticProfileSchema.optional(),
     })
     .optional(),
   motionMdPath: z.string().optional(),

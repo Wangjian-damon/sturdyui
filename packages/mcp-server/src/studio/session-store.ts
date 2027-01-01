@@ -169,6 +169,9 @@ export function loadWorkspaceContracts(
         radiiPt: parsed.cornerRadiusScalePt,
         layoutRules: parsed.layoutRules,
         doNotRules: parsed.doNotRules,
+        ...(parsed.aestheticProfile
+          ? { aestheticProfile: parsed.aestheticProfile }
+          : {}),
       };
     } catch {
       design = undefined;
@@ -348,6 +351,10 @@ export function buildAndPersistStudioSession(params: {
       viewportPt: baseVp,
       geometryScore: scene.geometryScore,
       motionScore: scene.motionScore,
+      ...(scene.aestheticScore !== undefined
+        ? { aestheticScore: scene.aestheticScore }
+        : {}),
+      ...(scene.aestheticAudit ? { aestheticAudit: scene.aestheticAudit } : {}),
       blockers: scene.blockers,
       warnings: scene.warnings,
       clsScore: scene.clsScore,

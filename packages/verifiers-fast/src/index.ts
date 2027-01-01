@@ -7,6 +7,8 @@ import sharp from 'sharp';
 import {
   FastLoopReportSchema,
   ProductionGateSummarySchema,
+  type AestheticCraftAuditSummary,
+  type AestheticProfile,
   type ChaosScenario,
   type DesignIntentDocument,
   type FastLoopReport,
@@ -16,6 +18,7 @@ import {
   type PixelPerceptualSummary,
   type RuntimeHygieneSummary,
 } from '@sturdyui/protocol';
+import { auditAestheticCraftRuntime } from './aesthetic-auditor';
 import {
   diffAgainstGeometryBaseline,
   GeometryBaselineStore,
@@ -48,6 +51,7 @@ import { attachRuntimeHygieneMonitor } from './runtime-hygiene-auditor';
 export * from './browser-launcher';
 export * from './chaos-mutator';
 export * from './geometry-auditor';
+export * from './aesthetic-auditor';
 export * from './baseline-differ';
 export * from './ratchet-orchestrator';
 export * from './intent-alignment-auditor';
@@ -119,6 +123,14 @@ export interface FastLoopVerifyOptions {
   motionContract?: MotionContract;
   /** Gate L1.5: Optional lightweight interactive click probes verifying smooth non-0ms transitions & 0px background jump */
   motionInteractionProbes?: MotionInteractionProbe[];
+  /** Gate L1.6: Optional 6-axis customizable AestheticProfile contract from DESIGN.md */
+  aestheticProfile?: AestheticProfile;
+  /** Gate L1.6: Run contract-driven aesthetic craft audit (default: true when aestheticProfile is provided) */
+  enableAestheticAudit?: boolean;
+  /** Gate L1.6: Escalate aesthetic craft warnings to blockers (default: false) */
+  strictAestheticGate?: boolean;
+  /** Gate L1.6: Include aesthetic audit pass/fail & violations in overall report pass/fail (default: true when aestheticProfile is provided) */
+  enforceAestheticGate?: boolean;
   /** Freeze CSS motion (`prefers-reduced-motion: reduce`) during L2/L3 static geometry & pixel capture to avoid mid-frame flakiness */
   freezeMotionForStaticGates?: boolean;
   /** Optional directory where per-scenario chaos screenshots (BASELINE..NARROW_320PT.png) are persisted for Sturdy UI Studio */
@@ -165,6 +177,10 @@ export async function runFastLoopVerification(
   const shouldRunRuntimeHygiene = options.enableRuntimeHygiene ?? true;
   const shouldRunMotionRuntime =
     options.enableMotionCraftRuntime ?? Boolean(options.motionContract);
+  const shouldRunAestheticAudit =
+    (options.enableAestheticAudit ?? Boolean(options.aestheticProfile)) &&
+    Boolean(options.aestheticProfile);
+  const shouldEnforceAestheticGate = options.enforceAestheticGate ?? true;
   const shouldFreezeMotionForStatic = options.freezeMotionForStaticGates ?? false;
 
   interface RoundExtraAuditSnapshot {
@@ -175,6 +191,8 @@ export async function runFastLoopVerification(
     hygieneViolations: InvariantViolation[];
     motionSummary?: MotionCraftAuditSummary;
     motionViolations: InvariantViolation[];
+    aestheticSummary?: AestheticCraftAuditSummary;
+    aestheticViolations: InvariantViolation[];
     pixelSummary?: PixelPerceptualSummary;
     pixelViolations: InvariantViolation[];
     tempActualScreenshotPath?: string;
@@ -297,6 +315,17 @@ export async function runFastLoopVerification(
             motionViolations = motionRes.violations;
           }
 
+          let aestheticSummary: AestheticCraftAuditSummary | undefined;
+          let aestheticViolations: InvariantViolation[] = [];
+          if (shouldRunAestheticAudit && options.aestheticProfile) {
+            const aestheticRes = await auditAestheticCraftRuntime(page, {
+              profile: options.aestheticProfile,
+              strictMode: options.strictAestheticGate,
+            });
+            aestheticSummary = aestheticRes.summary;
+            aestheticViolations = aestheticRes.violations;
+          }
+
           if (shouldFreezeMotionForStatic) {
             await page.emulateMedia({ reducedMotion: 'reduce' });
           }
@@ -388,6 +417,8 @@ export async function runFastLoopVerification(
             hygieneViolations,
             motionSummary,
             motionViolations,
+            aestheticSummary,
+            aestheticViolations,
             pixelSummary,
             pixelViolations,
             tempActualScreenshotPath,
@@ -540,6 +571,7 @@ export async function runFastLoopVerification(
       intentViolations: [],
       hygieneViolations: [],
       motionViolations: [],
+      aestheticViolations: [],
       pixelViolations: [],
       tempScenarioShots: [],
     };
@@ -624,12 +656,17 @@ export async function runFastLoopVerification(
     const motionPassed = winningSnap.motionSummary
       ? winningSnap.motionSummary.passed
       : true;
+    const aestheticPassed =
+      !shouldEnforceAestheticGate || !winningSnap.aestheticSummary
+        ? true
+        : winningSnap.aestheticSummary.passed;
     const pixelPassed = finalPixelSummary ? finalPixelSummary.passed : true;
     const overallPassed =
       winningSnap.intentPassed &&
       geometryPassed &&
       hygienePassed &&
       motionPassed &&
+      aestheticPassed &&
       pixelPassed;
 
     const productionGate = ProductionGateSummarySchema.parse({
@@ -641,6 +678,9 @@ export async function runFastLoopVerification(
       ...(winningSnap.motionSummary
         ? { motionCraft: winningSnap.motionSummary }
         : {}),
+      ...(winningSnap.aestheticSummary
+        ? { aestheticCraft: winningSnap.aestheticSummary }
+        : {}),
       ...(finalPixelSummary ? { pixelPerceptual: finalPixelSummary } : {}),
       overallPassed,
     });
@@ -650,6 +690,7 @@ export async function runFastLoopVerification(
       ...winningSnap.intentViolations,
       ...winningSnap.hygieneViolations,
       ...winningSnap.motionViolations,
+      ...(shouldEnforceAestheticGate ? winningSnap.aestheticViolations : []),
       ...finalPixelViolations,
     ];
 

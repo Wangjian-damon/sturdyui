@@ -13,6 +13,7 @@ export * from './token-snapper';
 export * from './source-loc-plugin';
 export * from './taro-static-auditor';
 export * from './motion-craft-auditor';
+export * from './aesthetic-packs';
 export * from './design-motion-contracts';
 export * from './codegen/index';
 

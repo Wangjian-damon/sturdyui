@@ -2,10 +2,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { converter, differenceCiede2000, formatHex, parse as parseCssColor } from 'culori';
 import {
+  AestheticProfileSchema,
   DesignSystemContractSchema,
   MoodboardVisualSeedSchema,
   MotionContractSchema,
   MotionImplementationSnippetKindSchema,
+  type AestheticPack,
+  type AestheticProfile,
   type DesignContractColorToken,
   type DesignContractComponentSummary,
   type DesignContractControlSpec,
@@ -21,6 +24,13 @@ import {
   type ScrollChoreographyDna,
   type StyleTokenEntry,
 } from '@sturdyui/protocol';
+import {
+  composeAestheticProfile,
+  defaultAestheticPackIdForArchetype,
+  resolveAestheticPackInput,
+  type AestheticProfileOverrides,
+  type BuiltinAestheticPackId,
+} from './aesthetic-packs';
 
 export type MotionPresetId = 'standard' | 'wechat' | 'linear' | 'apple';
 
@@ -1010,6 +1020,14 @@ export interface SynthesizeDesignContractOptions {
   moodboardSeed?: MoodboardVisualSeed;
   /** Optional custom primary brand hex color overriding the archetype or moodboard default accent */
   accentHex?: string;
+  /** Optional customizable aesthetic preset ID ('linear-monochrome' | 'apple-ceramic' | 'swiss-editorial' | 'stripe-luminous' | 'wechat-utility' | 'brutalist-studio') or path to a custom AestheticPack JSON file */
+  aestheticPresetOrPath?: string;
+  /** Optional workspace boundary directory confining custom aesthetic pack file paths */
+  aestheticPackBaseDir?: string;
+  /** Optional pre-loaded custom AestheticPack object */
+  aestheticPack?: AestheticPack;
+  /** Optional single-axis aesthetic overrides layered on top of preset/pack/inferred axes */
+  aestheticOverrides?: AestheticProfileOverrides;
   /** Optional target platform list when synthesizing without an existing repo profile */
   targetPlatforms?: string[];
   authorityRule?: DesignSystemContract['authorityRule'];
@@ -1136,27 +1154,48 @@ export function synthesizeDesignContract(
   const moodboardSeed = options.moodboardSeed
     ? MoodboardVisualSeedSchema.parse(options.moodboardSeed)
     : undefined;
+  const resolvedExplicitAestheticPack: AestheticPack | undefined =
+    options.aestheticPack ??
+    (options.aestheticPresetOrPath?.trim()
+      ? resolveAestheticPackInput(
+          options.aestheticPresetOrPath.trim(),
+          options.aestheticPackBaseDir
+            ? { baseDir: options.aestheticPackBaseDir }
+            : undefined
+        )
+      : undefined);
+
   const resolvedArchetypeId: DesignArchetypeId | undefined =
     options.archetype ??
     (intentDocs.length === 0 && !hasExistingRepoColors
-      ? moodboardSeed
-        ? moodboardSeed.recommendedArchetype
-        : options.brief
-          ? inferDesignArchetypeFromBrief(
-              options.brief,
-              profile?.targetDialect ?? options.targetPlatforms?.[0]
-            )
-          : undefined
+      ? resolvedExplicitAestheticPack
+        ? resolvedExplicitAestheticPack.surfacePolarity === 'dark'
+          ? 'linear-craft'
+          : resolvedExplicitAestheticPack.profile.geometryGrammar === 'sharp-swiss'
+            ? 'editorial-warm'
+            : 'apple-tactile'
+        : moodboardSeed
+          ? moodboardSeed.recommendedArchetype
+          : options.brief
+            ? inferDesignArchetypeFromBrief(
+                options.brief,
+                profile?.targetDialect ?? options.targetPlatforms?.[0]
+              )
+            : undefined
       : undefined);
   const archetypeSeed = resolvedArchetypeId
     ? DESIGN_ARCHETYPE_SEEDS[resolvedArchetypeId]
     : undefined;
   let customAccentHex: string | undefined;
-  if (options.accentHex !== undefined && options.accentHex.trim() !== '') {
-    customAccentHex = normalizeHexColor(options.accentHex);
+  const effectiveAccentInput =
+    options.accentHex !== undefined && options.accentHex.trim() !== ''
+      ? options.accentHex
+      : resolvedExplicitAestheticPack?.accentHex;
+  if (effectiveAccentInput !== undefined && effectiveAccentInput.trim() !== '') {
+    customAccentHex = normalizeHexColor(effectiveAccentInput);
     if (!customAccentHex) {
       throw new Error(
-        `Invalid accentHex="${options.accentHex}": expected a valid CSS or hex color (e.g. #0F766E).`
+        `Invalid accentHex="${effectiveAccentInput}": expected a valid CSS or hex color (e.g. #0F766E).`
       );
     }
   }
@@ -1731,18 +1770,44 @@ export function synthesizeDesignContract(
         }
       : undefined;
 
+  const effectivePolarity: 'light' | 'dark' =
+    options.surfacePolarity ??
+    resolvedExplicitAestheticPack?.surfacePolarity ??
+    surfacePolarity;
+
+  const fallbackPackId: BuiltinAestheticPackId = resolvedArchetypeId
+    ? defaultAestheticPackIdForArchetype(resolvedArchetypeId)
+    : effectivePolarity === 'dark'
+      ? 'linear-monochrome'
+      : 'apple-ceramic';
+
+  const aestheticProfile: AestheticProfile = composeAestheticProfile({
+    presetId: fallbackPackId,
+    customPack: resolvedExplicitAestheticPack,
+    inferredFromReference: webDna?.inferredAesthetic,
+    explicitPackSelected: Boolean(resolvedExplicitAestheticPack),
+    overrides: options.aestheticOverrides,
+  });
+
+  if (aestheticProfile.notes && aestheticProfile.notes.length > 0) {
+    for (const note of aestheticProfile.notes) {
+      if (!layoutRules.includes(note)) layoutRules.push(note);
+    }
+  }
+
   return DesignSystemContractSchema.parse({
     version: '1.0',
     projectName: options.projectName,
     generatedAtIso: new Date().toISOString(),
     authorityRule: options.authorityRule ?? defaultAuthority,
-    surfacePolarity,
+    surfacePolarity: effectivePolarity,
     genre: options.genre?.trim() || archetypeSeed?.genre || 'product-utility',
     targetPlatforms,
     spacingGridUnitPt,
     spacingScalePt,
     cornerRadiusScalePt,
     fontFamilies: options.fontFamilies ??
+      resolvedExplicitAestheticPack?.fontFamilies ??
       webDnaFonts ??
       archetypeSeed?.fontFamilies ?? {
         display: defaultFontDisplay,
@@ -1755,6 +1820,7 @@ export function synthesizeDesignContract(
     reusableComponents,
     layoutRules,
     doNotRules,
+    aestheticProfile,
     ...(options.variantsMarkdown ? { variantsMarkdown: options.variantsMarkdown } : {}),
   });
 }
@@ -1798,6 +1864,18 @@ export function renderDesignMarkdown(contractInput: DesignSystemContract): strin
 
   const variantsBody =
     c.variantsMarkdown?.trim() || `- ${DEFAULT_VARIANTS_PLACEHOLDER_CORE}`;
+
+  const aestheticSection = c.aestheticProfile
+    ? `\n## 7. Aesthetic Profile (Gate L1.6 Contract)\n\n` +
+      `- **Preset**: \`${c.aestheticProfile.presetId ?? 'custom'}\`\n` +
+      `- **Density**: \`${c.aestheticProfile.density}\` · **Surface Craft**: \`${c.aestheticProfile.surfaceCraft}\` · **Color Strategy**: \`${c.aestheticProfile.colorStrategy}\` · **Geometry**: \`${c.aestheticProfile.geometryGrammar}\`\n` +
+      `- **Accent Area Budget**: \`<= ${c.aestheticProfile.maxAccentAreaPct}%\` · **Max Card Nesting**: \`${c.aestheticProfile.maxCardNestingDepth}\` · **Max Non-Pill Radius**: \`${c.aestheticProfile.maxRadiusPt}pt\`\n` +
+      `- **Display / Body Scale**: \`>= ${c.aestheticProfile.minDisplayToBodyRatio}x\` · **Display Tracking**: \`${c.aestheticProfile.displayTrackingEm}em\` · **Tabular Nums**: \`${c.aestheticProfile.requireTabularNums}\` · **Forbid Uniform Card Wall**: \`${c.aestheticProfile.forbidUniformCardWall}\`\n` +
+      `- **Banned Patterns**: ${c.aestheticProfile.bannedPatterns.length > 0 ? c.aestheticProfile.bannedPatterns.map((p) => `\`${p}\``).join(', ') : '`none`'}\n` +
+      (c.aestheticProfile.notes && c.aestheticProfile.notes.length > 0
+        ? c.aestheticProfile.notes.map((n) => `- **Note**: ${n}`).join('\n') + '\n'
+        : '')
+    : '';
 
   return `---
 sturdyui_contract: design
@@ -1854,7 +1932,7 @@ ${c.layoutRules.map((r) => `- ${r}`).join('\n')}
 ## 6. Do NOT
 
 ${c.doNotRules.map((r) => `- ${r}`).join('\n')}
-
+${aestheticSection}
 ## Variants
 
 ${variantsBody}
@@ -1903,6 +1981,9 @@ export function parseDesignMarkdown(
   );
   const doNotSec = extractMarkdownH2Section(body, (h) =>
     /^(?:\d+\.\s*)?do\s+not$/i.test(h)
+  );
+  const aestheticSec = extractMarkdownH2Section(body, (h) =>
+    /^(?:\d+\.\s*)?aesthetic\s+profile/i.test(h)
   );
   const variantsMarkdown = extractVariantsSection(body);
 
@@ -2026,6 +2107,51 @@ export function parseDesignMarkdown(
   const layoutRules = extractBulletsFromSection(growthSec);
   const doNotRules = extractBulletsFromSection(doNotSec);
 
+  let aestheticProfile: AestheticProfile | undefined;
+  if (aestheticSec) {
+    const presetM = /\*\*Preset\*\*\s*:\s*`([^`]+)`/i.exec(aestheticSec);
+    const densityM = /\*\*Density\*\*\s*:\s*`([^`]+)`/i.exec(aestheticSec);
+    const surfaceM = /\*\*Surface Craft\*\*\s*:\s*`([^`]+)`/i.exec(aestheticSec);
+    const colorStratM = /\*\*Color Strategy\*\*\s*:\s*`([^`]+)`/i.exec(aestheticSec);
+    const geomM = /\*\*Geometry\*\*\s*:\s*`([^`]+)`/i.exec(aestheticSec);
+    const accentPctM = /\*\*Accent Area Budget\*\*\s*:\s*`<=?\s*([\d.]+)%`/i.exec(aestheticSec);
+    const nestingM = /\*\*Max Card Nesting\*\*\s*:\s*`(\d+)`/i.exec(aestheticSec);
+    const maxRadiusM = /\*\*Max Non-Pill Radius\*\*\s*:\s*`([\d.]+)pt`/i.exec(aestheticSec);
+    const ratioM = /\*\*Display \/ Body Scale\*\*\s*:\s*`>=?\s*([\d.]+)x`/i.exec(aestheticSec);
+    const trackM = /\*\*Display Tracking\*\*\s*:\s*`(-?[\d.]+)em`/i.exec(aestheticSec);
+    const tabM = /\*\*Tabular Nums\*\*\s*:\s*`(true|false)`/i.exec(aestheticSec);
+    const wallM = /\*\*Forbid Uniform Card Wall\*\*\s*:\s*`(true|false)`/i.exec(aestheticSec);
+    const bannedLineM = /\*\*Banned Patterns\*\*\s*:\s*(.+)/i.exec(aestheticSec);
+    const bannedPatterns = bannedLineM
+      ? [...bannedLineM[1]!.matchAll(/`([^`]+)`/g)]
+          .map((m) => m[1]!.trim())
+          .filter((v) => v.length > 0 && v !== 'none')
+      : [];
+    const notes = [...aestheticSec.matchAll(/[-*]\s*\*\*Note\*\*\s*:\s*(.+)/gi)]
+      .map((m) => m[1]!.trim())
+      .filter(Boolean);
+
+    const parsedProfile = AestheticProfileSchema.safeParse({
+      ...(presetM?.[1] ? { presetId: presetM[1].trim() } : {}),
+      density: densityM?.[1]?.trim(),
+      surfaceCraft: surfaceM?.[1]?.trim(),
+      colorStrategy: colorStratM?.[1]?.trim(),
+      geometryGrammar: geomM?.[1]?.trim(),
+      maxAccentAreaPct: accentPctM ? Number(accentPctM[1]) : undefined,
+      maxCardNestingDepth: nestingM ? Number(nestingM[1]) : undefined,
+      minDisplayToBodyRatio: ratioM ? Number(ratioM[1]) : undefined,
+      displayTrackingEm: trackM ? Number(trackM[1]) : undefined,
+      requireTabularNums: tabM ? tabM[1]!.toLowerCase() === 'true' : undefined,
+      maxRadiusPt: maxRadiusM ? Number(maxRadiusM[1]) : undefined,
+      forbidUniformCardWall: wallM ? wallM[1]!.toLowerCase() === 'true' : undefined,
+      bannedPatterns,
+      ...(notes.length > 0 ? { notes } : {}),
+    });
+    if (parsedProfile.success) {
+      aestheticProfile = parsedProfile.data;
+    }
+  }
+
   const gridNum = Number(fm.scalars.spacing_grid_pt || gridMatch?.[1] || 4);
   const spacingGridUnitPt: 4 | 8 = gridNum === 8 ? 8 : 4;
   const surfacePolarity: 'light' | 'dark' =
@@ -2067,6 +2193,7 @@ export function parseDesignMarkdown(
     reusableComponents,
     layoutRules,
     doNotRules,
+    ...(aestheticProfile ? { aestheticProfile } : {}),
     ...(variantsMarkdown && !isDefaultVariantsPlaceholder(variantsMarkdown)
       ? { variantsMarkdown }
       : {}),

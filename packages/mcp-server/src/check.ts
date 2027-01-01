@@ -17,8 +17,10 @@ import {
   auditMotionCraft,
   parseDesignMarkdown,
   parseMotionMarkdown,
+  resolveAestheticPackInput,
 } from '@sturdyui/project-profiler';
 import type {
+  AestheticCraftAuditSummary,
   ChaosScenario,
   DesignSystemContract,
   FastLoopReport,
@@ -82,6 +84,14 @@ export interface SturdyUiCheckOptions {
   viewportPt?: { width: number; height: number };
   minScore?: number;
   strictWarnings?: boolean;
+  /** Optional aesthetic preset ID or path to a custom AestheticPack JSON for Gate L1.6 */
+  aestheticPresetOrPath?: string;
+  /** Optional workspace directory boundary confining custom AestheticPack JSON paths */
+  aestheticPackBaseDir?: string;
+  /** Enforce Gate L1.6 aesthetic craft violations as check failures (default: true when aestheticPresetOrPath is passed, false when passively inferred from DESIGN.md) */
+  enforceAestheticGate?: boolean;
+  /** Escalate Gate L1.6 aesthetic craft warnings to blockers */
+  strictAestheticGate?: boolean;
   /** Optional directory where 5-state chaos screenshots per scene are saved for Sturdy UI Studio */
   captureStudioSnapshotsDir?: string;
 }
@@ -98,6 +108,8 @@ export interface CheckSceneSummary {
   clippedImages: number;
   clsScore: number;
   motionScore: number;
+  aestheticScore?: number;
+  aestheticAudit?: AestheticCraftAuditSummary;
   probesRun: number;
   elapsedMs: number;
   baselineScreenshotPath?: string;
@@ -365,6 +377,18 @@ export async function runSturdyUiCheck(
 
   const scenes = loadScenes(options);
 
+  const explicitAestheticProfile = options.aestheticPresetOrPath
+    ? resolveAestheticPackInput(
+        options.aestheticPresetOrPath,
+        options.aestheticPackBaseDir
+          ? { baseDir: options.aestheticPackBaseDir }
+          : undefined
+      ).profile
+    : undefined;
+  const shouldEnforceAesthetic =
+    options.enforceAestheticGate ??
+    Boolean(options.aestheticPresetOrPath || options.strictAestheticGate);
+
   const isRemoteOrFileUrl = /^(https?|file):\/\//i.test(options.targetUrlOrDir);
   let staticServer: EphemeralStaticServer | undefined;
   let baseTarget = options.targetUrlOrDir;
@@ -441,6 +465,9 @@ export async function runSturdyUiCheck(
           ? join(resolve(options.captureStudioSnapshotsDir), safeSceneDirName)
           : undefined;
 
+        const effectiveAestheticProfile =
+          explicitAestheticProfile ?? designContract?.aestheticProfile;
+
         const report = await runFastLoopVerification({
           targetUrlOrFilePath: sceneUrl,
           viewportPt: vpRun.viewportPt,
@@ -448,6 +475,14 @@ export async function runSturdyUiCheck(
           enableMotionCraftRuntime: true,
           motionContract,
           motionInteractionProbes: scene.probes,
+          ...(effectiveAestheticProfile
+            ? {
+                aestheticProfile: effectiveAestheticProfile,
+                enableAestheticAudit: true,
+                enforceAestheticGate: shouldEnforceAesthetic,
+                strictAestheticGate: options.strictAestheticGate ?? false,
+              }
+            : {}),
           freezeMotionForStaticGates: true,
           settleWaitMs: 250,
           browser,
@@ -522,6 +557,12 @@ export async function runSturdyUiCheck(
           clippedImages: report.productionGate?.runtimeHygiene?.clippedImageCount ?? 0,
           clsScore: report.productionGate?.runtimeHygiene?.clsScore ?? 0,
           motionScore: report.productionGate?.motionCraft?.craftScore ?? 100,
+          ...(report.productionGate?.aestheticCraft
+            ? {
+                aestheticScore: report.productionGate.aestheticCraft.craftScore,
+                aestheticAudit: report.productionGate.aestheticCraft,
+              }
+            : {}),
           probesRun: scene.probes?.length ?? 0,
           elapsedMs,
           ...(baselineScreenshotPath ? { baselineScreenshotPath } : {}),
@@ -687,9 +728,11 @@ export function formatCheckReport(summary: CheckSummary): string {
     if (scene.overallPassed) passedScenes += 1;
     const tag = scene.overallPassed ? '[PASS]' : '[FAIL]';
     const probePart = scene.probesRun > 0 ? ` · ${scene.probesRun} probes` : '';
+    const aestheticPart =
+      scene.aestheticScore !== undefined ? ` · A=${scene.aestheticScore}/100` : '';
     const routePart = scene.routePath ? ` (${scene.routePath})` : '';
     lines.push(
-      `${tag} ${scene.id} · ${scene.name}${routePart}   G=${scene.geometryScore}/100 · ${scene.blockers} blockers · ${scene.warnings} warnings${probePart} · ${scene.elapsedMs}ms`
+      `${tag} ${scene.id} · ${scene.name}${routePart}   G=${scene.geometryScore}/100${aestheticPart} · ${scene.blockers} blockers · ${scene.warnings} warnings${probePart} · ${scene.elapsedMs}ms`
     );
 
     if (scene.violations.length > 0) {

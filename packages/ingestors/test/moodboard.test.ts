@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -358,6 +358,42 @@ describe('@sturdyui/ingestors extractMoodboardVisualSeed (Mode 3)', () => {
     } finally {
       await fixture.close();
     }
+  });
+
+  it('infers 6-axis WebpageLayoutDna.inferredAesthetic preserving 0px sharp corners and deduplicating nested chromatic blocks', async () => {
+    const dir = makeTmpDir();
+    const htmlPath = join(dir, 'swiss-sharp.html');
+    writeFileSync(
+      htmlPath,
+      `<!doctype html><html lang="en"><head><meta charset="utf-8" /><style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, sans-serif; font-size: 15px; background: #faf9f6; color: #09090b; padding: 32px; }
+        h1 { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 16px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .box { background: #ffffff; border: 2px solid #09090b; border-radius: 0px; padding: 20px; }
+        .accent-outer { margin-top: 16px; background: #ea580c; width: 160px; height: 60px; padding: 10px; border-radius: 0px; }
+        .accent-inner { background: #ea580c; width: 100%; height: 100%; color: #fff; }
+      </style></head><body>
+        <h1>Swiss Ink Monograph</h1>
+        <div class="grid">
+          <div class="box"><p>Sharp architectural zero-radius box A.</p></div>
+          <div class="box"><p>Sharp architectural zero-radius box B.</p></div>
+          <div class="box"><p>Sharp architectural zero-radius box C.</p></div>
+        </div>
+        <div class="accent-outer"><div class="accent-inner"><span>Signal</span></div></div>
+      </body></html>`,
+      'utf8'
+    );
+
+    const seed = await extractMoodboardVisualSeed(`file://${htmlPath}`, {
+      device: 'web',
+    });
+    const inferred = seed.webpageLayoutDna?.inferredAesthetic;
+    expect(inferred).toBeDefined();
+    expect(inferred?.geometryGrammar).toBe('sharp-swiss');
+    expect(inferred?.maxRadiusPt).toBeLessThanOrEqual(2);
+    expect(inferred?.surfaceCraft).toBe('brutalist-ink');
+    expect(inferred?.maxAccentAreaPct).toBeLessThanOrEqual(16);
   });
 
   it('rejects missing moodboard image paths clearly', async () => {

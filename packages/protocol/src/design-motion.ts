@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AestheticProfileSchema } from './aesthetic';
 
 /**
  * Structured representation of a repository's locked `DESIGN.md`
@@ -72,6 +73,7 @@ export const DesignSystemContractSchema = z.object({
   reusableComponents: z.array(DesignContractComponentSummarySchema),
   layoutRules: z.array(z.string().min(1)),
   doNotRules: z.array(z.string().min(1)),
+  aestheticProfile: AestheticProfileSchema.optional(),
   variantsMarkdown: z.string().optional(),
 });
 export type DesignSystemContract = z.infer<typeof DesignSystemContractSchema>;
@@ -438,6 +440,7 @@ export const WebpageLayoutDnaSchema = z.object({
   medianButtonRadiusPx: z.number().nonnegative().optional(),
   surfaceStyle: z.enum(['crisp-borders', 'soft-shadows', 'flat-minimal']),
   sectionSummary: z.array(z.string().min(1)),
+  inferredAesthetic: AestheticProfileSchema.optional(),
   choreographyDna: ScrollChoreographyDnaSchema.optional(),
 });
 export type WebpageLayoutDna = z.infer<typeof WebpageLayoutDnaSchema>;

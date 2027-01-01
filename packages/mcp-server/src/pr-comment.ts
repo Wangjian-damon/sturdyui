@@ -115,6 +115,24 @@ export function formatPrGateMarkdown(
     );
   }
 
+  const aestheticAudits = summary.scenes
+    .map((s) => s.aestheticAudit)
+    .filter((a): a is NonNullable<typeof a> => Boolean(a));
+  if (aestheticAudits.length > 0) {
+    const avgAesthetic = Math.round(
+      aestheticAudits.reduce((acc, a) => acc + a.craftScore, 0) /
+        aestheticAudits.length
+    );
+    const presetLabel = aestheticAudits[0]?.presetId
+      ? ` (\`${escapeInlineCode(aestheticAudits[0].presetId)}\`)`
+      : '';
+    const allAestheticPass = aestheticAudits.every((a) => a.passed);
+    lines.push('');
+    lines.push(
+      `**Aesthetic Craft (Gate L1.6)**${presetLabel}: ${allAestheticPass ? '✅ PASS' : '⚠️ REVIEW'} · **${avgAesthetic}/100**`
+    );
+  }
+
   const allViolations = [
     ...summary.scenes.flatMap((scene) =>
       scene.violations.map((v) => ({

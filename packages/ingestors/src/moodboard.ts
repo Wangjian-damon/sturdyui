@@ -2,9 +2,11 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import sharp from 'sharp';
 import {
+  AestheticProfileSchema,
   MoodboardVisualSeedSchema,
   ScrollChoreographyDnaSchema,
   WebpageLayoutDnaSchema,
+  type AestheticProfile,
   type MoodboardVisualSeed,
   type MotionImplementationSnippet,
   type ResourceMotionFingerprint,
@@ -696,6 +698,187 @@ async function captureWebpageReference(
           sectionSummary.push(`Single-column ${surfaceStyle} flow (${vp.width}x${vp.height})`);
         }
 
+        let maxCardRadiusPx = 0;
+        let hasMeasuredCardRadius = false;
+        let thickBorderCount = 0;
+        let accentPaintedArea = 0;
+        const viewportArea = Math.max(1, vp.width * vp.height);
+        const cardEls: Element[] = [];
+        const paintedAccentEls = new Set<Element>();
+        let colorCtx: CanvasRenderingContext2D | null = null;
+        const parseCssRgba = (raw: string | null | undefined) => {
+          if (!raw || raw === 'transparent') return null;
+          const m = /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i.exec(raw);
+          if (m) {
+            return {
+              r: Number(m[1]),
+              g: Number(m[2]),
+              b: Number(m[3]),
+              a: m[4] !== undefined ? Number(m[4]) : 1,
+            };
+          }
+          try {
+            if (!colorCtx) {
+              const c = document.createElement('canvas');
+              c.width = 1;
+              c.height = 1;
+              colorCtx = c.getContext('2d', { willReadFrequently: true });
+            }
+            if (!colorCtx) return null;
+            colorCtx.clearRect(0, 0, 1, 1);
+            colorCtx.fillStyle = 'rgba(0, 0, 0, 0)';
+            colorCtx.fillStyle = raw;
+            colorCtx.fillRect(0, 0, 1, 1);
+            const d = colorCtx.getImageData(0, 0, 1, 1).data;
+            return { r: d[0]!, g: d[1]!, b: d[2]!, a: d[3]! / 255 };
+          } catch {
+            return null;
+          }
+        };
+
+        const allBodyEls = Array.from(document.querySelectorAll('body *')).slice(0, 500);
+        for (const el of allBodyEls) {
+          const cs = getComputedStyle(el);
+          if (
+            cs.display === 'none' ||
+            cs.visibility === 'hidden' ||
+            Number.parseFloat(cs.opacity) <= 0.05
+          ) {
+            continue;
+          }
+          const r = el.getBoundingClientRect();
+          if (r.width < 24 || r.height < 24) continue;
+          const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+          const halfMin = Math.min(r.width, r.height) * 0.45;
+          if (rad < halfMin && rad <= 64) {
+            hasMeasuredCardRadius = true;
+            if (rad > maxCardRadiusPx) maxCardRadiusPx = Math.round(rad);
+          }
+          const hasVisibleSide = (w: number, style: string, color: string): boolean => {
+            if (w < 0.5 || style === 'none' || style === 'hidden') return false;
+            const parsed = parseCssRgba(color);
+            return parsed ? parsed.a >= 0.06 : true;
+          };
+          const bwTop = parseFloat(cs.borderTopWidth) || 0;
+          const bwRight = parseFloat(cs.borderRightWidth) || 0;
+          const bwBottom = parseFloat(cs.borderBottomWidth) || 0;
+          const bwLeft = parseFloat(cs.borderLeftWidth) || 0;
+          const hasBoxBorder =
+            (hasVisibleSide(bwTop, cs.borderTopStyle, cs.borderTopColor) ||
+              hasVisibleSide(bwBottom, cs.borderBottomStyle, cs.borderBottomColor)) &&
+            (hasVisibleSide(bwLeft, cs.borderLeftStyle, cs.borderLeftColor) ||
+              hasVisibleSide(bwRight, cs.borderRightStyle, cs.borderRightColor));
+          if (bwTop >= 2 && hasBoxBorder) thickBorderCount += 1;
+
+          if (r.width >= 110 && r.height >= 48 && r.width < vp.width * 0.98) {
+            const hasS = Boolean(cs.boxShadow && cs.boxShadow !== 'none');
+            if (hasBoxBorder || hasS) cardEls.push(el);
+          }
+
+          if (!el.matches('img, svg, video, canvas') && !el.closest('svg')) {
+            let ancestorCounted = false;
+            let p = el.parentElement;
+            while (p) {
+              if (paintedAccentEls.has(p)) {
+                ancestorCounted = true;
+                break;
+              }
+              p = p.parentElement;
+            }
+            if (!ancestorCounted) {
+              const bg = parseCssRgba(cs.backgroundColor);
+              if (bg && bg.a >= 0.35) {
+                const rn = bg.r / 255;
+                const gn = bg.g / 255;
+                const bn = bg.b / 255;
+                const mx = Math.max(rn, gn, bn);
+                const mn = Math.min(rn, gn, bn);
+                const sat = mx === 0 ? 0 : (mx - mn) / mx;
+                if (sat >= 0.34) {
+                  const ix = Math.max(0, Math.min(vp.width, r.right) - Math.max(0, r.left));
+                  const iy = Math.max(0, Math.min(vp.height, r.bottom) - Math.max(0, r.top));
+                  if (ix * iy >= 64) {
+                    paintedAccentEls.add(el);
+                    accentPaintedArea += ix * iy;
+                  }
+                }
+              }
+            }
+          }
+        }
+        const cardSet = new Set(cardEls);
+        let maxNesting = 0;
+        for (const c of cardSet) {
+          let depth = 1;
+          let p = c.parentElement;
+          while (p) {
+            if (cardSet.has(p)) depth += 1;
+            p = p.parentElement;
+          }
+          if (depth > maxNesting) maxNesting = depth;
+        }
+        const accentPct = Math.min(60, Math.max(6, Math.round((accentPaintedArea / viewportArea) * 100) + 4));
+        const observedRatio =
+          headingSizePx && bodySizePx && bodySizePx > 0
+            ? Number(Math.max(1.3, Math.min(3.5, headingSizePx / bodySizePx)).toFixed(2))
+            : 1.75;
+        const effectiveRadius =
+          medianCardRadiusPx !== undefined
+            ? medianCardRadiusPx
+            : hasMeasuredCardRadius
+              ? maxCardRadiusPx
+              : 12;
+        const inferredGeometry: AestheticProfile['geometryGrammar'] =
+          effectiveRadius <= 4
+            ? 'sharp-swiss'
+            : effectiveRadius <= 12
+              ? 'precision-crisp'
+              : effectiveRadius <= 24
+                ? 'tactile-soft'
+                : 'organic-pill';
+        const inferredSurface: AestheticProfile['surfaceCraft'] =
+          thickBorderCount >= 3
+            ? 'brutalist-ink'
+            : surfaceStyle === 'soft-shadows'
+              ? 'tactile-layered'
+              : surfaceStyle === 'crisp-borders'
+                ? 'hairline-precision'
+                : 'borderless-tonal';
+        const inferredDensity: AestheticProfile['density'] =
+          observedRatio >= 2.2 && !hasSidebar
+            ? 'editorial'
+            : hasSidebar || maxGridColumns >= 4
+              ? 'compact'
+              : surfaceStyle === 'flat-minimal'
+                ? 'airy'
+                : 'balanced';
+        const inferredColorStrategy: AestheticProfile['colorStrategy'] =
+          accentPct <= 10
+            ? 'monochrome-90-9-1'
+            : thickBorderCount >= 3
+              ? 'high-contrast-swiss'
+              : 'chromatic-accent';
+        const inferredMaxRadiusPt = Math.min(
+          48,
+          Math.max(0, Math.round(hasMeasuredCardRadius ? maxCardRadiusPx : effectiveRadius))
+        );
+
+        const inferredAesthetic: AestheticProfile = {
+          presetId: 'reference-inferred',
+          density: inferredDensity,
+          surfaceCraft: inferredSurface,
+          colorStrategy: inferredColorStrategy,
+          geometryGrammar: inferredGeometry,
+          maxAccentAreaPct: Math.min(45, Math.max(6, accentPct)),
+          maxCardNestingDepth: Math.max(1, Math.min(2, maxNesting || 1)),
+          minDisplayToBodyRatio: Number(Math.max(1.4, Math.min(2.6, observedRatio * 0.88)).toFixed(2)),
+          displayTrackingEm: observedRatio >= 2.0 ? -0.03 : -0.015,
+          requireTabularNums: true,
+          maxRadiusPt: inferredMaxRadiusPt,
+          forbidUniformCardWall: inferredDensity === 'editorial' || inferredDensity === 'airy',
+          bannedPatterns: ['gradient-glow-blobs', 'emoji-as-ui-icon', 'nested-bordered-cards'],
+        };
+
         return {
           viewportPt: { width: vp.width, height: vp.height },
           layoutArchetype,
@@ -711,6 +894,7 @@ async function captureWebpageReference(
           ...(medianButtonRadiusPx !== undefined ? { medianButtonRadiusPx } : {}),
           surfaceStyle,
           sectionSummary,
+          inferredAesthetic,
         };
       }, viewport);
 
@@ -1356,6 +1540,9 @@ async function captureWebpageReference(
 
       const webpageLayoutDna = WebpageLayoutDnaSchema.parse({
         ...rawDna,
+        ...('inferredAesthetic' in rawDna && rawDna.inferredAesthetic
+          ? { inferredAesthetic: AestheticProfileSchema.parse(rawDna.inferredAesthetic) }
+          : {}),
         ...(choreographyDna ? { choreographyDna } : {}),
       });
       return { pngBuffer, webpageLayoutDna };

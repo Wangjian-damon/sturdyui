@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AestheticCraftAuditSummarySchema,
+  AestheticPackSchema,
+  AestheticProfileSchema,
   ChoreographyParityFilmstripFrameSchema,
   computeGeometryScore,
   createDefaultElasticUX,
@@ -647,5 +650,64 @@ describe('@sturdyui/protocol M1 contract verification', () => {
       motionMdPath: '/tmp/app/MOTION.md',
     });
     expect(contracts.workspaceRoot).toBe('/tmp/app');
+
+    // v0.5 Customizable 6-axis Aesthetic schemas & JSON Schema exports
+    expect(ViolationRuleIdSchema.parse('AESTHETIC_CRAFT_VIOLATION')).toBe(
+      'AESTHETIC_CRAFT_VIOLATION'
+    );
+    const profile = AestheticProfileSchema.parse({
+      presetId: 'linear-monochrome',
+      density: 'compact',
+      surfaceCraft: 'hairline-precision',
+      colorStrategy: 'monochrome-90-9-1',
+      geometryGrammar: 'precision-crisp',
+      maxAccentAreaPct: 8,
+      maxCardNestingDepth: 1,
+      minDisplayToBodyRatio: 1.7,
+      displayTrackingEm: -0.025,
+      requireTabularNums: true,
+      maxRadiusPt: 12,
+      forbidUniformCardWall: false,
+      bannedPatterns: ['emoji-as-ui-icon', 'nested-bordered-cards'],
+    });
+    expect(profile.geometryGrammar).toBe('precision-crisp');
+
+    const pack = AestheticPackSchema.parse({
+      schemaVersion: '1.0',
+      id: 'custom-studio',
+      name: 'Custom Studio',
+      surfacePolarity: 'dark',
+      accentHex: '#E4E4E7',
+      profile,
+    });
+    expect(pack.id).toBe('custom-studio');
+
+    const craftSummary = AestheticCraftAuditSummarySchema.parse({
+      enabled: true,
+      presetId: 'linear-monochrome',
+      craftScore: 95,
+      passed: true,
+      violationCount: 1,
+      blockerCount: 0,
+      warningCount: 1,
+      metrics: {
+        accentAreaPct: 4.2,
+        maxObservedCardNesting: 1,
+        observedDisplayToBodyRatio: 2.1,
+        maxObservedNonPillRadiusPt: 10,
+        nonTabularNumericCount: 1,
+        emojiIconCount: 0,
+      },
+      rulesTriggered: ['missing-tabular-nums'],
+    });
+    expect(craftSummary.craftScore).toBe(95);
+    expect(() =>
+      AestheticProfileSchema.parse({ ...profile, maxAccentAreaPct: 90 })
+    ).toThrow();
+
+    const exported = exportProtocolJsonSchemas();
+    expect(exported.AestheticProfile).toBeDefined();
+    expect(exported.AestheticPack).toBeDefined();
+    expect(exported.AestheticCraftAuditSummary).toBeDefined();
   });
 });

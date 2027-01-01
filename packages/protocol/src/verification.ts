@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AestheticCraftAuditSummarySchema } from './aesthetic';
 import { MotionCraftAuditSummarySchema } from './design-motion';
 import { BoundingBoxPtSchema } from './raw-visual';
 
@@ -30,6 +31,7 @@ export const ViolationRuleIdSchema = z.enum([
   'PIXEL_PERCEPTUAL_DRIFT',
   'TARO_STATIC_INCOMPATIBLE',
   'MOTION_CRAFT_VIOLATION',
+  'AESTHETIC_CRAFT_VIOLATION',
 ]);
 export type ViolationRuleId = z.infer<typeof ViolationRuleIdSchema>;
 
@@ -241,6 +243,7 @@ export const ProductionGateSummarySchema = z.object({
   pixelPerceptual: PixelPerceptualSummarySchema.optional(),
   taroStatic: TaroStaticAuditSummarySchema.optional(),
   motionCraft: MotionCraftAuditSummarySchema.optional(),
+  aestheticCraft: AestheticCraftAuditSummarySchema.optional(),
   overallPassed: z.boolean(),
 });
 export type ProductionGateSummary = z.infer<typeof ProductionGateSummarySchema>;

@@ -1,5 +1,10 @@
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import {
+  AestheticCraftAuditSummarySchema,
+  AestheticPackSchema,
+  AestheticProfileSchema,
+} from './aesthetic';
+import {
   ChoreographyParityReportSchema,
   DesignSystemContractSchema,
   MotionContractSchema,
@@ -45,6 +50,12 @@ export function exportProtocolJsonSchemas() {
     StudioContractsPayload: zodToJsonSchema(
       StudioContractsPayloadSchema,
       'StudioContractsPayload'
+    ),
+    AestheticProfile: zodToJsonSchema(AestheticProfileSchema, 'AestheticProfile'),
+    AestheticPack: zodToJsonSchema(AestheticPackSchema, 'AestheticPack'),
+    AestheticCraftAuditSummary: zodToJsonSchema(
+      AestheticCraftAuditSummarySchema,
+      'AestheticCraftAuditSummary'
     ),
   };
 }
