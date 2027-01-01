@@ -5,12 +5,22 @@
 // - Manages System / Light / Dark appearance toggle in the top floating bar
 // ==========================================================================
 
-import { SHOWCASE_APPS, clamp, easeInOutCubic, prefersReducedMotion } from './shared.js';
+import {
+  SHOWCASE_APPS,
+  SITE_AESTHETIC_PACKS,
+  clamp,
+  easeInOutCubic,
+  prefersReducedMotion,
+} from './shared.js';
 import { createShapeSvg, morphShapeSvgPath } from './shapes.js';
 
 const STORAGE_SCHEME = 'sturdyui-color-scheme';
+const STORAGE_AESTHETIC = 'sturdyui-aesthetic';
 const APPEARANCE_ORDER = ['auto', 'light', 'dark'];
 const APPEARANCE_ICONS = { auto: '◐', light: '☀', dark: '☾' };
+const VALID_AESTHETICS = SITE_AESTHETIC_PACKS.map((p) => p.id);
+const COPY_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+const CHECK_ICON_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
 
 function paintSkinContent(skinEl, app) {
   if (!skinEl || !app) return;
@@ -32,6 +42,12 @@ export function createThemeEngine({ onThemeChange } = {}) {
   const appearanceBtn = document.getElementById('appearance-btn');
   const appearanceIcon = document.getElementById('appearance-icon');
   const wipeEl = document.getElementById('theme-wipe');
+  const topAestheticBtns = [...document.querySelectorAll('[data-site-aesthetic]')];
+  const aestheticPackGrid = document.getElementById('aesthetic-pack-grid');
+  const aestheticAxisGrid = document.getElementById('aesthetic-axis-grid');
+  const aestheticBadgeEl = document.getElementById('aesthetic-active-badge');
+  const aestheticCliCodeEl = document.getElementById('aesthetic-cli-code');
+  const aestheticCopyBtn = document.getElementById('aesthetic-copy-btn');
 
   const pickerHost = document.getElementById('showcase-picker');
   const showcaseStage = document.getElementById('showcase-stage');
@@ -73,6 +89,9 @@ export function createThemeEngine({ onThemeChange } = {}) {
   let clickTweenRaf = 0;
   let lastPaintKey = '';
   let currentMode = 'auto';
+  let currentAesthetic = VALID_AESTHETICS.includes(root.dataset.aesthetic)
+    ? root.dataset.aesthetic
+    : 'linear';
   let lang = 'zh';
 
   let stageW = 620;
@@ -147,6 +166,91 @@ export function createThemeEngine({ onThemeChange } = {}) {
 
   darkMedia.addEventListener?.('change', () => {
     if (currentMode === 'auto') notifyCanvas();
+  });
+
+  function renderAestheticPanels() {
+    const pack =
+      SITE_AESTHETIC_PACKS.find((p) => p.id === currentAesthetic) ||
+      SITE_AESTHETIC_PACKS[0];
+    const isEn = lang === 'en';
+    topAestheticBtns.forEach((btn) => {
+      const act = btn.dataset.siteAesthetic === pack.id;
+      btn.classList.toggle('is-active', act);
+      btn.setAttribute('aria-pressed', act ? 'true' : 'false');
+    });
+    if (aestheticBadgeEl) aestheticBadgeEl.textContent = pack.presetId;
+    if (aestheticCliCodeEl) aestheticCliCodeEl.textContent = pack.cmd;
+    if (aestheticAxisGrid) {
+      aestheticAxisGrid.innerHTML = pack.axes
+        .map(
+          (ax) =>
+            `<div class="axis-cell"><span class="axis-k">${ax.k}</span><span class="axis-v tabular">${ax.v}</span></div>`
+        )
+        .join('');
+    }
+    if (aestheticPackGrid) {
+      aestheticPackGrid.innerHTML = SITE_AESTHETIC_PACKS.map((item) => {
+        const active = item.id === pack.id;
+        return `
+          <button type="button" class="skin-pack-card ${active ? 'is-active' : ''}" data-pack-pick="${item.id}" aria-pressed="${active ? 'true' : 'false'}">
+            <div class="skin-pack-top">
+              <span class="skin-pack-name">${isEn ? item.nameEn : item.nameZh}</span>
+              <span class="skin-swatches" aria-hidden="true">${item.swatches
+                .map((c) => `<i style="background:${c}"></i>`)
+                .join('')}</span>
+            </div>
+            <span class="skin-pack-meta">${isEn ? item.metaEn : item.metaZh}</span>
+          </button>
+        `;
+      }).join('');
+      aestheticPackGrid.querySelectorAll('[data-pack-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyAesthetic(btn.dataset.packPick, { persist: true, wipeFrom: btn });
+        });
+      });
+    }
+  }
+
+  function applyAesthetic(nextId, { persist = true, wipeFrom = null } = {}) {
+    if (!VALID_AESTHETICS.includes(nextId)) nextId = 'linear';
+    currentAesthetic = nextId;
+    root.dataset.aesthetic = nextId;
+    renderAestheticPanels();
+    if (persist) {
+      safeSet(STORAGE_AESTHETIC, nextId);
+      if (wipeFrom) triggerRadialWipe(wipeFrom);
+    }
+    notifyCanvas();
+  }
+
+  topAestheticBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyAesthetic(btn.dataset.siteAesthetic, { persist: true, wipeFrom: btn });
+    });
+  });
+
+  aestheticCopyBtn?.addEventListener('click', async () => {
+    const text = aestheticCliCodeEl?.textContent || '';
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+    } catch { /* ignore */ }
+    aestheticCopyBtn.classList.add('is-copied');
+    aestheticCopyBtn.innerHTML = CHECK_ICON_SVG;
+    setTimeout(() => {
+      aestheticCopyBtn.classList.remove('is-copied');
+      aestheticCopyBtn.innerHTML = COPY_ICON_SVG;
+    }, 1600);
+  });
+
+  // Cross-tab preference sync per Modern Web Guidance
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_SCHEME) {
+      applyMode(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'auto', {
+        persist: false,
+      });
+    } else if (e.key === STORAGE_AESTHETIC && e.newValue && VALID_AESTHETICS.includes(e.newValue)) {
+      applyAesthetic(e.newValue, { persist: false });
+    }
   });
 
   function syncMetaCard(idx) {
@@ -324,6 +428,13 @@ export function createThemeEngine({ onThemeChange } = {}) {
 
   const savedScheme = safeGet(STORAGE_SCHEME);
   if (savedScheme === 'light' || savedScheme === 'dark') currentMode = savedScheme;
+  try {
+    const qpAesthetic = new URLSearchParams(window.location.search).get('aesthetic');
+    const savedAesthetic = qpAesthetic || safeGet(STORAGE_AESTHETIC);
+    if (savedAesthetic && VALID_AESTHETICS.includes(savedAesthetic)) {
+      currentAesthetic = savedAesthetic;
+    }
+  } catch { /* ignore */ }
 
   // Preload all 4 real showcase screenshots so first organic wavefront reveal has 0 blank flash
   SHOWCASE_APPS.forEach((app) => {
@@ -337,6 +448,7 @@ export function createThemeEngine({ onThemeChange } = {}) {
   measure();
   paintSkins(0, 0, 0);
   applyMode(currentMode, { persist: false });
+  applyAesthetic(currentAesthetic, { persist: false });
 
   return {
     measure,
@@ -373,6 +485,7 @@ export function createThemeEngine({ onThemeChange } = {}) {
     setLocale(nextLang) {
       lang = nextLang === 'en' ? 'en' : 'zh';
       syncAppearanceButton();
+      renderAestheticPanels();
       const isEn = lang === 'en';
       pickerHost?.querySelectorAll('.showcase-pick-btn').forEach((btn) => {
         const app = SHOWCASE_APPS[Number(btn.dataset.appIdx)];

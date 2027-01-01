@@ -67,7 +67,27 @@ Automatically configures **Claude Code**, **Cursor**, and **Antigravity**, check
 
 ---
 
-## New in v0.4.0 — Interactive Studio MCP App, PR Gate Action & 268 Lucide Icons
+## Customizable 6-Axis Aesthetic Engine & Gate L1.6 (`v0.5` on `main`)
+
+Sturdy UI never forces a single hardcoded house style. Define your own visual taste along **6 orthogonal axes** (`density`, `surfaceCraft`, `colorStrategy`, `geometryGrammar`, `accentBudget` & `cardNesting`, `displayScale` & `tabular-nums`) and verify compliance objectively in **Gate L1.6** — while keeping Gate L2 Geometry (`G >= 95`, `0 blockers`) strictly supreme in the anti-oscillation Ratchet:
+
+- **6 distinct built-in packs**: `linear-monochrome`, `apple-ceramic`, `swiss-editorial`, `stripe-luminous`, `wechat-utility`, `brutalist-studio`
+- **Single-axis mix-and-match** or **portable team JSON packs** (`--aesthetic ./brand-taste.json`), round-tripped losslessly through `DESIGN.md` (`## 7. Aesthetic Profile`)
+- **Reference-URL 6-axis auto-inference**: `--url` automatically infers `WebpageLayoutDna.inferredAesthetic` from live webpages
+- **90/9/1 Monochrome Studio & Live Multi-Skin Website**: dogfooded live surface switchers (`Linear` / `Ceramic` / `Swiss`) in both Sturdy UI Studio and the 120fps official website
+
+```bash
+# Mix Linear monochrome surface with Swiss 2pt sharp corners & 2.3x display scale
+npx sturdyui export-contracts --name MyApp --aesthetic linear-monochrome \
+  --geometry-grammar sharp-swiss --max-radius 2 --min-display-ratio 2.3 --out-dir .
+
+# Enforce your own portable team AestheticPack JSON in Gate L1.6
+npx sturdyui check ./dist --aesthetic ./brand-taste.json --aesthetic-gate
+```
+
+---
+
+## Interactive Studio MCP App, PR Gate Action & 268 Lucide Icons (`v0.4.0+`)
 
 ### 1. Sturdy UI Studio (SEP-1865 Interactive MCP App)
 

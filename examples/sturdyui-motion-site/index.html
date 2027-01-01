@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-accent="emerald" data-theme="auto">
+<html lang="zh-CN" data-accent="emerald" data-aesthetic="linear" data-theme="auto">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,6 +10,11 @@
         if (s === 'light' || s === 'dark') {
           document.querySelector('meta[name="color-scheme"]').content = s;
           document.documentElement.dataset.theme = s;
+        }
+        var qp = new URLSearchParams(location.search).get('aesthetic');
+        var a = qp || localStorage.getItem('sturdyui-aesthetic');
+        if (a === 'linear' || a === 'ceramic' || a === 'swiss' || a === 'emerald') {
+          document.documentElement.dataset.aesthetic = a;
         }
       } catch (e) {}
     </script>
@@ -53,21 +58,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,400..800,0..100&family=JetBrains+Mono:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,400..800,0..100&family=Instrument+Serif&family=JetBrains+Mono:wght@500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./css/palette.css?v=0.4.0" />
-    <link rel="stylesheet" href="./css/style.css?v=0.4.0" />
+    <link rel="stylesheet" href="./css/palette.css?v=0.5.0" />
+    <link rel="stylesheet" href="./css/style.css?v=0.5.0" />
     <script type="importmap">
       {
         "imports": {
-          "./js/shared.js": "./js/shared.js?v=0.4.0",
-          "./js/shapes.js": "./js/shapes.js?v=0.4.0",
-          "./js/core-canvas.js": "./js/core-canvas.js?v=0.4.0",
-          "./js/workbench.js": "./js/workbench.js?v=0.4.0",
-          "./js/interface-lab.js": "./js/interface-lab.js?v=0.4.0",
-          "./js/theme-engine.js": "./js/theme-engine.js?v=0.4.0",
-          "./js/scene.js": "./js/scene.js?v=0.4.0"
+          "./js/shared.js": "./js/shared.js?v=0.5.0",
+          "./js/shapes.js": "./js/shapes.js?v=0.5.0",
+          "./js/core-canvas.js": "./js/core-canvas.js?v=0.5.0",
+          "./js/workbench.js": "./js/workbench.js?v=0.5.0",
+          "./js/interface-lab.js": "./js/interface-lab.js?v=0.5.0",
+          "./js/theme-engine.js": "./js/theme-engine.js?v=0.5.0",
+          "./js/scene.js": "./js/scene.js?v=0.5.0"
         }
       }
     </script>
@@ -91,6 +96,12 @@
       </a>
 
       <div class="top-actions">
+        <div class="top-pill aesthetic-seg" role="group" aria-label="Aesthetic style">
+          <button type="button" class="aesthetic-btn is-active" data-site-aesthetic="linear" aria-pressed="true">Linear</button>
+          <button type="button" class="aesthetic-btn" data-site-aesthetic="ceramic" aria-pressed="false">Ceramic</button>
+          <button type="button" class="aesthetic-btn" data-site-aesthetic="swiss" aria-pressed="false">Swiss</button>
+          <button type="button" class="aesthetic-btn" data-site-aesthetic="emerald" aria-pressed="false">Emerald</button>
+        </div>
         <a
           href="https://wangjian-damon.github.io/sturdyui/gallery/"
           target="_blank"
@@ -105,7 +116,7 @@
           class="top-pill top-meta"
         >
           <span class="dot" aria-hidden="true"></span>
-          <span>GitHub · v0.4.0</span>
+          <span>GitHub · v0.5</span>
         </a>
         <button
           type="button"
@@ -435,7 +446,7 @@
           <div class="wrap">
             <div class="feat-grid">
               <div>
-                <div class="sec-kicker" data-i18n="feat.kicker">FIVE CORE CAPABILITIES · V0.4.0</div>
+                <div class="sec-kicker" data-i18n="feat.kicker">FIVE CORE CAPABILITIES · V0.5 ENGINE</div>
                 <h2 class="sec-title" data-i18n="feat.title">专为真实生产交付打造的五大内核</h2>
                 <p class="sec-desc" data-i18n="feat.desc">
                   向下滚动按帧剥离卡片——内嵌 5 个真实可点击的 Sturdy UI 核心能力微件。
@@ -455,8 +466,8 @@
                     <div class="feat-item-body"><div><p data-i18n="feat.d2">自动拦截 WebGL/WGSL Shader 与滚动编排 DNA；纯截图图标走 Node 22 原生 node:sqlite 检索，严禁模型胡写 SVG path。</p></div></div>
                   </button>
                   <button type="button" class="feat-item" data-feat-idx="3" aria-expanded="false">
-                    <div class="feat-item-title"><span data-i18n="feat.t3">MCP 11 工具 + 4 套自然语言模板</span><span class="feat-item-num">04</span></div>
-                    <div class="feat-item-body"><div><p data-i18n="feat.d3">一行 npx sturdyui setup 接入 Claude Code、Cursor 与 Antigravity，一句大白话跑通全闭环。</p></div></div>
+                    <div class="feat-item-title"><span data-i18n="feat.t3">12 个 MCP 工具 + Studio 交互驾驶舱</span><span class="feat-item-num">04</span></div>
+                    <div class="feat-item-body"><div><p data-i18n="feat.d3">一行 npx sturdyui setup 接入 Claude Code、Cursor 与 Antigravity，内嵌 90/9/1 交互式 Studio MCP App 与 6 轴审美引擎。</p></div></div>
                   </button>
                   <button type="button" class="feat-item" data-feat-idx="4" aria-expanded="false">
                     <div class="feat-item-title"><span data-i18n="feat.t4">零 CDN 离线签收 &amp; Parity 对标看板</span><span class="feat-item-num">05</span></div>
@@ -519,7 +530,7 @@
                 <article class="deck-card" data-deck-idx="3" inert>
                   <div class="deck-card-head">
                     <h3 data-i18n="feat.c3Head">AI 编辑器 MCP 实时串联</h3>
-                    <span class="deck-chip">11 TOOLS · 4 PROMPTS</span>
+                    <span class="deck-chip">12 TOOLS · 4 PROMPTS</span>
                   </div>
                   <svg class="mcp-wire-svg" viewBox="0 0 420 164" role="img" aria-label="MCP pipeline connecting editors to Chromium">
                     <path class="mcp-wire-path" d="M 118 32 C 175 32, 170 82, 226 82" />
@@ -638,7 +649,91 @@
         </div>
       </section>
 
-      <div class="wave-seam" data-top="var(--showcase-wash)" data-bottom="var(--bg)"></div>
+      <div class="wave-seam" data-top="var(--showcase-wash)" data-bottom="var(--aesthetic-wash)"></div>
+
+      <!-- =================================================================
+           Chapter 5.5: v0.5 Customizable 6-Axis Aesthetic Engine + Studio MCP App
+           ================================================================= -->
+      <section id="aesthetic" class="aesthetic-sec" data-accent-step="emerald">
+        <div class="wrap">
+          <div class="aesthetic-head">
+            <div class="sec-kicker" data-i18n="aesthetic.kicker">V0.5 CUSTOMIZABLE 6-AXIS AESTHETIC ENGINE + STUDIO MCP APP</div>
+            <h2 class="sec-title" data-i18n="aesthetic.title">不写死单一审美——6 轴自由定制，按你的契约验证</h2>
+            <p class="sec-desc" data-i18n="aesthetic.desc">
+              点击下方任意风格包实时重塑整座官网的圆角语法、表面质感、排版字体与色彩克制；支持 6 套内置包、单轴混搭、自定义 JSON 风格包与 Gate L1.6 运行时审美门禁。
+            </p>
+          </div>
+
+          <div class="aesthetic-grid">
+            <div class="aesthetic-panel super-lg">
+              <div class="aesthetic-panel-head">
+                <div>
+                  <h3 data-i18n="aesthetic.labTitle">实时切换整站 6 轴审美文法</h3>
+                  <p class="aesthetic-panel-sub" data-i18n="aesthetic.labSub">
+                    不仅是换色：每次切换同步重算圆角半径、边框线宽、投影层级、排版字体与章节背景节奏。
+                  </p>
+                </div>
+                <span id="aesthetic-active-badge" class="deck-chip tabular">linear-monochrome</span>
+              </div>
+
+              <div id="aesthetic-pack-grid" class="skin-pack-grid" role="group" aria-label="Full-site aesthetic packs"></div>
+
+              <div id="aesthetic-axis-grid" class="axis-contract-grid" aria-live="polite"></div>
+
+              <div class="aesthetic-cli-bar">
+                <code id="aesthetic-cli-code" class="aesthetic-cli-code">npx sturdyui export-contracts --name MyApp --aesthetic linear-monochrome --out-dir .</code>
+                <button type="button" id="aesthetic-copy-btn" class="aesthetic-copy-btn" aria-label="Copy aesthetic command">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="studio-panel super-lg">
+              <div class="studio-panel-head">
+                <div>
+                  <h3 data-i18n="aesthetic.studioTitle">Sturdy UI Studio · 90/9/1 交互式 MCP App</h3>
+                  <p class="studio-panel-sub" data-i18n="aesthetic.studioSub">
+                    在 AI 编辑器侧栏直接看 5 态混沌违规框、棘轮自动回滚曲线与 6 轴 Contract Lab，支持一键回派修复。
+                  </p>
+                </div>
+                <span class="deck-chip">SEP-1865 · 100% LOCAL</span>
+              </div>
+
+              <div class="studio-shot-frame">
+                <img
+                  class="studio-shot-img studio-shot-dark"
+                  src="./assets/studio-cockpit-dark.png"
+                  alt="Sturdy UI Studio dark monochrome 90/9/1 cockpit showing 5-state chaos overlays, Ratchet convergence, and 6-axis Contract Lab"
+                  loading="lazy"
+                />
+                <img
+                  class="studio-shot-img studio-shot-light"
+                  src="./assets/studio-cockpit-light.png"
+                  alt="Sturdy UI Studio light ceramic cockpit showing 5-state chaos overlays, Ratchet convergence, and 6-axis Contract Lab"
+                  loading="lazy"
+                />
+              </div>
+
+              <div class="studio-proof-row">
+                <div class="studio-proof-item">
+                  <strong data-i18n="aesthetic.sp1Title">Gate L1.6 审美审计</strong>
+                  <span data-i18n="aesthetic.sp1Desc">按项目自身 AestheticProfile 核验嵌套深度、强调色占比与圆角语法</span>
+                </div>
+                <div class="studio-proof-item">
+                  <strong data-i18n="aesthetic.sp2Title">5 态实时标注框</strong>
+                  <span data-i18n="aesthetic.sp2Desc">点击截图违规框直跳 data-sturdy-loc 源码行号并勾选修复</span>
+                </div>
+                <div class="studio-proof-item">
+                  <strong data-i18n="aesthetic.sp3Title">防震荡优先铁律</strong>
+                  <span data-i18n="aesthetic.sp3Desc">几何硬门禁（G ≥ 95）永远优先于视觉润色，回退即自动回滚</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="wave-seam" data-top="var(--aesthetic-wash)" data-bottom="var(--bg)"></div>
 
       <!-- =================================================================
            Chapter 6A: Honest Role Boundaries & AI Model Guide (#personas)
@@ -753,7 +848,7 @@
               <div class="install-links">
                 <a href="https://github.com/Wangjian-damon/sturdyui" target="_blank" rel="noopener noreferrer" data-i18n="install.linkRepo">GitHub 源码仓库 →</a>
                 <a href="https://wangjian-damon.github.io/sturdyui/gallery/" target="_blank" rel="noopener noreferrer" data-i18n="install.linkGallery">4 套真应用在线画廊 →</a>
-                <a href="https://github.com/Wangjian-damon/sturdyui/releases/tag/v0.4.0" target="_blank" rel="noopener noreferrer" data-i18n="install.linkRelease">v0.4.0 Release 更新日志 →</a>
+                <a href="https://github.com/Wangjian-damon/sturdyui/releases" target="_blank" rel="noopener noreferrer" data-i18n="install.linkRelease">GitHub Release 更新日志 →</a>
               </div>
             </div>
           </div>
@@ -777,6 +872,7 @@
             <a href="#core" data-i18n="foot.core">Ratchet 内核</a>
             <a href="#craft" data-i18n="foot.craft">四层门禁</a>
             <a href="#showcase" data-i18n="foot.showcase">实景展厅</a>
+            <a href="#aesthetic" data-i18n="foot.aesthetic">审美引擎</a>
             <a href="#personas" data-i18n="foot.personas">角色与模型</a>
             <a href="#install" data-i18n="foot.install">30 秒接入</a>
           </nav>
@@ -796,6 +892,6 @@
       </div>
     </nav>
 
-    <script type="module" src="./js/app.js?v=0.4.0"></script>
+    <script type="module" src="./js/app.js?v=0.5.0"></script>
   </body>
 </html>

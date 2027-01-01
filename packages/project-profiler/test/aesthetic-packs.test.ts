@@ -228,5 +228,33 @@ describe('v0.5 Customizable 6-axis Aesthetic Packs & DESIGN.md round-trip', () =
     const reparsed = parseDesignMarkdown(md, '/tmp/DESIGN.md');
     expect(reparsed.aestheticProfile?.requireTabularNums).toBe(true);
     expect(reparsed.aestheticProfile?.forbidUniformCardWall).toBe(false);
+
+    // Opposite-polarity moodboardSeed + explicit dark pack must preserve dark canvas/card/ink tokens
+    const darkFromLightMoodboard = synthesizeDesignContract({
+      projectName: 'DarkOverridesLightMoodboard',
+      targetPlatforms: ['h5-react'],
+      aestheticPresetOrPath: 'linear-monochrome',
+      moodboardSeed: {
+        sourceImagePath: '/tmp/light-ref.png',
+        surfacePolarity: 'light',
+        suggestedCanvasHex: '#F6F7FB',
+        suggestedCardHex: '#FFFFFF',
+        suggestedInkHex: '#111215',
+        suggestedAccentHex: '#2563EB',
+        extractedPaletteHexes: ['#F6F7FB', '#FFFFFF', '#2563EB'],
+        colorfulnessScore: 0.35,
+        recommendedArchetype: 'apple-tactile',
+        recommendedMotionPreset: 'apple',
+      },
+    });
+    expect(darkFromLightMoodboard.surfacePolarity).toBe('dark');
+    const mbBg = darkFromLightMoodboard.colorTokens.find((t) =>
+      /bg|canvas|page/i.test(t.role)
+    );
+    const mbCard = darkFromLightMoodboard.colorTokens.find((t) =>
+      /card|surface/i.test(t.role)
+    );
+    expect(mbBg?.hex).not.toBe('#F6F7FB');
+    expect(mbCard?.hex).not.toBe('#FFFFFF');
   });
 });

@@ -85,7 +85,7 @@ export function createSceneOrchestrator({ core, craftLens, themeEngine, waveSeam
     vw = window.innerWidth;
     docHeight = document.documentElement.scrollHeight;
 
-    const ids = ['top', 'core', 'craft', 'features', 'showcase', 'personas', 'install', 'foot'];
+    const ids = ['top', 'core', 'craft', 'features', 'showcase', 'aesthetic', 'personas', 'install', 'foot'];
     ids.forEach((id) => {
       const el = document.getElementById(id);
       if (el) {

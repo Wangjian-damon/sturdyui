@@ -1,22 +1,23 @@
 /* ==========================================================================
-   Sturdy UI Official Website — Precision Engineering Tonal Palette
-   CSS @property + light-dark() + Scoped Chapter & Showcase Accents
+   Sturdy UI Official Website — v0.5 Customizable 6-Axis Aesthetic Palette
+   CSS @property + light-dark() + oklab color mixing + 4 Live Aesthetic Packs
+   (linear | ceramic | swiss | emerald)
    ========================================================================== */
 
-@property --bg { syntax: '<color>'; inherits: true; initial-value: #f5f7f6; }
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #f8f8fa; }
 @property --surface { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --surface-2 { syntax: '<color>'; inherits: true; initial-value: #edf1ef; }
-@property --ink { syntax: '<color>'; inherits: true; initial-value: #0c1713; }
-@property --ink-2 { syntax: '<color>'; inherits: true; initial-value: #42534c; }
-@property --ink-3 { syntax: '<color>'; inherits: true; initial-value: #667870; }
-@property --accent { syntax: '<color>'; inherits: true; initial-value: #0f9d6e; }
-@property --accent-2 { syntax: '<color>'; inherits: true; initial-value: #087a55; }
-@property --accent-soft { syntax: '<color>'; inherits: true; initial-value: #d1f4e5; }
-@property --wash { syntax: '<color>'; inherits: true; initial-value: #e6f5ee; }
-@property --wash-2 { syntax: '<color>'; inherits: true; initial-value: #c7ebdc; }
-@property --field-bg { syntax: '<color>'; inherits: true; initial-value: #0b8a60; }
-@property --on-accent { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --line { syntax: '<color>'; inherits: true; initial-value: rgba(12, 23, 19, 0.09); }
+@property --surface-2 { syntax: '<color>'; inherits: true; initial-value: #f1f1f4; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #09090b; }
+@property --ink-2 { syntax: '<color>'; inherits: true; initial-value: #52525b; }
+@property --ink-3 { syntax: '<color>'; inherits: true; initial-value: #52525b; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #18181b; }
+@property --accent-2 { syntax: '<color>'; inherits: true; initial-value: #09090b; }
+@property --accent-soft { syntax: '<color>'; inherits: true; initial-value: #ececef; }
+@property --wash { syntax: '<color>'; inherits: true; initial-value: #f2f2f5; }
+@property --wash-2 { syntax: '<color>'; inherits: true; initial-value: #e4e4e7; }
+@property --field-bg { syntax: '<color>'; inherits: true; initial-value: #111114; }
+@property --on-accent { syntax: '<color>'; inherits: true; initial-value: #fafafa; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: rgba(9, 9, 11, 0.09); }
 @property --deep { syntax: '<number>'; inherits: false; initial-value: 0; }
 
 :root {
@@ -29,84 +30,52 @@
     color-scheme: light;
   }
 
-  /* Signature Sturdy UI Emerald Engineering Seed */
-  --seed: #0f9d6e;
-  --seed-dark: #34d399;
-  --seed-deep: #065f46;
+  /* Default Pack: Linear Monochrome Precision (90/9/1 Neutral Craft) */
+  --seed: #18181b;
+  --seed-dark: #fafafa;
+  --seed-deep: #09090b;
+  --signal: light-dark(#047857, #34d399);
+  --signal-soft: light-dark(rgba(4, 120, 87, 0.10), rgba(52, 211, 153, 0.14));
 
-  --bg: light-dark(
-    color-mix(in oklch, #f6f8f7 96%, var(--seed) 4%),
-    color-mix(in oklch, #0a0f0d 95%, var(--seed) 5%)
-  );
-  --surface: light-dark(
-    color-mix(in oklch, #ffffff 98%, var(--seed) 2%),
-    color-mix(in oklch, #121916 94%, var(--seed) 6%)
-  );
-  --surface-2: light-dark(
-    color-mix(in oklch, #eef2f0 94%, var(--seed) 6%),
-    color-mix(in oklch, #19221f 90%, var(--seed) 10%)
-  );
-  --ink: light-dark(
-    color-mix(in oklch, #0c1612 94%, var(--seed) 6%),
-    color-mix(in oklch, #f0f6f3 95%, var(--seed) 5%)
-  );
-  --ink-2: light-dark(
-    color-mix(in oklch, #43524b 92%, var(--seed) 8%),
-    color-mix(in oklch, #a3b3ac 92%, var(--seed) 8%)
-  );
-  --ink-3: light-dark(
-    color-mix(in oklch, #677770 90%, var(--seed) 10%),
-    color-mix(in oklch, #798a82 90%, var(--seed) 10%)
-  );
-  --accent: light-dark(var(--seed), var(--seed-dark));
-  --accent-2: light-dark(
-    color-mix(in oklch, var(--seed) 80%, #000000 20%),
-    color-mix(in oklch, var(--seed-dark) 82%, #ffffff 18%)
-  );
-  --accent-soft: light-dark(
-    color-mix(in oklch, #ffffff 78%, var(--seed) 22%),
-    color-mix(in oklch, #101815 70%, var(--seed-dark) 30%)
-  );
-  --wash: light-dark(
-    color-mix(in oklch, #ffffff 86%, var(--seed) 14%),
-    color-mix(in oklch, #0f1714 82%, var(--seed-dark) 18%)
-  );
-  --wash-2: light-dark(
-    color-mix(in oklch, #ffffff 70%, var(--seed) 30%),
-    color-mix(in oklch, #14201c 68%, var(--seed-dark) 32%)
-  );
-  --field-bg: light-dark(
-    color-mix(in oklch, var(--seed) 92%, #07261c 8%),
-    color-mix(in oklch, var(--seed) 68%, #06120e 32%)
-  );
-  --field-deep: light-dark(var(--seed-deep), color-mix(in oklch, var(--seed-deep) 88%, #000000 12%));
-  --on-accent: light-dark(#ffffff, #04140e);
-  --on-field: #ffffff;
-  --line: light-dark(rgba(12, 23, 19, 0.09), rgba(236, 246, 241, 0.11));
-  --line-strong: light-dark(rgba(12, 23, 19, 0.16), rgba(236, 246, 241, 0.2));
-  --grid-line: light-dark(rgba(12, 23, 19, 0.045), rgba(236, 246, 241, 0.045));
-  --terminal-bg: light-dark(#0b1713, #060b09);
-  --terminal-ink: #e8faf2;
-  --terminal-muted: #8ec9b0;
-  --danger: light-dark(#dc2626, #f87171);
-  --danger-soft: light-dark(#fee2e2, rgba(220, 38, 38, 0.18));
-  --shadow-soft: light-dark(
-    0 20px 48px -20px color-mix(in srgb, var(--seed) 18%, rgba(12, 23, 19, 0.18)),
-    0 24px 56px -16px rgba(0, 0, 0, 0.62)
-  );
-  --shadow-card: light-dark(
-    0 10px 28px -12px rgba(12, 23, 19, 0.1),
-    0 14px 36px -12px rgba(0, 0, 0, 0.52)
-  );
+  --bg: light-dark(#f8f8fa, #09090b);
+  --surface: light-dark(#ffffff, #111113);
+  --surface-2: light-dark(#f1f1f4, #18181b);
+  --ink: light-dark(#09090b, #fafafa);
+  --ink-2: light-dark(#52525b, #a1a1aa);
+  --ink-3: light-dark(#52525b, #a1a1aa);
+  --accent: light-dark(#18181b, #fafafa);
+  --accent-2: light-dark(#09090b, #e4e4e7);
+  --accent-soft: light-dark(rgba(9, 9, 11, 0.07), rgba(255, 255, 255, 0.11));
+  --wash: light-dark(#f2f2f5, #121215);
+  --wash-2: light-dark(#e6e6eb, #1c1c21);
+  --field-bg: light-dark(#111114, #050507);
+  --field-deep: #09090b;
+  --on-accent: light-dark(#fafafa, #09090b);
+  --on-field: #fafafa;
+  --line: light-dark(rgba(9, 9, 11, 0.09), rgba(255, 255, 255, 0.09));
+  --line-strong: light-dark(rgba(9, 9, 11, 0.16), rgba(255, 255, 255, 0.17));
+  --grid-line: light-dark(rgba(9, 9, 11, 0.042), rgba(255, 255, 255, 0.04));
+  --terminal-bg: light-dark(#111114, #070709);
+  --terminal-ink: #f4f4f5;
+  --terminal-muted: #a1a1aa;
+  --danger: light-dark(#b91c1c, #f87171);
+  --danger-soft: light-dark(rgba(185, 28, 28, 0.09), rgba(248, 113, 113, 0.16));
+  --shadow-soft:
+    0 18px 42px -18px light-dark(rgba(9, 9, 11, 0.14), rgba(0, 0, 0, 0.68)),
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.06));
+  --shadow-card:
+    0 1px 2px light-dark(rgba(9, 9, 11, 0.05), rgba(0, 0, 0, 0.34)),
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.05));
   --glass-bg: light-dark(
-    color-mix(in srgb, var(--surface) 84%, transparent),
-    color-mix(in srgb, var(--surface) 82%, transparent)
+    color-mix(in oklab, var(--surface) 86%, transparent),
+    color-mix(in oklab, var(--surface) 84%, transparent)
   );
 
-  /* Section-local calm washes for seamless sinusoidal seams */
-  --craft-wash: light-dark(#eff3fa, #0f1522);
-  --amber-wash: light-dark(#faf5ec, #1b150c);
-  --showcase-wash: light-dark(#eef5f2, #0e1714);
+  /* Calm neutral chapter luminance steps for Linear Monochrome */
+  --craft-wash: light-dark(#f2f2f5, #0e0e11);
+  --amber-wash: light-dark(#f5f5f8, #111115);
+  --showcase-wash: light-dark(#f1f1f4, #0d0d10);
+  --aesthetic-wash: light-dark(#f7f7fa, #0b0b0e);
 
   transition:
     --bg 320ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -122,47 +91,205 @@
     --field-bg 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Scoped accents for chapters, fixed chrome, and the 4 real showcase apps */
-[data-accent="emerald"] { --seed: #0f9d6e; --seed-dark: #34d399; --seed-deep: #065f46; }
-[data-accent="cobalt"]  { --seed: #2563eb; --seed-dark: #60a5fa; --seed-deep: #1e3a8a; }
-[data-accent="indigo"]  { --seed: #5b47e6; --seed-dark: #a78bfa; --seed-deep: #3b28a8; }
-[data-accent="amber"]   { --seed: #d97706; --seed-dark: #fbbf24; --seed-deep: #92400e; --on-accent: light-dark(#ffffff, #1b1002); }
-[data-accent="cyan"]    { --seed: #0891b2; --seed-dark: #22d3ee; --seed-deep: #155e75; }
-[data-accent="coral"]   { --seed: #d95338; --seed-dark: #fb923c; --seed-deep: #9a3412; }
+/* ==========================================================================
+   Pack 2: Apple Ceramic Tactile (Warm Ceramic Surfaces + Soft Ambient Depth)
+   ========================================================================== */
+:root[data-aesthetic="ceramic"] {
+  --seed: #18181b;
+  --seed-dark: #f5f4f0;
+  --seed-deep: #1c1b18;
+  --signal: light-dark(#047857, #34d399);
 
-:root [data-accent]:not(html) {
+  --bg: light-dark(#f5f4f0, #121210);
+  --surface: light-dark(#ffffff, #1b1b18);
+  --surface-2: light-dark(#efede7, #252520);
+  --ink: light-dark(#141412, #f5f4f0);
+  --ink-2: light-dark(#57534e, #a8a29e);
+  --ink-3: light-dark(#57534e, #a8a29e);
+  --accent: light-dark(#18181b, #f5f4f0);
+  --accent-2: light-dark(#0c0a09, #e7e5e4);
+  --accent-soft: light-dark(rgba(24, 24, 27, 0.08), rgba(245, 244, 240, 0.12));
+  --wash: light-dark(#efede7, #191916);
+  --wash-2: light-dark(#e5e1d8, #24231e);
+  --field-bg: light-dark(#1c1b18, #0d0d0b);
+  --field-deep: #141311;
+  --on-accent: light-dark(#faf9f6, #141412);
+  --line: light-dark(rgba(24, 24, 27, 0.08), rgba(255, 252, 245, 0.10));
+  --line-strong: light-dark(rgba(24, 24, 27, 0.15), rgba(255, 252, 245, 0.18));
+  --grid-line: light-dark(rgba(24, 24, 27, 0.035), rgba(255, 252, 245, 0.035));
+  --terminal-bg: light-dark(#1c1b18, #0d0d0b);
+  --shadow-soft:
+    0 18px 44px -18px light-dark(rgba(24, 24, 27, 0.14), rgba(0, 0, 0, 0.58)),
+    0 2px 6px light-dark(rgba(24, 24, 27, 0.05), rgba(0, 0, 0, 0.32));
+  --shadow-card:
+    0 2px 6px light-dark(rgba(24, 24, 27, 0.06), rgba(0, 0, 0, 0.36)),
+    0 10px 24px -12px light-dark(rgba(24, 24, 27, 0.08), rgba(0, 0, 0, 0.45));
+  --craft-wash: light-dark(#f0eee8, #171714);
+  --amber-wash: light-dark(#f7f3ea, #1a1814);
+  --showcase-wash: light-dark(#efede6, #151512);
+  --aesthetic-wash: light-dark(#f4f2ec, #141411);
+}
+
+/* ==========================================================================
+   Pack 3: Swiss Editorial Paper (2px Sharp Corners + Ink Rules + Signal Red)
+   ========================================================================== */
+:root[data-aesthetic="swiss"] {
+  --seed: #b91c1c;
+  --seed-dark: #f87171;
+  --seed-deep: #7f1d1d;
+  --signal: light-dark(#b91c1c, #f87171);
+
+  --bg: light-dark(#faf9f6, #0a0a0a);
+  --surface: light-dark(#ffffff, #111111);
+  --surface-2: light-dark(#f0eee8, #1a1a1a);
+  --ink: light-dark(#0a0a0a, #f5f5f4);
+  --ink-2: light-dark(#404040, #a3a3a3);
+  --ink-3: light-dark(#525252, #a3a3a3);
+  --accent: light-dark(#b91c1c, #f87171);
+  --accent-2: light-dark(#991b1b, #fca5a5);
+  --accent-soft: light-dark(rgba(185, 28, 28, 0.09), rgba(248, 113, 113, 0.16));
+  --wash: light-dark(#f2f0ea, #141414);
+  --wash-2: light-dark(#e7e4dc, #1f1f1f);
+  --field-bg: light-dark(#141211, #070606);
+  --field-deep: #090808;
+  --on-accent: light-dark(#ffffff, #0a0a0a);
+  --line: light-dark(rgba(10, 10, 10, 0.22), rgba(255, 255, 255, 0.20));
+  --line-strong: light-dark(rgba(10, 10, 10, 0.42), rgba(255, 255, 255, 0.36));
+  --grid-line: light-dark(rgba(10, 10, 10, 0.065), rgba(255, 255, 255, 0.06));
+  --terminal-bg: light-dark(#111111, #050505);
+  --shadow-soft: none;
+  --shadow-card: none;
+  --craft-wash: light-dark(#f4f2ec, #101010);
+  --amber-wash: light-dark(#f8f6f0, #131313);
+  --showcase-wash: light-dark(#f2f0ea, #0e0e0e);
+  --aesthetic-wash: light-dark(#faf9f6, #0a0a0a);
+}
+
+/* ==========================================================================
+   Pack 4: Emerald Classic (Signature Sturdy UI Dynamic Multi-Chapter Palette)
+   Uses `in oklab` color mixing (safe across all low-chroma neutral mixes)
+   ========================================================================== */
+:root[data-aesthetic="emerald"] {
+  --seed: #0f9d6e;
+  --seed-dark: #34d399;
+  --seed-deep: #065f46;
+  --signal: light-dark(#047857, #34d399);
+
   --bg: light-dark(
-    color-mix(in oklch, #f6f8f7 96%, var(--seed) 4%),
-    color-mix(in oklch, #0a0f0d 95%, var(--seed) 5%)
+    color-mix(in oklab, #f6f8f7 96%, var(--seed) 4%),
+    color-mix(in oklab, #0a0f0d 95%, var(--seed) 5%)
   );
   --surface: light-dark(
-    color-mix(in oklch, #ffffff 98%, var(--seed) 2%),
-    color-mix(in oklch, #121916 94%, var(--seed) 6%)
+    color-mix(in oklab, #ffffff 98%, var(--seed) 2%),
+    color-mix(in oklab, #121916 94%, var(--seed) 6%)
   );
   --surface-2: light-dark(
-    color-mix(in oklch, #eef2f0 94%, var(--seed) 6%),
-    color-mix(in oklch, #19221f 90%, var(--seed) 10%)
+    color-mix(in oklab, #eef2f0 94%, var(--seed) 6%),
+    color-mix(in oklab, #19221f 90%, var(--seed) 10%)
+  );
+  --ink: light-dark(
+    color-mix(in oklab, #0c1612 94%, var(--seed) 6%),
+    color-mix(in oklab, #f0f6f3 95%, var(--seed) 5%)
+  );
+  --ink-2: light-dark(
+    color-mix(in oklab, #43524b 92%, var(--seed) 8%),
+    color-mix(in oklab, #a3b3ac 92%, var(--seed) 8%)
+  );
+  --ink-3: light-dark(
+    color-mix(in oklab, #52625b 92%, var(--seed) 8%),
+    color-mix(in oklab, #8ea098 92%, var(--seed) 8%)
   );
   --accent: light-dark(var(--seed), var(--seed-dark));
   --accent-2: light-dark(
-    color-mix(in oklch, var(--seed) 80%, #000000 20%),
-    color-mix(in oklch, var(--seed-dark) 82%, #ffffff 18%)
+    color-mix(in oklab, var(--seed) 78%, #000000 22%),
+    color-mix(in oklab, var(--seed-dark) 82%, #ffffff 18%)
   );
   --accent-soft: light-dark(
-    color-mix(in oklch, #ffffff 78%, var(--seed) 22%),
-    color-mix(in oklch, #101815 70%, var(--seed-dark) 30%)
+    color-mix(in oklab, #ffffff 80%, var(--seed) 20%),
+    color-mix(in oklab, #101815 72%, var(--seed-dark) 28%)
   );
   --wash: light-dark(
-    color-mix(in oklch, #ffffff 86%, var(--seed) 14%),
-    color-mix(in oklch, #0f1714 82%, var(--seed-dark) 18%)
+    color-mix(in oklab, #ffffff 88%, var(--seed) 12%),
+    color-mix(in oklab, #0f1714 82%, var(--seed-dark) 18%)
   );
   --wash-2: light-dark(
-    color-mix(in oklch, #ffffff 70%, var(--seed) 30%),
-    color-mix(in oklch, #14201c 68%, var(--seed-dark) 32%)
+    color-mix(in oklab, #ffffff 74%, var(--seed) 26%),
+    color-mix(in oklab, #14201c 70%, var(--seed-dark) 30%)
+  );
+  --field-bg: light-dark(
+    color-mix(in oklab, var(--seed) 92%, #07261c 8%),
+    color-mix(in oklab, var(--seed) 66%, #06120e 34%)
+  );
+  --field-deep: light-dark(var(--seed-deep), color-mix(in oklab, var(--seed-deep) 88%, #000000 12%));
+  --on-accent: light-dark(#ffffff, #04140e);
+  --line: light-dark(rgba(12, 23, 19, 0.09), rgba(236, 246, 241, 0.11));
+  --line-strong: light-dark(rgba(12, 23, 19, 0.16), rgba(236, 246, 241, 0.2));
+  --grid-line: light-dark(rgba(12, 23, 19, 0.045), rgba(236, 246, 241, 0.045));
+  --terminal-bg: light-dark(#0b1713, #060b09);
+  --terminal-ink: #e8faf2;
+  --terminal-muted: #8ec9b0;
+  --shadow-soft:
+    0 20px 48px -20px light-dark(color-mix(in oklab, var(--seed) 18%, rgba(12, 23, 19, 0.18)), rgba(0, 0, 0, 0.62));
+  --shadow-card:
+    0 10px 28px -12px light-dark(rgba(12, 23, 19, 0.1), rgba(0, 0, 0, 0.52));
+  --craft-wash: light-dark(#eff3fa, #0f1522);
+  --amber-wash: light-dark(#faf5ec, #1b150c);
+  --showcase-wash: light-dark(#eef5f2, #0e1714);
+  --aesthetic-wash: light-dark(#f3f7f5, #0c1411);
+}
+
+/* Scoped accents for dynamic chapter & showcase chrome (only active under Emerald pack
+   and inside Showcase preview cards so Monochrome/Ceramic/Swiss stay 90/9/1 pure!) */
+:root[data-aesthetic="emerald"] [data-accent="emerald"],
+.showcase-skins [data-accent="emerald"] { --seed: #0f9d6e; --seed-dark: #34d399; --seed-deep: #065f46; }
+:root[data-aesthetic="emerald"] [data-accent="cobalt"],
+.showcase-skins [data-accent="cobalt"]  { --seed: #2563eb; --seed-dark: #60a5fa; --seed-deep: #1e3a8a; }
+:root[data-aesthetic="emerald"] [data-accent="indigo"],
+.showcase-skins [data-accent="indigo"]  { --seed: #5b47e6; --seed-dark: #a78bfa; --seed-deep: #3b28a8; }
+:root[data-aesthetic="emerald"] [data-accent="amber"],
+.showcase-skins [data-accent="amber"]   { --seed: #d97706; --seed-dark: #fbbf24; --seed-deep: #92400e; --on-accent: light-dark(#ffffff, #1b1002); }
+:root[data-aesthetic="emerald"] [data-accent="cyan"],
+.showcase-skins [data-accent="cyan"]    { --seed: #0891b2; --seed-dark: #22d3ee; --seed-deep: #155e75; }
+:root[data-aesthetic="emerald"] [data-accent="coral"],
+.showcase-skins [data-accent="coral"]   { --seed: #d95338; --seed-dark: #fb923c; --seed-deep: #9a3412; }
+
+:root[data-aesthetic="emerald"] [data-accent]:not(html),
+.showcase-skins [data-accent] {
+  --accent: light-dark(var(--seed), var(--seed-dark));
+  --accent-2: light-dark(
+    color-mix(in oklab, var(--seed) 78%, #000000 22%),
+    color-mix(in oklab, var(--seed-dark) 82%, #ffffff 18%)
+  );
+  --accent-soft: light-dark(
+    color-mix(in oklab, #ffffff 80%, var(--seed) 20%),
+    color-mix(in oklab, #101815 72%, var(--seed-dark) 28%)
+  );
+}
+
+:root[data-aesthetic="emerald"] [data-accent]:not(html) {
+  --bg: light-dark(
+    color-mix(in oklab, #f6f8f7 96%, var(--seed) 4%),
+    color-mix(in oklab, #0a0f0d 95%, var(--seed) 5%)
+  );
+  --surface: light-dark(
+    color-mix(in oklab, #ffffff 98%, var(--seed) 2%),
+    color-mix(in oklab, #121916 94%, var(--seed) 6%)
+  );
+  --surface-2: light-dark(
+    color-mix(in oklab, #eef2f0 94%, var(--seed) 6%),
+    color-mix(in oklab, #19221f 90%, var(--seed) 10%)
+  );
+  --wash: light-dark(
+    color-mix(in oklab, #ffffff 88%, var(--seed) 12%),
+    color-mix(in oklab, #0f1714 82%, var(--seed-dark) 18%)
+  );
+  --wash-2: light-dark(
+    color-mix(in oklab, #ffffff 74%, var(--seed) 26%),
+    color-mix(in oklab, #14201c 70%, var(--seed-dark) 30%)
   );
   --glass-bg: light-dark(
-    color-mix(in srgb, var(--surface) 84%, transparent),
-    color-mix(in srgb, var(--surface) 82%, transparent)
+    color-mix(in oklab, var(--surface) 84%, transparent),
+    color-mix(in oklab, var(--surface) 82%, transparent)
   );
 }
 
@@ -179,28 +306,55 @@
     filter 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Chapter-local calm accent zones */
+/* Chapter-local calm accent zones: vibrant under Emerald, pure neutral under Linear/Ceramic/Swiss */
 .zone-craft {
+  --wash: var(--craft-wash);
+}
+.zone-amber {
+  --wash: var(--amber-wash);
+}
+
+:root[data-aesthetic="emerald"] .zone-craft {
   --seed: #2563eb;
   --seed-dark: #60a5fa;
   --seed-deep: #1e3a8a;
   --accent: light-dark(#2563eb, #60a5fa);
   --accent-2: light-dark(#1d4ed8, #bfdbfe);
   --accent-soft: light-dark(#dbeafe, #172554);
-  --wash: var(--craft-wash);
   --wash-2: light-dark(#c7d9fc, #1e2d4d);
 }
 
-.zone-amber {
+:root[data-aesthetic="emerald"] .zone-amber {
   --seed: #d97706;
   --seed-dark: #fbbf24;
   --seed-deep: #92400e;
-  --accent: light-dark(#c26a05, #fbbf24);
+  --accent: light-dark(#b45309, #fbbf24);
   --accent-2: light-dark(#92400e, #fde68a);
   --accent-soft: light-dark(#fef3c7, #3b2608);
-  --wash: var(--amber-wash);
   --wash-2: light-dark(#fde6bd, #33240f);
   --on-accent: light-dark(#ffffff, #1b1002);
+}
+
+/* Forced Colors Mode accessibility fallback */
+@media (forced-colors: active) {
+  :root,
+  :root[data-aesthetic],
+  :root[data-aesthetic="emerald"] [data-accent]:not(html) {
+    --bg: Canvas;
+    --surface: Canvas;
+    --surface-2: Canvas;
+    --wash: Canvas;
+    --wash-2: Canvas;
+    --ink: CanvasText;
+    --ink-2: CanvasText;
+    --ink-3: GrayText;
+    --accent: Highlight;
+    --accent-2: Highlight;
+    --signal: Highlight;
+    --on-accent: HighlightText;
+    --line: CanvasText;
+    --line-strong: CanvasText;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

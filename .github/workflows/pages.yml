@@ -60,6 +60,8 @@ jobs:
           cp docs/assets/showcase/echopod-discover.png _site/assets/echopod.png
           cp docs/assets/showcase/voltgrid-stations.png _site/assets/voltgrid.png
           cp docs/assets/showcase/pulsebill-overview.png _site/assets/pulsebill.png
+          cp docs/assets/studio-cockpit-dark.png _site/assets/studio-cockpit-dark.png
+          cp docs/assets/studio-cockpit-light.png _site/assets/studio-cockpit-light.png
           touch _site/.nojekyll
 
           cat <<'EOF' > _site/gallery/index.html

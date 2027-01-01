@@ -67,7 +67,27 @@ npx sturdyui setup
 
 ---
 
-## v0.4.0 重磅升级 — 交互式 Studio MCP App、PR 门禁 Action 与 268 个内置 Lucide 图标
+## 可定制 6 轴审美引擎与 Gate L1.6（`v0.5` 已合入 `main`）
+
+Sturdy UI 绝不写死单一默认画风，而是将审美拆解为 **6 个正交可组合维度**（密度 `density`、表面质感 `surfaceCraft`、色彩策略 `colorStrategy`、几何语法 `geometryGrammar`、强调色与卡片嵌套预算、标题字阶张力与等宽数字），并通过 **Gate L1.6** 按项目自己的契约做确定性验收（同时严格保持 Gate L2 几何硬门禁 `G >= 95` 优先级永远高于视觉微调）：
+
+- **6 套差异化内置风格包**：`linear-monochrome`、`apple-ceramic`、`swiss-editorial`、`stripe-luminous`、`wechat-utility`、`brutalist-studio`
+- **单轴自由混搭** 或 **团队可共享 JSON 风格包**（`--aesthetic ./brand-taste.json`），无损写入并往返解析 `DESIGN.md`（`## 7. Aesthetic Profile`）
+- **参考网页 6 轴自动反推**：`--url` 抓取参考网页时自动提取 `WebpageLayoutDna.inferredAesthetic`
+- **90/9/1 极简中性色 Studio & 实时切肤官网**：Studio 与 120fps 官网均已接入 `Linear / Ceramic / Swiss` 实时多风格文法切换器
+
+```bash
+# 单轴混搭：Linear 暗色细线表面 + Swiss 2pt 锐角 + 杂志级 2.3x 标题张力
+npx sturdyui export-contracts --name MyApp --aesthetic linear-monochrome \
+  --geometry-grammar sharp-swiss --max-radius 2 --min-display-ratio 2.3 --out-dir .
+
+# 按团队自定义风格包 JSON 执行 Gate L1.6 运行时审美门禁
+npx sturdyui check ./dist --aesthetic ./brand-taste.json --aesthetic-gate
+```
+
+---
+
+## 交互式 Studio MCP App、PR 门禁 Action 与 268 个内置 Lucide 图标（`v0.4.0+`）
 
 ### 1. Sturdy UI Studio（SEP-1865 交互式 MCP App）
 

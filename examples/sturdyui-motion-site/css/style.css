@@ -191,7 +191,28 @@ a:focus-visible {
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  background: var(--signal, var(--accent));
+}
+
+.aesthetic-seg {
+  padding: 4px;
+  gap: 2px;
+}
+
+.aesthetic-btn {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+.aesthetic-btn.is-active {
   background: var(--accent);
+  color: var(--on-accent);
 }
 
 .top-icon-btn {
@@ -223,7 +244,8 @@ a:focus-visible {
   .top-brand:hover .brand-mark { transform: rotate(-10deg) scale(1.06); }
   .top-meta:hover,
   .top-icon-btn:hover { transform: translateY(-1px); color: var(--ink); border-color: var(--line-strong); }
-  .lang-btn:not(.is-active):hover { color: var(--ink); background: var(--surface-2); }
+  .lang-btn:not(.is-active):hover,
+  .aesthetic-btn:not(.is-active):hover { color: var(--ink); background: var(--surface-2); }
 }
 
 /* ==========================================================================
@@ -340,7 +362,7 @@ a:focus-visible {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--signal, var(--accent));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -384,10 +406,10 @@ a:focus-visible {
   justify-content: space-between;
   gap: 14px;
   padding: 8px 8px 8px 18px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: var(--terminal-bg);
   color: var(--terminal-ink);
-  border: 1px solid rgba(52, 211, 153, 0.24);
+  border: 1px solid var(--line-strong);
   box-shadow: 0 18px 36px -14px rgba(6, 20, 15, 0.34);
   max-width: 100%;
 }
@@ -401,7 +423,7 @@ a:focus-visible {
 }
 
 .hero-cmd-prompt {
-  color: #34d399;
+  color: var(--signal, #34d399);
   margin-right: 9px;
 }
 
@@ -625,7 +647,7 @@ a:focus-visible {
   font-size: clamp(56px, 14.2vw, 214px);
   line-height: 0.84;
   letter-spacing: -0.055em;
-  color: color-mix(in oklch, var(--ink) 13%, transparent);
+  color: color-mix(in oklab, var(--ink) 13%, transparent);
   user-select: none;
   pointer-events: none;
   padding-bottom: 12px;
@@ -1060,7 +1082,7 @@ a:focus-visible {
 }
 
 .lv { position: absolute; inset: 0; border-radius: 26px; transform-style: preserve-3d; }
-.lv-0 { background: color-mix(in oklch, var(--ink) 8%, var(--surface)); border: 2px solid var(--line-strong); transform: translateZ(calc(var(--explode, 0) * -52px)); box-shadow: 0 34px 60px -22px rgba(24, 16, 64, 0.25); }
+.lv-0 { background: color-mix(in oklab, var(--ink) 8%, var(--surface)); border: 2px solid var(--line-strong); transform: translateZ(calc(var(--explode, 0) * -52px)); box-shadow: 0 34px 60px -22px rgba(24, 16, 64, 0.25); }
 .lv-1 { inset: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 20px; transform: translateZ(calc(var(--explode, 0) * -8px)); }
 .lv-2 { inset: 24px 24px 96px 24px; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 12px; transform: translateZ(calc(var(--explode, 0) * 44px)); }
 .lv-card { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); padding: 14px; box-shadow: 0 18px 34px -16px rgba(32, 20, 74, 0.18); display: flex; flex-direction: column; justify-content: space-between; }
@@ -1304,7 +1326,7 @@ a:focus-visible {
   min-height: 368px;
   border-radius: 28px;
   padding: 25px;
-  background: color-mix(in oklch, var(--surface) calc(100% - var(--deep, 0) * 16%), var(--wash-2));
+  background: color-mix(in oklab, var(--surface) calc(100% - var(--deep, 0) * 16%), var(--wash-2));
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow-soft);
   display: flex;
@@ -1622,6 +1644,271 @@ a:focus-visible {
 }
 
 /* ==========================================================================
+   Chapter 5.5: v0.5 Customizable 6-Axis Aesthetic Engine + Studio MCP App
+   ========================================================================== */
+.aesthetic-sec {
+  position: relative;
+  padding: clamp(64px, 7.2vw, 108px) 0;
+  background: var(--aesthetic-wash);
+}
+
+.aesthetic-head {
+  max-width: 960px;
+  margin-bottom: clamp(26px, 3.2vw, 40px);
+}
+
+.aesthetic-head .sec-title {
+  text-wrap: balance;
+}
+
+.aesthetic-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  gap: clamp(20px, 3vw, 32px);
+  align-items: stretch;
+}
+
+.aesthetic-panel,
+.studio-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: clamp(20px, 2.8vw, 28px);
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.aesthetic-panel-head,
+.studio-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.aesthetic-panel-head h3,
+.studio-panel-head h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(19px, 1.8vw, 22px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.aesthetic-panel-sub,
+.studio-panel-sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.skin-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.skin-pack-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 13px 14px;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: left;
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), transform 220ms var(--ease-spring);
+}
+
+.skin-pack-card.is-active {
+  border-color: var(--accent);
+  background: var(--wash);
+  box-shadow: var(--shadow-card);
+}
+
+.skin-pack-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.skin-pack-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.skin-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.skin-swatches i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  display: block;
+}
+
+.skin-pack-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+
+@media (hover: hover) {
+  .skin-pack-card:not(.is-active):hover {
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+  }
+}
+
+.axis-contract-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.axis-cell {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.axis-k {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 4px;
+}
+
+.axis-v {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.aesthetic-cli-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--terminal-bg);
+  color: var(--terminal-ink);
+  border: 1px solid var(--line-strong);
+  min-width: 0;
+}
+
+.aesthetic-cli-code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: var(--terminal-ink);
+  white-space: normal;
+  word-break: break-word;
+  min-width: 0;
+  flex: 1;
+}
+
+.aesthetic-copy-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--terminal-ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background-color 180ms var(--ease-out), transform 220ms var(--ease-spring);
+}
+
+.aesthetic-copy-btn.is-copied {
+  background: var(--signal, var(--accent));
+  color: light-dark(#ffffff, #09090b);
+}
+
+/* Studio MCP App preview frame with CSS-only light/dark image branching */
+.studio-shot-frame {
+  position: relative;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  line-height: 0;
+}
+
+.studio-shot-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.studio-shot-dark { display: none; }
+.studio-shot-light { display: block; }
+
+@media (prefers-color-scheme: dark) {
+  .studio-shot-dark { display: block; }
+  .studio-shot-light { display: none; }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .studio-shot-dark { display: block; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .studio-shot-light { display: none; }
+:root:has(> head > meta[name="color-scheme"][content="light"]) .studio-shot-dark { display: none; }
+:root:has(> head > meta[name="color-scheme"][content="light"]) .studio-shot-light { display: block; }
+
+.studio-proof-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.studio-proof-item {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.studio-proof-item strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.studio-proof-item span {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* ==========================================================================
    Chapter 6A: Honest Role Boundaries & AI Model Guide (#personas)
    ========================================================================== */
 .personas-sec { position: relative; padding: clamp(64px, 7vw, 104px) 0; background: var(--bg); }
@@ -1811,7 +2098,7 @@ a:focus-visible {
   display: flex; justify-content: center; align-items: flex-end; gap: 0.01em; width: 100%;
   font-family: var(--font-display); font-weight: 800; font-size: clamp(50px, 14.8vw, 224px);
   line-height: 0.88; letter-spacing: -0.045em;
-  color: color-mix(in oklch, var(--accent) 88%, var(--ink) 12%);
+  color: color-mix(in oklab, var(--accent) 88%, var(--ink) 12%);
   user-select: none; padding: 10px 0;
 }
 .foot-word span { display: inline-block; font-variation-settings: "ROND" var(--foot-rond, 0), "opsz" 144; transform: translateY(var(--letter-y, 0px)); }
@@ -1833,9 +2120,11 @@ a:focus-visible {
    Responsive Breakpoints
    ========================================================================== */
 @media (max-width: 1060px) {
+  .aesthetic-seg { display: none; }
   .craft-shell,
   .feat-grid,
   .showcase-grid,
+  .aesthetic-grid,
   .personas-layout,
   .install-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1843,6 +2132,7 @@ a:focus-visible {
   .craft-shell > *,
   .feat-grid > *,
   .showcase-grid > *,
+  .aesthetic-grid > *,
   .personas-layout > *,
   .install-grid > * {
     min-width: 0;
@@ -1898,7 +2188,12 @@ a:focus-visible {
   .perf-polar-anchor { min-height: 230px; }
 
   .persona-columns,
-  .prompt-items { grid-template-columns: minmax(0, 1fr); }
+  .prompt-items,
+  .skin-pack-grid,
+  .studio-proof-row { grid-template-columns: minmax(0, 1fr); }
+  .axis-contract-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .axis-cell { padding: 9px 10px; }
+  .axis-v { font-size: 10.5px; }
   .persona-tab { min-height: 44px; }
   .showcase-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .showcase-viewport { height: 330px; padding: 14px; }
@@ -1967,6 +2262,100 @@ a:focus-visible {
   }
 }
 
+/* ==========================================================================
+   6-Axis Aesthetic Grammar Overrides (Geometry, Surface Craft, Typography)
+   ========================================================================== */
+:root[data-aesthetic="linear"] {
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+}
+
+:root[data-aesthetic="linear"] .ambient-form {
+  opacity: 0.14;
+}
+
+:root[data-aesthetic="linear"] .btn-primary {
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+:root[data-aesthetic="linear"] .btn-ghost {
+  border-radius: 10px;
+}
+
+:root[data-aesthetic="linear"] .deck-card,
+:root[data-aesthetic="linear"] .heal-card,
+:root[data-aesthetic="linear"] .super-lg,
+:root[data-aesthetic="linear"] .persona-panel.super-lg,
+:root[data-aesthetic="linear"] .model-panel.super-lg,
+:root[data-aesthetic="linear"] .install-card.super-lg,
+:root[data-aesthetic="linear"] .showcase-meta-card,
+:root[data-aesthetic="linear"] .showcase-frame {
+  border-radius: var(--r-lg);
+  corner-shape: round;
+}
+
+:root[data-aesthetic="ceramic"] {
+  --r-sm: 14px;
+  --r-md: 22px;
+  --r-lg: 28px;
+}
+
+:root[data-aesthetic="ceramic"] .btn-primary,
+:root[data-aesthetic="ceramic"] .btn-ghost {
+  border-radius: 999px;
+}
+
+:root[data-aesthetic="swiss"] {
+  --font-display: 'Instrument Serif', 'Georgia', 'Songti SC', 'Noto Serif SC', serif;
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 2px;
+  --r-pill: 2px;
+}
+
+:root[data-aesthetic="swiss"] .ambient-form,
+:root[data-aesthetic="swiss"] .hero-blob-bg,
+:root[data-aesthetic="swiss"] .stack-backdrop-blob {
+  opacity: 0;
+}
+
+:root[data-aesthetic="swiss"] .hero-title {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+}
+
+:root[data-aesthetic="swiss"] .sec-title {
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+:root[data-aesthetic="swiss"] .btn-primary,
+:root[data-aesthetic="swiss"] .btn-ghost,
+:root[data-aesthetic="swiss"] .top-pill,
+:root[data-aesthetic="swiss"] .deck-card,
+:root[data-aesthetic="swiss"] .heal-card,
+:root[data-aesthetic="swiss"] .super-lg,
+:root[data-aesthetic="swiss"] .persona-panel.super-lg,
+:root[data-aesthetic="swiss"] .model-panel.super-lg,
+:root[data-aesthetic="swiss"] .install-card.super-lg,
+:root[data-aesthetic="swiss"] .showcase-meta-card,
+:root[data-aesthetic="swiss"] .showcase-frame,
+:root[data-aesthetic="swiss"] .showcase-skins,
+:root[data-aesthetic="swiss"] .skin,
+:root[data-aesthetic="swiss"] .showcase-pick-btn,
+:root[data-aesthetic="swiss"] .persona-box,
+:root[data-aesthetic="swiss"] .model-tier,
+:root[data-aesthetic="swiss"] .cmd-row,
+:root[data-aesthetic="swiss"] .prompt-card,
+:root[data-aesthetic="swiss"] .hero-cmd-bar {
+  border-radius: 2px;
+  corner-shape: round;
+  box-shadow: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero { height: auto; }
   .hero-sticky { position: relative; height: auto; min-height: 0; padding-bottom: 24px; }
@@ -1978,6 +2367,9 @@ a:focus-visible {
   .top,
   .top-pill,
   .lang-btn,
+  .aesthetic-btn,
+  .skin-pack-card,
+  .aesthetic-copy-btn,
   .brand-mark,
   .hero-copy-btn,
   .btn-primary,

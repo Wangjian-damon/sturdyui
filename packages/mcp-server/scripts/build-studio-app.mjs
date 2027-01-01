@@ -43,7 +43,7 @@ const STUDIO_CSS = `
   --warn-soft: light-dark(rgba(146, 64, 14, 0.10), rgba(251, 191, 36, 0.14));
   --radius-card: 10px;
   --radius-ctrl: 7px;
-  --card-shadow: light-dark(0 1px 2px rgba(9, 9, 11, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+  --card-shadow: 0 1px 2px light-dark(rgba(9, 9, 11, 0.04), rgba(0, 0, 0, 0.28)), inset 0 1px 0 light-dark(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.05));
   --font-ui: var(--font-sans, "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif);
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -54,7 +54,7 @@ const STUDIO_CSS = `
   --surface-2: light-dark(#efede7, #252520);
   --radius-card: 16px;
   --radius-ctrl: 999px;
-  --card-shadow: light-dark(0 1px 2px rgba(24, 24, 27, 0.05), 0 8px 20px rgba(0, 0, 0, 0.25));
+  --card-shadow: 0 1px 2px light-dark(rgba(24, 24, 27, 0.05), rgba(0, 0, 0, 0.28)), 0 8px 20px light-dark(rgba(24, 24, 27, 0.06), rgba(0, 0, 0, 0.28));
 }
 
 [data-studio-skin="swiss"] {
@@ -371,7 +371,7 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
   padding: 0 4px;
   border-radius: 3px;
   background: var(--danger);
-  color: #ffffff;
+  color: light-dark(#ffffff, #09090b);
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 800;

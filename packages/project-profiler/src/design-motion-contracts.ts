@@ -1280,17 +1280,22 @@ export function synthesizeDesignContract(
   }
 
   if (colorMap.size === 0 && archetypeSeed) {
+    const allowMoodboardSurfaceHex =
+      Boolean(moodboardSeed) &&
+      (!resolvedExplicitAestheticPack?.surfacePolarity ||
+        resolvedExplicitAestheticPack.surfacePolarity ===
+          moodboardSeed!.surfacePolarity);
     for (const c of archetypeSeed.colors) {
       let effectiveHex = c.hex;
       if (c.role === 'brandAccent') {
         effectiveHex =
           customAccentHex ?? moodboardSeed?.suggestedAccentHex ?? c.hex;
-      } else if (c.role === 'bgPrimary' && moodboardSeed) {
-        effectiveHex = moodboardSeed.suggestedCanvasHex;
-      } else if (c.role === 'surfaceCard' && moodboardSeed) {
-        effectiveHex = moodboardSeed.suggestedCardHex;
-      } else if (c.role === 'textPrimary' && moodboardSeed) {
-        effectiveHex = moodboardSeed.suggestedInkHex;
+      } else if (c.role === 'bgPrimary' && allowMoodboardSurfaceHex) {
+        effectiveHex = moodboardSeed!.suggestedCanvasHex;
+      } else if (c.role === 'surfaceCard' && allowMoodboardSurfaceHex) {
+        effectiveHex = moodboardSeed!.suggestedCardHex;
+      } else if (c.role === 'textPrimary' && allowMoodboardSurfaceHex) {
+        effectiveHex = moodboardSeed!.suggestedInkHex;
       }
       colorMap.set(c.role, {
         role: c.role,

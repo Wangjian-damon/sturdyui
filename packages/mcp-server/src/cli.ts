@@ -1000,9 +1000,10 @@ export async function runCli(argv: string[]): Promise<CliResult> {
                 choreographyDna: extractedChoreo,
               });
 
-        if (flags['out-dir']) {
+        const exportOutDir = flags['out-dir'] ?? flags.out;
+        if (exportOutDir) {
           const written = writeProjectDesignContracts({
-            outputDir: flags['out-dir'],
+            outputDir: exportOutDir,
             designContract,
             motionContract,
           });
