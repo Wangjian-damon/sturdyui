@@ -112,7 +112,7 @@ export function createSturdyUiMcpServer(): McpServer {
   const server = new McpServer(
     {
       name: 'sturdyui',
-      version: '0.4.0',
+      version: '0.5.0',
     },
     {
       instructions: STURDYUI_MCP_INSTRUCTIONS,

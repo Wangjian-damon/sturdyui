@@ -67,7 +67,7 @@ npx sturdyui setup
 
 ---
 
-## 可定制 6 轴审美引擎与 Gate L1.6（`v0.5` 已合入 `main`）
+## v0.5.0 重磅升级 — 可定制 6 轴审美引擎与 Gate L1.6
 
 Sturdy UI 绝不写死单一默认画风，而是将审美拆解为 **6 个正交可组合维度**（密度 `density`、表面质感 `surfaceCraft`、色彩策略 `colorStrategy`、几何语法 `geometryGrammar`、强调色与卡片嵌套预算、标题字阶张力与等宽数字），并通过 **Gate L1.6** 按项目自己的契约做确定性验收（同时严格保持 Gate L2 几何硬门禁 `G >= 95` 优先级永远高于视觉微调）：
 
@@ -97,7 +97,7 @@ npx sturdyui check ./dist --aesthetic ./brand-taste.json --aesthetic-gate
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/studio-cockpit-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="./docs/assets/studio-cockpit-light.png" />
-    <img src="./docs/assets/studio-cockpit-dark.png" width="100%" alt="Sturdy UI v0.4.0 Studio 交互式 MCP App 三联视图：5 态混沌红框检查器、防震荡棘轮收敛趋势与 Contract Lab" />
+    <img src="./docs/assets/studio-cockpit-dark.png" width="100%" alt="Sturdy UI v0.5.0 Studio 交互式 MCP App 三联视图：5 态混沌红框检查器、防震荡棘轮收敛趋势与 6 轴 Contract Lab" />
   </picture>
 </div>
 
@@ -117,7 +117,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci && npm run build
-      - uses: Wangjian-damon/sturdyui@v0.4.0
+      - uses: Wangjian-damon/sturdyui@v0.5.0
         with:
           target: ./dist
           src-dir: ./src

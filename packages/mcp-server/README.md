@@ -143,6 +143,7 @@ Or add to `.mcp.json` in your repository root:
 | :--- | :--- |
 | **L1 · Intent, WCAG & Runtime Hygiene** | Design-intent node completeness, CIEDE2000 color drift, WCAG 2.1 contrast, zero `console.error` / `pageerror` / HTTP `>= 400`, CLS `<= 0.05`, broken `<img>`, and `IMAGE_CONTAINER_CLIP`. |
 | **L1.5 · `MOTION.md` Static & Runtime** | 15 static AST/CSS rules (blocking `transition: all`, layout transitions, `scale(0)`, bare `v-if` modal hard-cuts, `no-raf-layout-thrash` / `no-raf-layout-write`, unscoped `:hover`, missing `prefers-reduced-motion`) + runtime mobile `<input>` `>= 16px` check and isolated click/gesture probes. |
+| **L1.6 · 6-Axis Aesthetic Craft** | Contract-driven runtime verification against each project's own `AestheticProfile` (6 built-in packs, single-axis mix-and-match, or custom JSON packs via `--aesthetic`): checks card nesting depth, accent area budget, display-to-body scale, radius grammar, `tabular-nums`, and chrome emoji bans while keeping Gate L2 Geometry supreme. |
 | **L2 · 5-State Chaos Geometry + Ratchet** | Mutates live pages across `BASELINE`, `EMPTY_STATE`, `SHORT_2CHAR`, `LONG_3X_STRESS`, and `NARROW_320PT`, checking 7 geometric invariants with `data-sturdy-loc` source pointers and automatic rollback on geometry regression. |
 | **L3 · Perceptual Pixel Audit & Signoff** | `8×8` Wang-Bovik SSIM, text-masked structural SSIM, local media-region SSIM, diff heatmaps, and zero-CDN single-file `sturdyui-signoff-report.html`. |
 
@@ -153,7 +154,8 @@ Or add to `.mcp.json` in your repository root:
 - **16 CLI commands:** `setup`, `check` (with `--pr-comment`), `parity`, `doctor`, `init-skill`, `ingest`, `compile`, `profile`, `verify-fast`, `audit-taro`, `audit-motion`, `export-contracts`, `probe-host`, `brief`, `signoff`, `mcp`
 - **12 Model-Facing MCP tools (+ 4 App-Only Studio tools):** `sturdyui_open_studio`, `sturdyui_check`, `sturdyui_export_design_contracts`, `sturdyui_compile_design_to_ir`, `sturdyui_harvest_project_profile`, `sturdyui_generate_target_code`, `sturdyui_verify_fast_loop`, `sturdyui_audit_motion_craft`, `sturdyui_audit_taro_static`, `sturdyui_generate_signoff_board`, `sturdyui_format_handoff_brief`, `sturdyui_compare_choreography_parity`
 - **4 Built-in MCP prompts:** `build_from_webpage`, `build_from_screenshot`, `build_from_figma`, `build_from_idea`
-- **Turnkey PR Gate GitHub Action:** `uses: Wangjian-damon/sturdyui@v0.4.0` (posts idempotent PR score tables and uploads zero-CDN HTML signoff artifacts)
+- **Turnkey PR Gate GitHub Action:** `uses: Wangjian-damon/sturdyui@v0.5.0` (posts idempotent PR score tables and uploads zero-CDN HTML signoff artifacts)
+- **Customizable 6-Axis Aesthetic Engine:** 6 built-in packs (`linear-monochrome`, `apple-ceramic`, `swiss-editorial`, `stripe-luminous`, `wechat-utility`, `brutalist-studio`), per-axis overrides, custom `.json` packs, and lossless `DESIGN.md` Section 7 round-trip (`--aesthetic`, `--aesthetic-gate`)
 - **Built-in 268 Lucide `dHash` Icons:** Deterministic screenshot icon matching in `@sturdyui/ingestors` (zero LLM-handwritten SVGs, Node 20+ compatible)
 
 ---

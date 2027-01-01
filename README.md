@@ -67,7 +67,7 @@ Automatically configures **Claude Code**, **Cursor**, and **Antigravity**, check
 
 ---
 
-## Customizable 6-Axis Aesthetic Engine & Gate L1.6 (`v0.5` on `main`)
+## New in v0.5.0 — Customizable 6-Axis Aesthetic Engine & Gate L1.6
 
 Sturdy UI never forces a single hardcoded house style. Define your own visual taste along **6 orthogonal axes** (`density`, `surfaceCraft`, `colorStrategy`, `geometryGrammar`, `accentBudget` & `cardNesting`, `displayScale` & `tabular-nums`) and verify compliance objectively in **Gate L1.6** — while keeping Gate L2 Geometry (`G >= 95`, `0 blockers`) strictly supreme in the anti-oscillation Ratchet:
 
@@ -97,7 +97,7 @@ Inspect all 5 chaos states live inside your AI editor without leaving the conver
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/studio-cockpit-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="./docs/assets/studio-cockpit-light.png" />
-    <img src="./docs/assets/studio-cockpit-dark.png" width="100%" alt="Sturdy UI v0.4.0 Studio SEP-1865 MCP App triptych: 5-state Chaos Inspector with live bounding boxes, Ratchet convergence trend, and Contract Lab" />
+    <img src="./docs/assets/studio-cockpit-dark.png" width="100%" alt="Sturdy UI v0.5.0 Studio SEP-1865 MCP App triptych: 5-state Chaos Inspector with live bounding boxes, Ratchet convergence trend, and 6-axis Contract Lab" />
   </picture>
 </div>
 
@@ -117,7 +117,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci && npm run build
-      - uses: Wangjian-damon/sturdyui@v0.4.0
+      - uses: Wangjian-damon/sturdyui@v0.5.0
         with:
           target: ./dist
           src-dir: ./src

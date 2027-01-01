@@ -92,7 +92,7 @@ const state: StudioUiState = {
   loadingShotKey: null,
 };
 
-const app = new App({ name: 'Sturdy UI Studio', version: '0.4.0' }, {});
+const app = new App({ name: 'Sturdy UI Studio', version: '0.5.0' }, {});
 let hasReceivedToolResult = false;
 
 function esc(value: string): string {

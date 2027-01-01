@@ -2,6 +2,23 @@
 
 All notable changes to Sturdy UI (`sturdyui` and `@sturdyui/*`) are documented in this file.
 
+## [0.5.0] - 2027-01-01
+
+### Added
+- **Customizable 6-Axis Aesthetic Engine (`@sturdyui/protocol`, `@sturdyui/project-profiler`)**:
+  - Added symmetric Zod contracts (`AestheticProfileSchema`, `AestheticPackSchema`, `AestheticCraftAuditSummarySchema`), `AESTHETIC_CRAFT_VIOLATION` rule ID, and JSON Schema exports (`AestheticProfile`, `AestheticPack`, `AestheticCraftAuditSummary`), plus optional `aestheticScore` and `aestheticAudit` telemetry on `StudioSceneSnapshotSchema`.
+  - Shipped 6 distinct built-in aesthetic packs (`linear-monochrome`, `apple-ceramic`, `swiss-editorial`, `stripe-luminous`, `wechat-utility`, `brutalist-studio`), single-axis composition (`composeAestheticProfile()`), and workspace-confined portable JSON pack loading (`loadAestheticPackFile()` with lexical + `realpathSync` containment, `.json` validation, 256 KB cap, and sanitized parse errors).
+  - Added lossless `DESIGN.md` `## 7. Aesthetic Profile (Gate L1.6 Contract)` serialization and round-trip parsing, aligning explicit aesthetic pack polarity with fallback archetype & moodboard surface tokens.
+- **Reference-URL 6-Axis Aesthetic Auto-Inference (`@sturdyui/ingestors`)**:
+  - `extractMoodboardVisualSeed()` now infers `WebpageLayoutDna.inferredAesthetic` directly from live reference webpages with CSS Color 4 (`oklch`/`color(srgb ...)`) canvas fallback, nested chromatic block deduplication, border alpha detection, and genuine `0px` sharp-corner preservation.
+- **Contract-Driven Gate L1.6 Runtime Aesthetic Craft Auditor (`@sturdyui/verifiers-fast`)**:
+  - Added `auditAestheticCraftRuntime()` evaluating 6 deterministic DOM/CSS rules against each project's own declared `AestheticProfile` (`card-nesting-overflow`, `accent-area-overbudget`, `timid-display-scale`, `radius-grammar-mismatch`, `missing-tabular-nums`, `banned-emoji-icon`), while preserving the anti-oscillation Ratchet Iron Law (Gate L2 Geometry `G >= 95` & `0 blockers` strictly outranks Gate L1.6 and VLM).
+- **CLI / MCP Customization Flags & PR Gate L1.6 Reporting (`sturdyui`)**:
+  - Added `--aesthetic <preset|path.json>`, single-axis override flags (`--density`, `--surface-craft`, `--color-strategy`, `--geometry-grammar`, `--max-accent-pct`, `--max-card-nesting`, `--min-display-ratio`, `--max-radius`), `--out` alias for `--out-dir`, `--aesthetic-gate`, and `--strict-aesthetic` across CLI (`export-contracts`, `check`), MCP (`sturdyui_export_design_contracts`, `sturdyui_check`, `sturdyui_open_studio`, `sturdyui_studio_run_check`), and `formatPrGateMarkdown()`.
+- **90/9/1 Monochrome Sturdy UI Studio Redesign & Live Multi-Skin Official Website**:
+  - Redesigned Sturdy UI Studio (`dist/studio-app.html`) with restrained 90/9/1 neutral surfaces, WCAG AA/AAA dark & light contrast, 6-axis `AestheticProfile` Contract Lab cards, and a live `Linear | Ceramic | Swiss` surface switcher.
+  - Upgraded the 120fps official website (`examples/sturdyui-motion-site`) with a live 4-pack 6-axis aesthetic engine (`Linear Monochrome`, `Apple Ceramic`, `Swiss Editorial`, `Emerald Signature`), zero-FOUC persistence, cross-tab sync, Forced Colors Mode accessibility, and a dedicated `#aesthetic` + Studio MCP App showcase chapter.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

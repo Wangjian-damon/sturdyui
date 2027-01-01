@@ -50,7 +50,7 @@ afterEach(() => {
 describe('v0.4 Sturdy UI Studio (SEP-1865 MCP App)', () => {
   it('registers ui://sturdyui/studio.html resource, aux_pane/global entrypoints, and app-only tools', async () => {
     const server = createSturdyUiMcpServer();
-    const client = new Client({ name: 'studio-test-client', version: '0.4.0' });
+    const client = new Client({ name: 'studio-test-client', version: '0.5.0' });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
 
     await Promise.all([
@@ -188,7 +188,7 @@ describe('v0.4 Sturdy UI Studio (SEP-1865 MCP App)', () => {
     });
 
     const server = createSturdyUiMcpServer();
-    const client = new Client({ name: 'studio-e2e-client', version: '0.4.0' });
+    const client = new Client({ name: 'studio-e2e-client', version: '0.5.0' });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
 
     await Promise.all([

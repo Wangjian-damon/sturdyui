@@ -1,6 +1,6 @@
 {
   "name": "@sturdyui/intent-compiler",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Design-intent compiler, OKLab style quantizer, and elastic UX rule synthesizer for Sturdy UI.",
   "license": "MIT",
   "type": "module",
